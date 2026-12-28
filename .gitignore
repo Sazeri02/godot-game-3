@@ -1,0 +1,12 @@
+# Godot cache. Keep .import sidecars if explicitly configured.
+**/.godot/
+**/*.blend[0-9]*
+**/__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+/.scratch/
+/build/
+/.local/
+/.export/
+/.venv/
