@@ -1,0 +1,289 @@
+"""Assemble Blender collections, then write a compact glTF 2.0 view of the evaluated mesh.
+We keep material groups small by using vertex paint. A separate primitive is only
+needed for a change of surface properties, not every paint swatch on a truck.
+"""
+
+import json, struct, math, hashlib
+from collections import Counter
+from pathlib import Path
+import bpy
+from mathutils import Vector as V
+import numpy as np
+from finish import paint
+
+# Surface name, roughness, metallic, opacity.
+SURFACES = {
+    "C": ("Gouache", 0.65, 0, 1),
+    "R": ("Soft rubber", 0.88, 0, 1),
+    "M": ("Satin metal", 0.34, 0.58, 1),
+    "L": ("Warm lamp", 0.32, 0.05, 1),
+    "G": ("Clear glazing", 0.1, 0.02, 0.20),
+    "W": ("Water", 0.21, 0.02, 0.58),
+}
+
+
+def material(key):
+    name, rough, met, opacity = SURFACES[key]
+    name = "DDI • " + name
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bs = nt.nodes.get("Principled BSDF")
+    col = nt.nodes.new("ShaderNodeVertexColor")
+    col.layer_name = "Pigment"
+    col.location = (-490, 180)
+    nt.links.new(col.outputs[0], bs.inputs["Base Color"])
+    bs.inputs["Metallic"].default_value = met
+    bs.inputs["Roughness"].default_value = rough
+    bs.inputs["Alpha"].default_value = opacity
+    m.use_backface_culling = True
+    if key == "L":
+        nt.links.new(col.outputs[0], bs.inputs["Emission Color"])
+        bs.inputs["Emission Strength"].default_value = 0.65
+    if opacity < 1:
+        m.surface_render_method = "BLENDED"
+        m.show_transparent_back = False
+    return m
+
+
+def meshes(piece, prefix, stage):
+    if not piece.v:
+        return None
+    v = np.asarray(piece.v, dtype=np.float32) - np.asarray(piece.pos, dtype=np.float32)
+    if not np.isfinite(v).all():
+        raise ValueError("Nonfinite " + prefix)
+    m = bpy.data.meshes.new(prefix)
+    m.from_pydata(v.tolist(), [], piece.f, shade_flat=False)
+    m.update()
+    if m.validate(verbose=True):
+        raise ValueError("Invalid mesh in " + prefix)
+    keys = sorted(set(piece.m))
+    for key in keys:
+        m.materials.append(material(key))
+    material_indices = np.array([keys.index(key) for key in piece.m], np.int32)
+    m.polygons.foreach_set("material_index", material_indices)
+    tint = m.color_attributes.new("Pigment", "BYTE_COLOR", "POINT")
+    # Slight contact tint on lower vertices, avoiding baked directional highlights.
+    rgba = np.ones((len(v), 4), np.float32)
+    rgba[:, :3] = np.asarray(piece.c, np.float32)
+
+    coords = np.empty_like(v)
+    m.vertex_normals.foreach_get("vector", coords.ravel())
+    if any(n is not None for n in piece.n):
+        for i, n in enumerate(piece.n):
+            if n is not None:
+                coords[i] = n
+        m.normals_split_custom_set_from_vertices(coords.tolist())
+    if stage == 3:
+        paint(m, v, coords, rgba, keys, material_indices)
+    tint.data.foreach_set("color_srgb", rgba.ravel())
+    m.update()
+    return m
+
+
+def assemble(model, slug, family):
+    data = [v.z for part in model.parts.values() for v in part.v]
+    ground = model.info.pop("ground", min(data))
+    collection = bpy.data.collections.new(slug)
+    bpy.context.scene.collection.children.link(collection)
+    root = bpy.data.objects.new(slug, None)
+    collection.objects.link(root)
+    root.empty_display_type = "PLAIN_AXES"
+    root.empty_display_size = 0.12
+    root["family"] = family
+    root["asset_id"] = slug[:4]
+    root["asset_key"] = slug[5:]
+    out = [root]
+    nodes = {None: root}
+    for p in model.parts.values():
+        if p.name == "Hull" and not p.v:
+            continue
+        name = slug[:4] + "_" + p.name
+        data = meshes(p, name, model.stage)
+        ob = bpy.data.objects.new(name, data)
+        if not data:
+            ob.empty_display_type = "ARROWS"
+            ob.empty_display_size = 0.08
+        collection.objects.link(ob)
+        ob.parent = nodes[p.parent]
+        ob.location = p.pos - (
+            model.parts[p.parent].pos if p.parent else V((0, 0, ground))
+        )
+        nodes[p.name] = ob
+        out.append(ob)
+    bpy.context.view_layer.update()
+    return out
+
+
+def y_up(arr):
+    ret = arr[:, [0, 2, 1]].copy(order="C")
+    ret[:, 2] *= -1
+    return ret
+
+
+def xyz(a):
+    return [round(float(x), 6) for x in (a.x, a.z, -a.y)]
+
+
+def write_glb(out, model, path):
+    data = bytearray()
+    materials = []
+    meshes = []
+    nodes = []
+    access = []
+    views = []
+    surfaces = []
+    d = {
+        "asset": {
+            "version": "2.0",
+            "generator": "Buttercup Valley • Blender " + bpy.app.version_string,
+        },
+        "scene": 0,
+        "scenes": [{"name": out[0].name, "nodes": [0]}],
+        "nodes": nodes,
+        "meshes": meshes,
+        "materials": materials,
+        "accessors": access,
+        "bufferViews": views,
+    }
+
+    def attr(array, kind, typ=5126, bounds=False, norm=False):
+        while len(data) % 4:
+            data.append(0)
+        views.append(
+            {
+                "buffer": 0,
+                "byteOffset": len(data),
+                "byteLength": array.nbytes,
+                "target": 34963 if kind == "SCALAR" else 34962,
+            }
+        )
+        data.extend(array.tobytes())
+        item = {
+            "bufferView": len(views) - 1,
+            "componentType": typ,
+            "count": len(array),
+            "type": kind,
+        }
+        if bounds:
+            item.update(min=array.min(axis=0).tolist(), max=array.max(axis=0).tolist())
+        if norm:
+            item["normalized"] = True
+        access.append(item)
+        return len(access) - 1
+
+    def shader(key):
+        if key not in surfaces:
+            n, r, m, a = SURFACES[key]
+            pbr = {
+                "baseColorFactor": [1, 1, 1, a],
+                "metallicFactor": m,
+                "roughnessFactor": r,
+            }
+            mat = {"name": "DDI " + n, "pbrMetallicRoughness": pbr}
+            if a < 1:
+                mat["alphaMode"] = "BLEND"
+            if key == "L":
+                mat["emissiveFactor"] = [0.38, 0.25, 0.08]
+            materials.append(mat)
+            surfaces.append(key)
+        return surfaces.index(key)
+
+    def arr(seq, prop, width, dtype=np.float32):
+        f = np.empty((len(seq), width), dtype)
+        seq.foreach_get(prop, f.ravel())
+        return f
+
+    points = []
+    hashes = []
+    count = 0
+    draws = 0
+    anchors = {}
+    pivots = {}
+    for i, ob in enumerate(out):
+        name = ob.name[5:] if i else ob.name
+        node = {"name": name}
+        nodes.append(node)
+        if i:
+            node["translation"] = xyz(ob.location)
+            nodes[out.index(ob.parent)].setdefault("children", []).append(i)
+            if name.startswith("Mount_"):
+                anchors[name[6:]] = xyz(ob.matrix_world.translation)
+            elif name != "Hull":
+                pivots[name] = xyz(ob.matrix_world.translation)
+        else:
+            node["extras"] = {k: ob[k] for k in ob.keys()}
+        if ob.type != "MESH":
+            continue
+        mesh = ob.data
+        mesh.calc_loop_triangles()
+        pos = y_up(arr(mesh.vertices, "co", 3))
+        pt = pos + np.array(xyz(ob.matrix_world.translation), np.float32)
+        points.append(pt)
+        idx = arr(mesh.loops, "vertex_index", 1, np.int32).ravel()
+        normals = np.zeros_like(pos)
+        normals[idx] = y_up(arr(mesh.corner_normals, "vector", 3))
+        lengths = np.linalg.norm(normals, axis=1)
+        if np.min(lengths) < 0.90:
+            raise ValueError("bad normal " + ob.name)
+        normals /= lengths[:, None]
+        colors = arr(mesh.color_attributes["Pigment"].data, "color", 4)
+        # glTF vertex colors are linear. Preserve dark values with 16-bit channels.
+        rgba = (np.clip(colors, 0, 1) * 65535 + 0.5).astype("<u2")
+
+        tris = arr(mesh.loop_triangles, "vertices", 3, np.int32)
+        which = arr(mesh.loop_triangles, "material_index", 1, np.int32).ravel()
+        prim = []
+        for j, mat in enumerate(mesh.materials):
+            key = next(k for k, v in SURFACES.items() if mat.name == "DDI • " + v[0])
+            ti = tris[which == j]
+            count += len(ti)
+            if not len(ti):
+                continue
+            used, ti = np.unique(ti.ravel(), return_inverse=True)
+            attrs = {
+                "POSITION": attr(pos[used], "VEC3", bounds=True),
+                "NORMAL": attr(normals[used], "VEC3"),
+                "COLOR_0": attr(rgba[used], "VEC4", 5123, norm=True),
+            }
+            typ = 5123 if len(used) < 65535 else 5125
+            ix = attr(ti.ravel().astype("<u2" if typ == 5123 else "<u4"), "SCALAR", typ)
+            prim.append({"attributes": attrs, "indices": ix, "material": shader(key)})
+        draws += len(prim)
+        node["mesh"] = len(meshes)
+        meshes.append({"name": ob.name, "primitives": prim})
+    while len(data) % 4:
+        data.append(0)
+    d["buffers"] = [{"byteLength": len(data)}]
+    raw = json.dumps(d, ensure_ascii=False, separators=(",", ":")).encode()
+    raw += b" " * ((-len(raw)) % 4)
+    output = (
+        struct.pack(
+            "<4sIII4s", b"glTF", 2, 28 + len(data) + len(raw), len(raw), b"JSON"
+        )
+        + raw
+        + struct.pack("<I4s", len(data), b"BIN\0")
+        + data
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(output)
+    cloud = np.concatenate(points, axis=0)
+    lo = cloud.min(axis=0)
+    hi = cloud.max(axis=0)
+
+    def rounded(a):
+        return [round(float(x), 5) for x in a]
+
+    return dict(
+        size=rounded(hi - lo),
+        minimum=rounded(lo),
+        maximum=rounded(hi),
+        vertices=len(cloud),
+        triangles=count,
+        surfaces=draws,
+        anchors=anchors,
+        pivots=pivots,
+        **model.info
+    )

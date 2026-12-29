@@ -1,0 +1,182 @@
+"""Run with blender -b -t 2 --factory-startup --python-exit-code 1 -P authoring/build.py -- vehicles."""
+
+from hashlib import sha256
+import bpy, sys, time, math, os, importlib, json, argparse, re
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import clay
+from plan import ROOT, BOOKS, book
+from compile_asset import assemble, write_glb
+
+
+def entries(key):
+    mod = importlib.import_module("kits." + key)
+    prefix, first, count, title = book(key)
+    result = []
+    for family, names, fn in mod.GROUPS:
+        for i, name in enumerate(names.split() if isinstance(names, str) else names):
+            ident = first + len(result)
+            assert re.fullmatch("[a-z0-9_]+", name), name
+            result.append((ident, family, i, name, fn))
+    assert len(set(r[3] for r in result)) == len(result), key
+    if len(result) != count and not args.draft:
+        raise ValueError((key, len(result), count))
+    return result
+
+
+def native_layout(roots):
+    n = math.ceil(math.sqrt(len(roots)))
+    x = 0
+    y = 0
+    widest = 0
+    for j in range(0, len(roots), n):
+        row = roots[j : j + n]
+        height = max(a["size"][2] for root, a in row)
+        x = 0
+        for root, a in row:
+            root.location = (
+                x - a["minimum"][0],
+                y - a["minimum"][2] * -1 + a["size"][2],
+                0,
+            )
+            x += a["size"][0] + max(0.25, a["size"][0] * 0.22)
+        widest = max(widest, x)
+        y += height + max(0.25, 0.25 * height)
+    bpy.context.view_layer.update()
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            if area.type == "VIEW_3D":
+                sp = area.spaces.active
+                sp.shading.type = "SOLID"
+                sp.shading.color_type = "VERTEX"
+                sp.shading.show_cavity = True
+                sp.shading.cavity_type = "WORLD"
+                sp.overlay.show_extras = False
+                sp.clip_end = 5000
+                sp.region_3d.view_location = (widest * 0.5, y * 0.45, 0)
+                sp.region_3d.view_distance = max(2, 1.35 * max(widest, y))
+
+
+def batch(key):
+    prefix, first, count, title = book(key)
+    rows = entries(key)
+    all_meta = []
+    history = []
+    for family in dict.fromkeys(r[1] for r in rows):
+        items = [r for r in rows if r[1] == family]
+        for chunk in range(0, len(items), args.book_size):
+            chunk_rows = items[chunk : chunk + args.book_size]
+            blend_path = (
+                Path("authoring/blends")
+                / prefix
+                / f"{chunk_rows[0][0]:04}_{family}.blend"
+            )
+            roots = []
+            bpy.ops.wm.read_factory_settings(use_empty=True)
+            bpy.context.scene.unit_settings.system = "METRIC"
+            bpy.context.preferences.filepaths.save_version = 0
+            for ident, _, index, name, fn in chunk_rows:
+                slug = f"{ident:04}_{name}"
+                if args.only and not any(term in slug for term in args.only.split(",")):
+                    continue
+                print("MODEL", slug, flush=True)
+                path = Path("game/art") / prefix / family / (slug + ".glb")
+                versions = []
+                for stage in ([3] if args.quick else range(4)):
+                    asset = clay.reset(ident, stage)
+                    fn(index, name)
+                    out = assemble(asset, slug, family)
+                    target = (
+                        ROOT / path
+                        if stage == 3
+                        else ROOT / ".scratch" / ("v" + str(stage)) / path
+                    )
+                    stats = write_glb(out, asset, target)
+                    versions.append(
+                        {
+                            "v": stage,
+                            "tri": stats["triangles"],
+                            "sha256": sha256(target.read_bytes()).hexdigest(),
+                        }
+                    )
+                    if stage < 3:
+                        coll = out[0].users_collection[0]
+                        datablocks = [ob.data for ob in out if ob.data is not None]
+                        bpy.data.batch_remove(out + datablocks + [coll])
+                if not args.quick:
+                    if (
+                        len({v["sha256"] for v in versions}) != 4
+                        or not asset.changes
+                        or versions[1]["tri"] == versions[0]["tri"]
+                        or versions[2]["tri"] == versions[1]["tri"]
+                    ):
+                        raise ValueError(
+                            ("Missing refinement", slug, versions, asset.changes)
+                        )
+                    history.append(
+                        {
+                            "id": ident,
+                            "name": name,
+                            "v2": asset.changes,
+                            "versions": versions,
+                        }
+                    )
+                roots.append((out[0], stats))
+                all_meta.append(
+                    dict(
+                        id=ident,
+                        name=name,
+                        book=key,
+                        family=family,
+                        file=str(path),
+                        source=str(blend_path),
+                        **stats,
+                    )
+                )
+            if not roots or args.only or args.draft or args.no_blend:
+                continue
+            native_layout(roots)
+            (ROOT / blend_path).parent.mkdir(parents=True, exist_ok=True)
+            bpy.ops.wm.save_as_mainfile(
+                filepath=str(ROOT / blend_path), compress=True, check_existing=False
+            )
+    if not args.only and not args.draft and not args.quick:
+        path = ROOT / "game/catalog" / f"{prefix}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            "[\n"
+            + ",\n".join(json.dumps(r, separators=(",", ":")) for r in all_meta)
+            + "\n]\n"
+        )
+        ledger = ROOT / "docs/revisions" / f"{prefix}.jsonl"
+        ledger.parent.mkdir(parents=True, exist_ok=True)
+        ledger.write_text(
+            "".join(json.dumps(r, separators=(",", ":")) + "\n" for r in history)
+        )
+    print(
+        "FINISHED",
+        key,
+        len(all_meta),
+        "assets",
+        sum(m["triangles"] for m in all_meta),
+        "triangles",
+        flush=True,
+    )
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("books", nargs="+")
+    p.add_argument(
+        "--quick", action="store_true", help="Proof only, do not create ledger"
+    )
+    p.add_argument("--draft", action="store_true")
+    p.add_argument("--no-blend", action="store_true")
+    p.add_argument("--only", help="comma separated file substrings, GLB only")
+    p.add_argument("--book-size", type=int, default=10)
+    args = p.parse_args(sys.argv[sys.argv.index("--") + 1 :])
+    for key in (
+        [name for name, _, _ in BOOKS] if args.books == ["all"] else args.books
+    ):
+        batch(key)

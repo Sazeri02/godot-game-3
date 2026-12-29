@@ -10,3 +10,6 @@ Thumbs.db
 /.local/
 /.export/
 /.venv/
+
+# Self-contained GLB library, no scene UID dependencies.
+/game/art/**/*.glb.import
