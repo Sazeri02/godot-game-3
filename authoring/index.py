@@ -32,7 +32,7 @@ def update():
 
 ![A wedding cake on the Bluebell pickup](docs/gallery/cake-drive.jpg)
 
-[Vehicle builds](docs/GARAGE.md) · [Workshop scenes](docs/WORKSHOP.md) · [Buildings](docs/BUILDINGS.md) · [Roads and railways](docs/ROUTES.md) · [Nature](docs/NATURE.md) · [Street props](docs/STREET.md) · [Wildlife](docs/ANIMALS.md) · [Residents](docs/CHARACTERS.md) · [Delivery gallery](docs/CARGO.md) · [Fit by carrier](docs/CARGO_FIT.md) · [Distance meshes](docs/DISTANCE.md) · [Blender workflow](authoring/README.md)
+[Vehicle builds](docs/GARAGE.md) · [Workshop scenes](docs/WORKSHOP.md) · [Buildings](docs/BUILDINGS.md) · [Roads and railways](docs/ROUTES.md) · [Nature](docs/NATURE.md) · [Street props](docs/STREET.md) · [Wildlife](docs/ANIMALS.md) · [Residents](docs/CHARACTERS.md) · [Traffic](docs/TRAFFIC.md) · [Machinery](docs/HAZARDS.md) · [Landmarks](docs/LANDMARKS.md) · [Delivery gallery](docs/CARGO.md) · [Fit by carrier](docs/CARGO_FIT.md) · [Distance meshes](docs/DISTANCE.md) · [Blender workflow](authoring/README.md)
 
 ## Find an asset
 
@@ -47,7 +47,7 @@ Open a category for renders and file links. Select a number under **Reviewed** t
 * **Godot** — Open [game/project.godot](game/project.godot) in Godot 4. Wait for the initial import. Drag a GLB from `res://art` into a scene. For a single model in another project, copy just its GLB. Colors are embedded. In the Compatibility renderer use [the library loader](game/inspection/library.gd) for [correct vertex colors](docs/COLOUR.md).
 * **Blender** — Open a source file with Blender 4.3.2 or newer. Use the named collection for the asset. Set the collection's root empty location to zero after appending to remove the display spacing. The bundled mesh objects have material nodes for their **Pigment** color attribute.
 * **Scale** — One unit is one metre. In Godot Y is up and a vehicle's nose aims along +Z. The pickup's `Mount_Deck` is at the load surface. Search recursively for mounts and hinges to avoid dependence on importer wrapper nodes.
-* **Status** — The inspection tools provide moving parts, assembly markers and optional road, barrier and terrain collision shapes. Residents walk and gesture, wildlife can move and the courier can steer all 24 vehicles.
+* **Status** — The inspection tools provide moving parts, assembly markers and optional road, barrier and terrain collision shapes. Residents walk and gesture, wildlife moves and the courier can steer all 24 vehicles. Working traffic, moving bridges and receiving docks have their own test scenes.
 
 ## Assembly notes
 
@@ -63,7 +63,9 @@ Open a category for renders and file links. Select a number under **Reviewed** t
 * [Pose the 180 deliveries and view complete assemblies](docs/CARGO.md)
 * [Look up compatible cargo and deck sizes](docs/CARGO_FIT.md)
 * [Pose residents, fit clothing and seat the driver](docs/CHARACTERS.md)
-* [Pose machinery and bridge spans](docs/MOVING_PARTS.md)
+* [Drive the traffic fleet and operate its equipment](docs/TRAFFIC.md)
+* [Install crossings, moving spans and obstacles](docs/HAZARDS.md)
+* [Stage arrivals and transfer freight to landmarks](docs/LANDMARKS.md)
 * [Match intact and broken props](docs/DAMAGE.md)
 * [Place trucks and cargo at stations](docs/STATIONS.md)
 

@@ -93,3 +93,9 @@ For [wildlife](../docs/ANIMALS.md), begin with `review/animals.py`. The modules 
 
 For [residents and equipment](../docs/CHARACTERS.md), start with `review/people.py`. Each casting choice and costume is in `townsfolk.py`. The common body and face use `residents.py`, `portrait.py`, `apparel.py` and `gestures.py`. Wearable meshes live in `milliner.py`, `handprops.py` and `packs.py`. Preserve the local grip quaternion, the seat mark, the head's rest angles and the hierarchy when editing a character. Check the finger bore, head clearances and stride as well as static mounts. Run the four Blender checks and the Godot commands in the guide. Use the Godot dump for the actual seated transforms in `cab_check.py`.
 
+
+For [traffic](../docs/TRAFFIC.md), start with `review/traffic.py` and `wheels11.py`. Check turning points, ground and water planes, hitch offsets and working equipment in `traffic_check.py` and `inspection/check_traffic.gd`. Keep traffic sockets separate from the workshop specifications for the player fleet.
+
+For [machinery](../docs/HAZARDS.md), start with `review/hazards.py` and `common12.py`. Check the entry and exit anchors, the motion at both limits and the deck samples in `hazards_check.py` and `inspection/check_hazards.gd`. The installation test exercises the Godot solids as well as the rendered mechanisms.
+
+For [landmarks](../docs/LANDMARKS.md), start with `review/landmarks.py` and `sights13.py`. Preserve the lane, arrival and receiving transforms when adjusting architecture. Use `landmark_check.py` and `inspection/check_landmarks.gd` to exercise drive-through clearances and check the handoff of the actual cargo.
