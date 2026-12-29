@@ -221,7 +221,68 @@ def aggregate(soil):
     return png(np.stack([color + 2 * cloud, color + 2 * small, color + 4], axis=2))
 
 
+FIELD = {"K": "Riven_bark", "U": "Canopy", "Q": "Mineral"}
+TEXTURED = "PBFNS" + "".join(FIELD)
+
+
+@lru_cache(maxsize=3)
+def groundcover(key):
+    """Small workshop-made tiles. Keep silhouette and local gradients in the mesh."""
+    n = 160 if key == "U" else 192
+    u, v = np.meshgrid(np.arange(n, dtype="f") / n, np.arange(n, dtype="f") / n)
+    base = field(u, v, 5, 6, 103)
+    broad = field(u, v, 11, 13, 505)
+    dots = field(u, v, 75, 89, 135)
+    grain = field(u, v, 151, 165, 502)
+    if key == "K":
+        x = u + 0.019 * base + 0.0048 * broad + 0.0034 * dots
+        plates = field(x, v, 15, 4, 112)
+        fibre = field(x, v, 58, 11, 124)
+        split = field(x, v, 43, 7, 13) + 0.31 * fibre
+        boundary = smooth((0.054 - np.abs(split + 0.08)) * 36)
+        value = 221 + 11 * base + 14 * plates + 12 * fibre + 8 * grain + 9 * dots
+        value -= (30 + 14 * base) * boundary + 34 * smooth((-fibre - 0.341) * 2.86)
+        value += 15 * smooth((split - 0.062) * 18) * (1 - smooth((split - 0.179) * 18))
+        return png(
+            np.stack([value + 6, value + 2 * base, value - 6 + 5 * broad], axis=2)
+        )
+    if key == "Q":
+        v2 = v + 0.039 * base + 0.018 * broad + 0.003 * grain
+        rake = field(u, v2, 8, 35, 411)
+        gouges = smooth((-broad + 0.243 * dots - 0.356) * 3.65)
+        mica = smooth((dots + 0.63 * grain - 0.562) * 6.63)
+        value = (
+            222 + 13 * base + 8 * grain + 8 * dots + 14 * rake - 18 * gouges + 26 * mica
+        )
+        return png(
+            np.stack(
+                [value + 2 + 8 * base, value + 3 * rake, value + 3 - 7 * base], axis=2
+            )
+        )
+    # Fine clumps and diagonal flecks soften the facets of each branch.
+    warp = u + 0.031 * base + 0.012 * broad
+    a = field(warp + v, v, 59, 31, 189)
+    b = field(warp - v, v, 68, 42, 394)
+    shadow = smooth((-a - 0.31 * b - 0.363) * 3.074)
+    high = smooth((b + 0.28 * dots - 0.451) * 5.064)
+    value = (
+        228
+        + 11 * base
+        + 12 * broad
+        + 9 * dots
+        + 8 * grain
+        + 4 * a
+        - 20 * shadow
+        + 23 * high
+    )
+    return png(
+        np.stack([value + 6 * base + 3, value + 3, value - 5 * base - 2], axis=2)
+    )
+
+
 def map_name(key, ident):
+    if key in FIELD:
+        return FIELD[key]
     if key in "NS":
         return "Dry_earth" if key == "S" else "Aggregate"
     if key == "F":
@@ -231,6 +292,8 @@ def map_name(key, ident):
 
 @lru_cache(maxsize=32)
 def map_png(key, ident):
+    if key in FIELD:
+        return groundcover(key)
     if key in "NS":
         return aggregate(key == "S")
     if key == "F":
@@ -268,7 +331,7 @@ def project(piece, ident):
     data = np.zeros((len(piece.v), 2), np.float32)
     verts = np.asarray(piece.v, np.float32)
     for start, end, _, _, col in piece.shells:
-        if len(col) != 7 or col[0] not in "PBFNS":
+        if len(col) != 7 or col[0] not in TEXTURED:
             continue
         x, y, z = verts[start:end].T
         if col[0] == "P":
@@ -293,6 +356,10 @@ def project(piece, ident):
                 height += 0.217 * x
             data[start:end, 0] = 0.5 + dist / 7.1
             data[start:end, 1] = height / 3.22
+        elif col[0] in FIELD:
+            scale = {"K": 0.91, "U": 1.357, "Q": 2.615}[col[0]]
+            data[start:end, 0] = (x + 0.729 * y + 0.114 * z) / scale
+            data[start:end, 1] = (z + 0.451 * y - 0.239 * x) / scale
         elif col[0] in "NS":
             data[start:end, 0] = (x + 0.42 * z) * 0.25
             data[start:end, 1] = (y - 0.23 * z) * 0.25

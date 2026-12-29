@@ -17,6 +17,9 @@ Thumbs.db
 /game/art/**/*_Quarter_sawn.png*
 /game/art/**/*_Canvas_duck.png*
 /game/art/**/*_Aggregate.png*
+/game/art/**/*_Riven_bark.png*
+/game/art/**/*_Canopy.png*
+/game/art/**/*_Mineral.png*
 /game/art/**/*_Dry_earth.png*
 /game/art/**/*_Coachwork_[0-9]*.png*
 # Regenerate optional low-detail models with authoring/distance.cjs.

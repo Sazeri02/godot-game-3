@@ -63,12 +63,13 @@ class Shell:
         )
 
 
-def disjoint(asset, epsilon=None, where=False):
+def disjoint(asset, epsilon=None, where=False, ground=None):
     shells = [Shell(k, p, a) for k, p in asset.parts.items() for a in p.shells]
     lo = np.array([s.lo for s in shells])
     hi = np.array([s.hi for s in shells])
     scale = (hi.max(0) - lo.min(0)).max()
     tol = epsilon if epsilon is not None else max(0.0004, min(0.005, 0.0018 * scale))
+    floor = (lo.min(0)[2] if ground is None else ground) + tol
     group = list(range(len(shells)))
 
     def root(i):
@@ -95,7 +96,7 @@ def disjoint(asset, epsilon=None, where=False):
     bundles = sorted(by.values(), key=lambda b: -sum(s.area for s in b))
     if where:
         for group0 in bundles[1:]:
-            if min(o.lo[2] for o in group0) <= lo.min(0)[2] + tol:
+            if min(o.lo[2] for o in group0) <= floor:
                 continue
             other = [s for s in shells if s not in group0]
             verts = []
@@ -126,9 +127,7 @@ def disjoint(asset, epsilon=None, where=False):
                 flush=True,
             )
     return [
-        (len(b), b[0].label())
-        for b in bundles[1:]
-        if min(o.lo[2] for o in b) > lo.min(0)[2] + tol
+        (len(b), b[0].label()) for b in bundles[1:] if min(o.lo[2] for o in b) > floor
     ]
 
 
@@ -155,6 +154,11 @@ if __name__ == "__main__":
     p.add_argument("spans", nargs="+")
     p.add_argument("--epsilon", type=float)
     p.add_argument("--where", action="store_true")
+    p.add_argument(
+        "--ground",
+        type=float,
+        help="Ignore groups that reach this local Z, e.g. zero for plants with buried roots",
+    )
     p.add_argument("--max", type=int, default=8)
     args = p.parse_args(sys.argv[sys.argv.index("--") + 1 :])
     for span in args.spans:
@@ -163,7 +167,7 @@ if __name__ == "__main__":
             item = db[ident]
             asset = source_model(item)
             print("Model", ident, flush=True) if args.where else None
-            unlinked = disjoint(asset, args.epsilon, args.where)
+            unlinked = disjoint(asset, args.epsilon, args.where, args.ground)
             print(
                 ident,
                 item["name"],

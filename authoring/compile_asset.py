@@ -20,6 +20,9 @@ SURFACES = {
     "R": ("Soft rubber", 0.88, 0, 1),
     "M": ("Satin metal", 0.34, 0.58, 1),
     "L": ("Warm lamp", 0.32, 0.05, 1),
+    "K": ("Riven bark", 0.866, 0.0, 1),
+    "U": ("Canopy", 0.935, 0.0, 1),
+    "Q": ("Mineral", 0.876, 0.0, 1),
     "N": ("Rolled aggregate", 0.89, 0.0, 1),
     "S": ("Earth", 0.96, 0.0, 1),
     "G": ("Clear glazing", 0.1, 0.02, 0.20),
@@ -60,7 +63,7 @@ def material(key):
     col.layer_name = "Pigment"
     col.location = (-490, 180)
     nt.links.new(col.outputs[0], bs.inputs["Base Color"])
-    if key in "PBFNS":
+    if key in paintshop.TEXTURED:
         paintshop.install(nt, col, bs, key, source.model.seed)
     bs.inputs["Metallic"].default_value = met
     bs.inputs["Roughness"].default_value = rough
@@ -109,7 +112,7 @@ def meshes(piece, prefix, stage):
     if stage >= 3:
         paint(m, v, coords, rgba, keys, material_indices, stage=stage)
     tint.data.foreach_set("color_srgb", rgba.ravel())
-    if any(k in "PBFNS" for k in keys):
+    if any(k in paintshop.TEXTURED for k in keys):
         uvs = paintshop.project(piece, source.model.seed)
         uv = m.uv_layers.new(name="Paint")
         refs = np.empty(len(m.loops), np.int32)
@@ -219,7 +222,7 @@ def write_glb(out, model, path):
                 "roughnessFactor": r,
             }
             mat = {"name": "DDI " + n, "pbrMetallicRoughness": pbr}
-            if key in "PBFNS":
+            if key in paintshop.TEXTURED:
                 tile = paintshop.map_png(key, model.seed)
                 while len(data) % 4:
                     data.append(0)
@@ -324,7 +327,7 @@ def write_glb(out, model, path):
                 "COLOR_0": attr(rgba[used], "VEC4", 5123, norm=True),
             }
             points.append(pt[used])
-            if key in "PBFNS":
+            if key in paintshop.TEXTURED:
                 if uvs is None:
                     uvs = np.zeros((len(pos), 2), np.float32)
                     uvs[idx] = arr(mesh.uv_layers["Paint"].data, "uv", 2)

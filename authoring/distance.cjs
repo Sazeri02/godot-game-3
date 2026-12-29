@@ -23,7 +23,7 @@ assert(reduction > 0 && reduction < 1 && tolerance > 0 && minimum >= 0);
 const types = {5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array};
 const width = {SCALAR:1, VEC2:2, VEC3:3, VEC4:4};
 
-function derive(file, opt) {
+function derive(file, opt, limit) {
     const raw = fs.readFileSync(file);
     assert.equal(raw.toString("ascii", 0, 4), "glTF");
     const jsonLen = raw.readUInt32LE(12);
@@ -83,7 +83,7 @@ function derive(file, opt) {
                 }
                 const [simp, err] = opt.simplifyWithAttributes(ix, pos, 3, attrs, 6,
                     [.16,.16,.16,.72,.72,.72], null,
-                    target, tolerance, ["Permissive","Prune","RegularizeLight"]);
+                    target, limit, ["Permissive","Prune","RegularizeLight"]);
                 if (simp.length && Number.isFinite(err)) {
                     ix = simp;
                     error = Math.max(error,err);
@@ -152,7 +152,10 @@ async function main() {
             if (input===original && rec.triangles < minimum) continue;
             const out=path.join(folder,filename);
             assert(!out.startsWith(source+path.sep) && fs.realpathSync(input)!==out);
-            const {result, initial, final, error}=derive(input,opt);
+            // Narrow petals and terminal twigs need a smaller error allowance.
+            const limit = process.argv.includes("--tolerance") ? tolerance : (rec.distant_error ?? tolerance);
+            assert(Number.isFinite(limit) && limit>0);
+            const {result, initial, final, error}=derive(input,opt,limit);
             if (initial < minimum) continue;
             included++;
             full+=initial;

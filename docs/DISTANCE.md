@@ -16,7 +16,7 @@ godot --headless --path game --import
 godot --headless --path game -s inspection/check_distance.gd -- --packed
 ```
 
-Use IDs or book keys from the JSON catalog, such as `--only vehicles,cargo`. Without a filter the tool processes all books. Defaults skip models below 6,000 triangles and request 10.5% of source triangles per large surface, subject to the error bound and a minimum target of 32 triangles. Small surfaces are retained. Tune `--minimum`, `--ratio` and `--tolerance` (default 0.0175) for the scene. The simplifier considers vertex colour and normal changes. Fine ornaments can disappear. Rebuild matching variants whenever the full GLBs change. The generated files are ignored by Git.
+Use IDs or book keys from the JSON catalog, such as `--only vehicles,cargo`. Without a filter the tool processes all books. Defaults skip models below 6,000 triangles and request 10.5% of source triangles per large surface, subject to the error bound and a minimum target of 32 triangles. Small surfaces are retained. Tune `--minimum`, `--ratio` and `--tolerance` (default 0.0175) for the scene. The simplifier considers vertex colour and normal changes. Fine ornaments can disappear. The yucca, agave and rabbitbrush use a smaller default error of 0.01 to keep the flowers and pointed leaves. A record’s `distant_error` applies only when `--tolerance` is omitted. Rebuild matching variants whenever the full GLBs change. The generated files are ignored by Git.
 
 ## Use in Godot
 
@@ -36,7 +36,7 @@ func add_display(camera: Camera3D) -> void:
 
 Use the same load mode for both models. Supply `false` to both `Library.new` and the fourth parameter of `Distance.apply` for runtime GLB decoding. Include the catalog JSON and any dynamically loaded assets in your export. Use a perspective camera with vertical field of view and assets at native scale for the formula above. Supply your own distance for other camera setups. The 94 px default estimates the longest dimension at the model center. Individual mesh centers govern the actual changeover. The switch is discrete and complementary. Try a smaller pixel target for very thin shapes, visible lettering and high-contrast ornaments.
 
-Attach once at setup. Each extra mesh inherits the original joint, visibility and active materials. Call `Distance.sync(truck)` after changing material assignments, layers or shadow options. Use `Distance.remove(truck)` to clear the alternate meshes and restore ranges before changing the setup. A missing variant, unmatched mesh path, changed surface count or existing end range skips installation. The return value is the number of paired meshes.
+Attach once at setup. With the Compatibility renderer, the distance copy follows the full mesh’s [colour conversion](COLOUR.md) when you use `DeliveryLibrary.instance`. Each extra mesh inherits the original joint, visibility and active materials. Call `Distance.sync(truck)` after changing material assignments, layers or shadow options. Use `Distance.remove(truck)` to clear the alternate meshes and restore ranges before changing the setup. A missing variant, unmatched mesh path, changed surface count or existing end range skips installation. The return value is the number of paired meshes.
 
 ## What the image measures
 

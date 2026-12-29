@@ -33,6 +33,8 @@ func _initialize() -> void:
             if not low or low.transform != Transform3D.IDENTITY or not is_equal_approx(hi.visibility_range_end,range_m) or not is_equal_approx(low.visibility_range_begin,range_m):
                 problems.append(str(id)+" switch")
                 continue
+            if hi.mesh.has_meta("ddi_srgb") != low.mesh.has_meta("ddi_srgb"):
+                problems.append(str(id)+" colour space")
             if low.custom_aabb != hi.get_aabb():
                 problems.append(str(id)+" bounds")
             for i in hi.mesh.get_surface_count():

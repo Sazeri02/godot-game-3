@@ -61,6 +61,8 @@ Validate the raw GLBs as well as imported scenes. Review the rendered plates for
 
 Start with [the cargo guide](../docs/CARGO.md) for example combinations and the complete checks. `forms.py` adds continuous profiles, extrusions with holes, guided straps, inclined shafts and a surface probe. `review/cargo.py` dispatches by fixed ID. Changes to `fossils.py` affect both the display skull and the mounted skeleton. The same applies to `harbour.py` for the lobster boat and trawler. Regenerate all affected packs and retest both models.
 
+For [nature](../docs/NATURE.md), `K` is riven bark, `U` is canopy and `Q` is fractured stone. All three use packed seamless albedo maps. `growth.py` carries a frame along a branch and wraps the bark around it. `outcrop.py` builds convex solids by intersecting cut planes and splits the faces along mineral veins. Coordinates in `solids`, `relief` and `limbs` are already in Godot space. Preserve a zero ground datum when adding these fields. Use `authoring/botany_check.py` and `game/inspection/check_nature.gd` after editing them.
+
 The additional `J` finish is glossy paint. `H` is a polished metal. `E`, `A`, `D` and `V` add warm, green, cyan or violet emission. The source palette and GLB definitions are in `clay.py` and `compile_asset.py`. Export replaces changed GLBs atomically and keeps byte-identical files intact.
 
 Validate the editable Blender sources independently with the following command. Omit the book names to check all source files. This reads the saved collections, verifies asset IDs, node parenting and local offsets against the corresponding GLBs, checks vertex paint and confirms the included images are packed.

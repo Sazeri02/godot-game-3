@@ -3,6 +3,8 @@
 class_name DeliveryDistance
 extends RefCounted
 
+const Pigment := preload("res://inspection/pigment.gd")
+static var pigment := Pigment.new()
 const FOLDER := "res://distance/"
 const META := &"delivery_distance"
 
@@ -50,7 +52,12 @@ static func apply(model: Node3D, record: Dictionary, distance_m: float, packed :
         if hi.visibility_range_end > 0 or hi.visibility_range_begin >= distance_m:
             variant.free()
             return 0
-        pending.append([hi,low.mesh,hi.visibility_range_end_margin])
+        # Follow the source instance's display path, including when the caller
+        # explicitly disables colour matching on a Compatibility display.
+        var mesh: Mesh = low.mesh
+        if hi.mesh.has_meta("ddi_srgb") and mesh is ArrayMesh:
+            mesh = pigment.display_copy(mesh)
+        pending.append([hi,mesh,hi.visibility_range_end_margin])
     variant.free()
     if pending.is_empty():
         return 0
