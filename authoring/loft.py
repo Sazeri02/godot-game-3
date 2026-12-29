@@ -421,7 +421,9 @@ def roofpair():
                     arc((0, y, 0), 0.154, 0.016, iron, P, 2 * P, F, n=9, k=5)
                     box((-0.137, y, 0.019), (0.104, 0.084, 0.081), tie, 0.009)
                 for y in (-5.42, 5.42):
-                    poly(q[:13], -y, 0.046, iron, F)
+                    poly(
+                        [(u * 1.034, v * 1.034) for u, v in q[:13]], -y, 0.046, iron, F
+                    )
     with part("Infill", (0, 0, ridge)):
         for s in sides:
             with at((0, 0, ridge), scale=(s, 1, 1)), at(rot=(0, pitch, 0)):

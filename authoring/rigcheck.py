@@ -80,6 +80,12 @@ class Assembly:
 
         for k, q in pose.items():
             drive(k, q)
+        for link in record.get("deploy", []):
+            if link["driver"] in values:
+                fraction = (values[link["driver"]] - link["start"]) / (
+                    link["stop"] - link["start"]
+                )
+                values[link["part"]] = link["travel"] * max(0, min(fraction, 1))
         shifts = {}
         rotations = {}
         for k, q in values.items():
@@ -127,6 +133,45 @@ class Assembly:
                 visit(child, here)
 
         visit(0, Matrix.Identity(4))
+        for span in record.get("falls", []):
+            key = span["cable"]
+            if key not in world:
+                continue
+            value = values.get(span["driver"], 0)
+            k = 1 - value / span["length"]
+            assert k > 0
+            p = Vector(self.points[key])
+            world[key] = (
+                parents[key]
+                @ Matrix.Translation(p)
+                @ Matrix.Diagonal((1, k, 1, 1))
+                @ Matrix.Translation(-p)
+            )
+        from tambours import guides, panel_transform
+
+        for track in guides(record):
+            driver = track["driver"]
+            if driver not in values or driver not in world:
+                continue
+            # The slats follow a circular bend under the roof. Use the same
+            # piecewise arc-length rule as LibraryMotion, in Godot coordinates.
+            for node in self.hierarchy:
+                if node["name"] != driver:
+                    continue
+                for child in node["children"]:
+                    k = self.hierarchy[child]["name"]
+                    if k not in world:
+                        continue
+                    p = self.points[k]
+                    rotation, shift = panel_transform(
+                        track, self.points[driver], p, values[driver]
+                    )
+                    world[k] = (
+                        parents[driver]
+                        @ Matrix.Translation(Vector(p + shift))
+                        @ Matrix(rotation.tolist()).to_4x4()
+                        @ Matrix.Translation(-Vector(p))
+                    )
         for ram in record.get("rams", []):
             k = ram["body"]
             j = ram["rod"]

@@ -12,18 +12,18 @@ Each plate shows the actual GLBs rendered in Blender. Sizes below use Godot X ×
 
 | ID | Model · GLB | Family | Size (m) | Triangles | Source |
 |---|---|---|---|---:|---|
-| 0001 | [Bluebell Pickup](../../game/art/01_vehicles/light_duty/0001_bluebell_pickup.glb) | Light Duty | 2.310 × 2.140 × 4.585 | 44,934 | [Blend](../../authoring/blends/01_vehicles/0001_light_duty.blend) |
-| 0002 | [Three Wheel Post](../../game/art/01_vehicles/light_duty/0002_three_wheel_post.glb) | Light Duty | 1.762 × 2.183 × 3.514 | 21,632 | [Blend](../../authoring/blends/01_vehicles/0001_light_duty.blend) |
+| 0001 | [Bluebell Pickup](../../game/art/01_vehicles/light_duty/0001_bluebell_pickup.glb) | Light Duty | 2.310 × 2.140 × 4.585 | 45,306 | [Blend](../../authoring/blends/01_vehicles/0001_light_duty.blend) |
+| 0002 | [Three Wheel Post](../../game/art/01_vehicles/light_duty/0002_three_wheel_post.glb) | Light Duty | 1.762 × 2.183 × 3.514 | 21,648 | [Blend](../../authoring/blends/01_vehicles/0001_light_duty.blend) |
 | 0003 | [Kei Flatdeck](../../game/art/01_vehicles/light_duty/0003_kei_flatdeck.glb) | Light Duty | 2.119 × 2.295 × 3.932 | 25,499 | [Blend](../../authoring/blends/01_vehicles/0001_light_duty.blend) |
-| 0004 | [Orchard Stake Truck](../../game/art/01_vehicles/light_duty/0004_orchard_stake_truck.glb) | Light Duty | 2.310 × 2.140 × 4.487 | 37,407 | [Blend](../../authoring/blends/01_vehicles/0001_light_duty.blend) |
-| 0005 | [Parcel Van](../../game/art/01_vehicles/light_duty/0005_parcel_van.glb) | Light Duty | 2.442 × 2.643 × 4.526 | 32,051 | [Blend](../../authoring/blends/01_vehicles/0001_light_duty.blend) |
-| 0006 | [Long Flatbed](../../game/art/01_vehicles/light_duty/0006_long_flatbed.glb) | Light Duty | 2.310 × 2.484 × 5.070 | 37,064 | [Blend](../../authoring/blends/01_vehicles/0001_light_duty.blend) |
-| 0007 | [Bog Monster](../../game/art/01_vehicles/light_duty/0007_bog_monster.glb) | Light Duty | 2.742 × 3.222 × 4.754 | 43,179 | [Blend](../../authoring/blends/01_vehicles/0001_light_duty.blend) |
-| 0008 | [Hill Tractor](../../game/art/01_vehicles/heavy_duty/0008_hill_tractor.glb) | Heavy Duty | 2.274 × 2.596 × 3.905 | 20,417 | [Blend](../../authoring/blends/01_vehicles/0008_heavy_duty.blend) |
-| 0009 | [Expedition Six](../../game/art/01_vehicles/heavy_duty/0009_expedition_six.glb) | Heavy Duty | 2.909 × 3.339 × 6.810 | 54,375 | [Blend](../../authoring/blends/01_vehicles/0008_heavy_duty.blend) |
-| 0010 | [Rescue Wrecker](../../game/art/01_vehicles/heavy_duty/0010_rescue_wrecker.glb) | Heavy Duty | 2.909 × 3.130 × 7.608 | 40,717 | [Blend](../../authoring/blends/01_vehicles/0008_heavy_duty.blend) |
-| 0011 | [Hydraulic Crane](../../game/art/01_vehicles/heavy_duty/0011_hydraulic_crane.glb) | Heavy Duty | 3.348 × 3.135 × 7.208 | 44,782 | [Blend](../../authoring/blends/01_vehicles/0008_heavy_duty.blend) |
-| 0012 | [Logging Rig](../../game/art/01_vehicles/heavy_duty/0012_logging_rig.glb) | Heavy Duty | 2.909 × 3.252 × 7.315 | 48,700 | [Blend](../../authoring/blends/01_vehicles/0008_heavy_duty.blend) |
+| 0004 | [Orchard Stake Truck](../../game/art/01_vehicles/light_duty/0004_orchard_stake_truck.glb) | Light Duty | 2.310 × 2.140 × 4.487 | 37,767 | [Blend](../../authoring/blends/01_vehicles/0001_light_duty.blend) |
+| 0005 | [Parcel Van](../../game/art/01_vehicles/light_duty/0005_parcel_van.glb) | Light Duty | 2.442 × 2.643 × 4.526 | 32,075 | [Blend](../../authoring/blends/01_vehicles/0001_light_duty.blend) |
+| 0006 | [Long Flatbed](../../game/art/01_vehicles/light_duty/0006_long_flatbed.glb) | Light Duty | 2.310 × 2.484 × 5.070 | 37,424 | [Blend](../../authoring/blends/01_vehicles/0001_light_duty.blend) |
+| 0007 | [Bog Monster](../../game/art/01_vehicles/light_duty/0007_bog_monster.glb) | Light Duty | 2.742 × 3.222 × 4.754 | 43,761 | [Blend](../../authoring/blends/01_vehicles/0001_light_duty.blend) |
+| 0008 | [Hill Tractor](../../game/art/01_vehicles/heavy_duty/0008_hill_tractor.glb) | Heavy Duty | 2.274 × 2.596 × 3.905 | 21,025 | [Blend](../../authoring/blends/01_vehicles/0008_heavy_duty.blend) |
+| 0009 | [Expedition Six](../../game/art/01_vehicles/heavy_duty/0009_expedition_six.glb) | Heavy Duty | 2.909 × 3.339 × 6.810 | 54,387 | [Blend](../../authoring/blends/01_vehicles/0008_heavy_duty.blend) |
+| 0010 | [Rescue Wrecker](../../game/art/01_vehicles/heavy_duty/0010_rescue_wrecker.glb) | Heavy Duty | 2.909 × 3.130 × 7.608 | 40,721 | [Blend](../../authoring/blends/01_vehicles/0008_heavy_duty.blend) |
+| 0011 | [Hydraulic Crane](../../game/art/01_vehicles/heavy_duty/0011_hydraulic_crane.glb) | Heavy Duty | 3.348 × 3.135 × 7.208 | 44,788 | [Blend](../../authoring/blends/01_vehicles/0008_heavy_duty.blend) |
+| 0012 | [Logging Rig](../../game/art/01_vehicles/heavy_duty/0012_logging_rig.glb) | Heavy Duty | 2.909 × 3.252 × 7.315 | 48,718 | [Blend](../../authoring/blends/01_vehicles/0008_heavy_duty.blend) |
 
 ## 0013–0024
 
@@ -31,15 +31,15 @@ Each plate shows the actual GLBs rendered in Blender. Sizes below use Godot X ×
 
 | ID | Model · GLB | Family | Size (m) | Triangles | Source |
 |---|---|---|---|---:|---|
-| 0013 | [Highway Prime Mover](../../game/art/01_vehicles/heavy_duty/0013_highway_prime_mover.glb) | Heavy Duty | 2.909 × 3.637 × 6.580 | 40,973 | [Blend](../../authoring/blends/01_vehicles/0008_heavy_duty.blend) |
-| 0014 | [Frozen Freight](../../game/art/01_vehicles/heavy_duty/0014_frozen_freight.glb) | Heavy Duty | 2.909 × 3.536 × 6.756 | 38,749 | [Blend](../../authoring/blends/01_vehicles/0008_heavy_duty.blend) |
-| 0015 | [Pontoon Amphibian](../../game/art/01_vehicles/specialist/0015_pontoon_amphibian.glb) | Specialist | 2.540 × 3.138 × 4.919 | 31,561 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
+| 0013 | [Highway Prime Mover](../../game/art/01_vehicles/heavy_duty/0013_highway_prime_mover.glb) | Heavy Duty | 2.909 × 3.637 × 6.580 | 40,979 | [Blend](../../authoring/blends/01_vehicles/0008_heavy_duty.blend) |
+| 0014 | [Frozen Freight](../../game/art/01_vehicles/heavy_duty/0014_frozen_freight.glb) | Heavy Duty | 2.909 × 3.536 × 6.756 | 38,831 | [Blend](../../authoring/blends/01_vehicles/0008_heavy_duty.blend) |
+| 0015 | [Pontoon Amphibian](../../game/art/01_vehicles/specialist/0015_pontoon_amphibian.glb) | Specialist | 2.540 × 3.138 × 4.919 | 32,137 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
 | 0016 | [Alpine Snowcat](../../game/art/01_vehicles/specialist/0016_alpine_snowcat.glb) | Specialist | 3.376 × 3.035 × 5.613 | 28,897 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
-| 0017 | [Dune Buggy](../../game/art/01_vehicles/specialist/0017_dune_buggy.glb) | Specialist | 2.367 × 2.649 × 4.063 | 29,836 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
+| 0017 | [Dune Buggy](../../game/art/01_vehicles/specialist/0017_dune_buggy.glb) | Specialist | 2.367 × 2.649 × 4.063 | 30,424 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
 | 0018 | [Electric Courier](../../game/art/01_vehicles/specialist/0018_electric_courier.glb) | Specialist | 2.250 × 2.419 × 3.888 | 24,241 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
-| 0019 | [Steam Lorry](../../game/art/01_vehicles/specialist/0019_steam_lorry.glb) | Specialist | 2.312 × 2.982 × 5.381 | 29,084 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
-| 0020 | [Warehouse Forklift](../../game/art/01_vehicles/specialist/0020_warehouse_forklift.glb) | Specialist | 1.597 × 2.547 × 4.271 | 14,712 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
-| 0021 | [Clubhouse Cart](../../game/art/01_vehicles/specialist/0021_clubhouse_cart.glb) | Specialist | 1.529 × 1.815 × 3.280 | 23,448 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
-| 0022 | [Lowboy Transporter](../../game/art/01_vehicles/specialist/0022_lowboy_transporter.glb) | Specialist | 2.909 × 4.259 × 9.771 | 45,807 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
-| 0023 | [Quarry Tipper](../../game/art/01_vehicles/specialist/0023_quarry_tipper.glb) | Specialist | 4.571 × 4.653 × 8.018 | 27,348 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
+| 0019 | [Steam Lorry](../../game/art/01_vehicles/specialist/0019_steam_lorry.glb) | Specialist | 2.312 × 2.982 × 5.381 | 29,112 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
+| 0020 | [Warehouse Forklift](../../game/art/01_vehicles/specialist/0020_warehouse_forklift.glb) | Specialist | 1.597 × 2.547 × 4.271 | 14,720 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
+| 0021 | [Clubhouse Cart](../../game/art/01_vehicles/specialist/0021_clubhouse_cart.glb) | Specialist | 1.529 × 1.815 × 3.280 | 23,460 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
+| 0022 | [Lowboy Transporter](../../game/art/01_vehicles/specialist/0022_lowboy_transporter.glb) | Specialist | 2.909 × 4.259 × 9.771 | 45,895 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
+| 0023 | [Quarry Tipper](../../game/art/01_vehicles/specialist/0023_quarry_tipper.glb) | Specialist | 4.571 × 4.653 × 8.018 | 27,924 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
 | 0024 | [Vector Hover](../../game/art/01_vehicles/specialist/0024_vector_hover.glb) | Specialist | 4.040 × 1.882 × 4.314 | 25,752 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |

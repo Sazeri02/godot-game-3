@@ -80,7 +80,8 @@ def inspect(group, record):
                 )
                 count += 1
     assert meshes > 0
-    assert faces >= record["triangles"], (slug, faces, record["triangles"])
+    expected = faces - record.get("culled", 0) + record.get("surface_delta", 0)
+    assert expected == record["triangles"], (slug, faces, expected, record["triangles"])
     return meshes, count
 
 

@@ -81,6 +81,41 @@ func check_motion(record: Dictionary) -> void:
         if not node.transform.is_equal_approx(rest):
             failures.append(record.name + " reset " + key)
         tested += 1
+    for link: Dictionary in record.get("deploy", []):
+        var marker := model.find_child("Mount_Raise", true, false) as Node3D
+        var begin := float(link.start)
+        for u in [-0.25,0.0,0.33,0.72,1.0,0.0]:
+            if not Motion.pose(model,record,link.driver,lerpf(begin, float(link.stop),u)):
+                failures.append(record.name + " platform motion")
+            var floor_y := float(record.anchors.Raise[1]) + maxf(u,0.0)*float(link.travel)
+            if not marker or absf(Motion.position_in_asset(model,marker).y-floor_y)>0.0001:
+                failures.append(record.name + " platform height")
+        Motion.pose(model,record,link.driver,0.0)
+    for fall: Dictionary in record.get("falls", []):
+        var cable := model.find_child(fall.cable, true, false) as Node3D
+        var hook := model.find_child(fall.driver, true, false) as Node3D
+        var rest_cable := cable.transform
+        var top := Motion.position_in_asset(model, cable)
+        for step in 33:
+            var bounds: Array = record.motion[fall.driver].range
+            var amount := lerpf(float(bounds[0]),float(bounds[1]),float(step)/32.0)
+            if not Motion.pose(model, record, fall.driver, amount):
+                failures.append(record.name + " hoist travel")
+            var span := Motion.transform_in_asset(model, cable)
+            var foot := span * (Vector3.DOWN * float(fall.length))
+            if span.origin.distance_to(top) > 0.0001 or foot.distance_to(Motion.position_in_asset(model, hook) + Vector3.UP * float(fall.get("offset",0.0))) > 0.0001:
+                failures.append(record.name + " rope left the sheave or hook")
+        Motion.reset(model)
+        if not cable.transform.is_equal_approx(rest_cable):
+            failures.append(record.name + " rope reset")
+    if record.has("floors") and record.has("falls"):
+        var car := model.find_child("Mount_CarFloor", true, false) as Node3D
+        for floor_number in record.floors.size():
+            var stop := model.find_child("Mount_Stop_" + str(floor_number), true, false) as Node3D
+            Motion.pose(model,record,"Cab",float(record.floors[floor_number]))
+            if absf(Motion.position_in_asset(model, car).y - Motion.position_in_asset(model,stop).y)>0.0001:
+                failures.append(record.name + " missed a floor")
+        Motion.reset(model)
     if record.has("drive_ratios"):
         for driver in record.drive_ratios:
             var limits: Variant = record.motion[driver].range
@@ -135,7 +170,7 @@ func check_motion(record: Dictionary) -> void:
                 if absf(head.x - float(record.pivots[link.ram][0])) > 0.0001:
                     failures.append("Piston left bore")
         Motion.reset(model)
-    if record.has("counterturn") or record.has("shutter") or record.has("rams") or record.id in [20,22,23]:
+    if record.has("counterturn") or not Motion.shutters(record).is_empty() or record.has("rams") or record.id in [20,22,23]:
         check_sequence(model,record)
     model.free()
 
@@ -170,15 +205,15 @@ func check_sequence(model: Node3D, record: Dictionary) -> void:
             var up := Motion.transform_in_asset(model,part).basis.y
             if up.distance_to(Vector3.UP) > 0.0001:
                 failures.append(record.name + " failed to level " + follower)
-        if record.has("shutter"):
-            var parent := model.find_child(record.shutter.driver,true,false)
+        for track: Dictionary in Motion.shutters(record):
+            var parent := model.find_child(track.driver,true,false)
             var last: Vector3
             for i in parent.get_child_count():
                 var part := parent.get_child(i)
                 var point := Motion.position_in_asset(model,part)
-                var ceiling := float(record.pivots[record.shutter.driver][1]) + float(record.shutter.turn) + float(record.shutter.radius)
-                var pitch := float(record.shutter.get("pitch", 0.118))
-                var stop_height := float(record.shutter.get("stop_y", ceiling - 0.01))
+                var ceiling := float(record.pivots[track.driver][1]) + float(track.turn) + float(track.radius)
+                var pitch := float(track.get("pitch", 0.118))
+                var stop_height := float(track.get("stop_y", ceiling - 0.01))
                 if (step == 20 and point.y < stop_height) or point.y > ceiling + 0.001:
                     failures.append(record.name + " panel left the track")
                 if i > 0 and absf(point.distance_to(last) - pitch) > 0.0339 * pitch:

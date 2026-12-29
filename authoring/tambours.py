@@ -20,8 +20,15 @@ def panel_transform(shutter, pivot, point, travel):
     return np.array(Matrix.Rotation(d * alpha, 3, "X")), np.array([0, dy, d * depth])
 
 
-def check(entry, steps=144):
-    spec = entry["shutter"]
+def guides(entry):
+    if entry.get("shutter"):
+        yield entry["shutter"]
+    yield from entry.get("shutters", [])
+
+
+def check(entry, steps=144, spec=None):
+    if spec is None:
+        spec = entry["shutter"]
     path = ROOT / entry["file"]
     hull = tree(triangles(path, include={"Hull"}))
     panels = spec.get(
@@ -76,4 +83,15 @@ if __name__ == "__main__":
                 if (folder / record["file"]).exists():
                     record["file"] = str(folder / record["file"])
                     items[record["id"]] = record
-    assert not sum(check(entry) for entry in items.values() if entry.get("shutter"))
+    selected = (
+        set(map(int, sys.argv[sys.argv.index("--ids") + 1].split(",")))
+        if "--ids" in sys.argv
+        else set(items)
+    )
+    checked = [
+        check(entry, spec=spec)
+        for k, entry in items.items()
+        if k in selected
+        for spec in guides(entry)
+    ]
+    assert checked and not sum(checked)

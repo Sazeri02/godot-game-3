@@ -490,7 +490,7 @@ def scissor():
                 b = (u, t * width * 0.5, z + height)
                 beam(a, b, (0.081, 0.101), gold if t > 0 else orange, 0.017)
                 for p in (a, b):
-                    disk(p, 0.062, 0.081, gun, X, n=12)
+                    disk(p, 0.062, 0.089, gun, X, n=12)
                     bolt((p[0] + s * 0.052, p[1], p[2]), 0.027, X, steel)
                 socket("Cap_" + key, b)
                 socket("Foot_" + key, a)

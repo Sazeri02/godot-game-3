@@ -8,7 +8,7 @@ import json, struct
 import numpy as np
 
 
-def triangles(p, skip=(), offsets=None, include=None):
+def triangles(p, skip=(), offsets=None, include=None, opaque=False):
     """Decode GLB hierarchy in Godot space. Exclusions apply to subtrees.
     The exporter writes rest translations and bakes all other transforms.
     """
@@ -37,12 +37,18 @@ def triangles(p, skip=(), offsets=None, include=None):
             origin = origin + np.asarray(offsets[name])
         if "mesh" in node and (not include or name in include):
             for prim in m["meshes"][node["mesh"]]["primitives"]:
+                if (
+                    opaque
+                    and m["materials"][prim["material"]].get("alphaMode") == "BLEND"
+                ):
+                    continue
                 p = attr(prim["attributes"]["POSITION"]) + origin
                 yield p[attr(prim["indices"]).reshape(-1, 3)]
         for child in node.get("children", []):
             yield from walk(child, origin)
 
-    return np.concatenate(list(walk(0, np.zeros(3))))
+    parts = list(walk(0, np.zeros(3)))
+    return np.concatenate(parts) if parts else np.empty((0, 3, 3))
 
 
 def overlap(tri, w, low, h):

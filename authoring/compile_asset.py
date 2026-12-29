@@ -11,6 +11,7 @@ from mathutils import Vector as V
 import numpy as np
 from finish import paint
 from economy import exterior
+from layers import separate
 import paintshop, clay as source
 
 # Surface name, roughness, metallic, opacity.
@@ -252,6 +253,7 @@ def write_glb(out, model, path):
     count = 0
     draws = 0
     culled = 0
+    surface_delta = 0
     anchors = {}
     pivots = {}
     for i, ob in enumerate(out):
@@ -294,6 +296,19 @@ def write_glb(out, model, path):
                 culled += int((~shown).sum())
                 tris = tris[shown]
                 which = which[shown]
+        if model.stage >= 4:
+            if mesh.uv_layers.get("Paint"):
+                uvs = np.zeros((len(pos), 2), np.float32)
+                paint_layer = arr(mesh.uv_layers["Paint"].data, "uv", 2)
+                uvs[idx] = paint_layer
+                uvs[:, 1] = 1.0 - uvs[:, 1]
+            opaque = np.array([mat["surface"] not in "GTW" for mat in mesh.materials])
+            old_count = len(tris)
+            tris, which, pos, normals, rgba, uvs = separate(
+                tris, which, pos, normals, rgba, uvs, opaque
+            )
+            surface_delta += len(tris) - old_count
+            pt = pos + np.array(xyz(ob.matrix_world.translation), np.float32)
         for j, mat in enumerate(mesh.materials):
             key = mat["surface"]
             ti = tris[which == j]
@@ -359,5 +374,6 @@ def write_glb(out, model, path):
         anchors=anchors,
         pivots=pivots,
         **({"culled": culled, "revision": 4} if model.stage >= 4 else {}),
+        **({"surface_delta": surface_delta} if surface_delta else {}),
         **model.info
     )

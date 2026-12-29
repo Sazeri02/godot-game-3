@@ -32,7 +32,7 @@ def update():
 
 ![A wedding cake on the Bluebell pickup](docs/gallery/cake-drive.jpg)
 
-[Vehicle builds](docs/GARAGE.md) · [Workshop scenes](docs/WORKSHOP.md) · [Delivery gallery](docs/CARGO.md) · [Fit by carrier](docs/CARGO_FIT.md) · [Distance meshes](docs/DISTANCE.md) · [Blender workflow](authoring/README.md)
+[Vehicle builds](docs/GARAGE.md) · [Workshop scenes](docs/WORKSHOP.md) · [Buildings](docs/BUILDINGS.md) · [Delivery gallery](docs/CARGO.md) · [Fit by carrier](docs/CARGO_FIT.md) · [Distance meshes](docs/DISTANCE.md) · [Blender workflow](authoring/README.md)
 
 ## Find an asset
 
@@ -54,6 +54,7 @@ Open a category for renders and file links. Select a number under **Reviewed** t
 * [Fit and pose the player vehicles](docs/VEHICLES.md)
 * [Assemble a truck or install accessories](docs/GARAGE.md)
 * [Fit the workshop, service lifts and lighting](docs/WORKSHOP.md)
+* [Place the building kit, test doors and stage deliveries](docs/BUILDINGS.md)
 * [Check wheel swaps against actual fender clearance](docs/WHEEL_FIT.md)
 * [Pose the 180 deliveries and view complete assemblies](docs/CARGO.md)
 * [Look up compatible cargo and deck sizes](docs/CARGO_FIT.md)

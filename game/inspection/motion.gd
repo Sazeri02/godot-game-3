@@ -9,6 +9,11 @@ static func direction(entry: Dictionary) -> Vector3:
         return Vector3(a[0],a[1],a[2]).normalized()
     return {"x": Vector3.RIGHT, "y": Vector3.UP, "z": Vector3.BACK}[entry.axis]
 
+static func shutters(record: Dictionary) -> Array:
+    if record.has("shutter"):
+        return [record.shutter]
+    return record.get("shutters", [])
+
 static func pose(model: Node3D, record: Dictionary, key: String, value: float) -> bool:
     var target := model.find_child(key, true, false) as Node3D
     if not target or not record.get("motion", {}).has(key):
@@ -32,6 +37,24 @@ static func pose(model: Node3D, record: Dictionary, key: String, value: float) -
         for driven in record.drive_ratios[key]:
             if not pose(model, record, driven, value * float(record.drive_ratios[key][driven])):
                 return false
+    for link: Dictionary in record.get("deploy", []):
+        if link.driver == key:
+            var fraction := clampf(inverse_lerp(float(link.start), float(link.stop), value), 0.0, 1.0)
+            if not pose(model, record, link.part, fraction * float(link.travel)):
+                return false
+    for fall: Dictionary in record.get("falls", []):
+        if fall.driver != key:
+            continue
+        var cable := model.find_child(fall.cable, true, false) as Node3D
+        if not cable or float(fall.length) <= value:
+            return false
+        if not cable.has_meta("library_rest"):
+            cable.set_meta("library_rest", cable.transform)
+        var top: Transform3D = cable.get_meta("library_rest")
+        # The rope is vertical, with a node at the upper tangent. Only
+        # its free span changes. The sheave and hook remain rigid.
+        var factor := 1.0 - value / float(fall.length)
+        cable.transform = Transform3D(top.basis * Basis.from_scale(Vector3(1, factor, 1)), top.origin)
     if record.has("linkage") and record.linkage.driver == key:
         # Each crosshead slides in a vertical bore and the connecting rod
         # has fixed length. Find the intersection above the crank pin.
@@ -80,10 +103,12 @@ static func pose(model: Node3D, record: Dictionary, key: String, value: float) -
             member.position = center.origin + Vector3.UP * value * 0.5
     # Slatted door panels rise, follow a quarter-round return, then move
     # under the roof. The parent records total travel along that path.
-    if record.has("shutter") and record.shutter.driver == key:
-        var radius: float = record.shutter.radius
-        var inward := float(record.shutter.get("inward", 1.0))
-        var offset: float = record.shutter.turn
+    for track: Dictionary in shutters(record):
+        if track.driver != key:
+            continue
+        var radius: float = track.radius
+        var inward := float(track.get("inward", 1.0))
+        var offset: float = track.turn
         for slat in target.get_children():
             if not slat.has_meta("library_rest"):
                 slat.set_meta("library_rest", slat.transform)

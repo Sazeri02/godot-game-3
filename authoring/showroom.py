@@ -104,6 +104,13 @@ def linked(i, key, q):
     for driven, ratio in rec.get("drive_ratios", {}).get(key, {}).items():
         pose(i, driven, q * ratio)
     nodes = {o.name.split(".")[0]: o for o in data[i].children_recursive}
+    for link in rec.get("deploy", []):
+        if link["driver"] == key:
+            fraction = (q - link["start"]) / (link["stop"] - link["start"])
+            pose(i, link["part"], link["travel"] * max(0, min(fraction, 1)))
+    for fall in rec.get("falls", []):
+        if fall["driver"] == key:
+            nodes[fall["cable"]].scale.z = 1 - q / fall["length"]
     if rec.get("scissor", {}).get("driver") == key:
         spec = rec["scissor"]
         step = math.asin((spec["gap"] + q) / spec["length"]) - math.asin(
@@ -125,10 +132,11 @@ def linked(i, key, q):
             nodes[driver].matrix_local.to_quaternion().inverted()
         )
         bpy.context.view_layer.update()
-    if rec.get("shutter", {}).get("driver") == key:
-        from tambours import panel_transform
+    from tambours import guides, panel_transform
 
-        spec = rec["shutter"]
+    for spec in guides(rec):
+        if spec["driver"] != key:
+            continue
         pivot = rec["pivots"][key]
         for obj in nodes[key].children:
             pos = rec["pivots"][obj.name.split(".")[0]]
@@ -153,6 +161,21 @@ def linked(i, key, q):
 
 
 def draw():
+    for i, root in data.items():
+        if not items[i].get("berths") or "luminaire" not in items[i]:
+            continue
+        lamp = items[i]["luminaire"]
+        light = bpy.data.lights.new("Receiving light", "SPOT")
+        light.spot_size = math.radians(2 * lamp["cone"])
+        light.spot_blend = 0.677
+        light.energy = 82 * lamp["energy"]
+        light.color = [
+            (int(lamp["color"][j : j + 2], 16) / 255) ** 2.2 for j in (0, 2, 4)
+        ]
+        light.shadow_soft_size = 0.212
+        node = bpy.data.objects.new("Receiving light", light)
+        scene.collection.objects.link(node)
+        node.location = anchor(i, "Light")
     for entry in args.pose:
         num, key, q = entry.split(",")
         pose(int(num), key, float(q))
@@ -176,6 +199,9 @@ def draw():
     center = q @ V([(a + b) * 0.5 for a, b in ranges])
     w, h, d = [b - a for a, b in ranges]
     span = max(w, h / args.ratio)
+    if getattr(args, "crop", None):
+        center = V(args.crop[:3])
+        span = args.crop[3] / 1.143
     cam.data.ortho_scale = span * 1.143
     cam.location = center + q @ V((0, 0, span * 1.773 + d))
     if not args.transparent:
@@ -249,8 +275,12 @@ def assembly():
     if args.lineup:
         # Objects at true size on a common plane.
         for spec in args.lineup:
-            num, x, y, angle = spec.split(",")
-            instance(int(num), (float(x), float(y), 0), float(angle))
+            num, x, y, angle, *up = spec.split(",")
+            instance(
+                int(num), (float(x), float(y), float(up[0]) if up else 0), float(angle)
+            )
+        if args.load:
+            set_load(args.vehicle, args.load, args.yaw, args.shift)
         draw()
         return
     instance(parent)
@@ -310,7 +340,10 @@ if __name__ == "__main__":
         default=[],
         help="ID,part,degrees or metres. Supports independent joints, tracked shutters and telescopic rams.",
     )
-    p.add_argument("--lineup", action="append", help="ID,x,y,yaw in Blender space.")
+    p.add_argument("--lineup", action="append", help="ID,x,y,yaw[,z] in Blender space.")
+    p.add_argument(
+        "--crop", type=float, nargs=4, help="World X Y Z and field width in metres."
+    )
     p.add_argument("--out", default=".scratch/assembly.png")
     args = p.parse_args(sys.argv[sys.argv.index("--") + 1 :])
     assembly()

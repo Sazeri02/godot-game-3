@@ -47,6 +47,8 @@ func _ready() -> void:
 
 ## Service equipment
 
+![The same pickup and lift rendered inside the timber frame in Blender](gallery/day-shift.jpg)
+
 ![Wheeled crane cradling the motor, wheel changer and shop jack](gallery/service.jpg)
 
 Both lifts use `Mount_VehicleSeat` for the **0001** root. The pad clearances on that chassis are about 0.18 mm. Other chassis need their own pad checks. Pose the indicated driver using [motion.gd](../game/inspection/motion.gd). It applies distances relative to rest in metres and rotations in degrees.

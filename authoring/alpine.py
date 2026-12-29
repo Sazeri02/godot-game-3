@@ -152,7 +152,7 @@ def casement(spec, c=lagoon, shutters=True, flowers=False, curtain=True, light=F
             window_box((0, -0.217, -h * 0.5 - 0.122), w + 0.051, c)
 
 
-def frontdoor(spec, c=lagoon, key="Door", number="17", swing=(-92, 0)):
+def frontdoor(spec, c=lagoon, key="Door", number="17", swing=(-92, 0), spindle=0.091):
     x, w, z, h = spec
     with at((x, 0, z)):
         for s in sides:
@@ -206,7 +206,7 @@ def frontdoor(spec, c=lagoon, key="Door", number="17", swing=(-92, 0)):
             flat_panel((0, -0.082, hz * 0.853), 0.265, 0.094, 0.031, 0.018, brass)
             digits((0, -0.102, hz * 0.853), number, 0.071, walnut)
             for s in sides:
-                disk((dw * 0.414, s * 0.091 - 0.039, 0.96), 0.044, 0.091, brass)
+                disk((dw * 0.414, s * 0.091 - 0.039, 0.96), 0.044, spindle, brass)
                 ell((dw * 0.414, s * 0.151 - 0.039, 0.96), 0.061, gilt)
             for y in [0.37, h - 0.362]:
                 cyl((pin[0], pin[1], y), 0.029, 0.156, iron, n=12)
