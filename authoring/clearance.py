@@ -8,7 +8,10 @@ import json, struct
 import numpy as np
 
 
-def triangles(p):
+def triangles(p, skip=(), offsets=None, include=None):
+    """Decode GLB hierarchy in Godot space. Exclusions apply to subtrees.
+    The exporter writes rest translations and bakes all other transforms.
+    """
     data = p.read_bytes()
     n = struct.unpack_from("<I", data, 12)[0]
     m = json.loads(data[20 : 20 + n])
@@ -26,8 +29,13 @@ def triangles(p):
 
     def walk(i, start):
         node = m["nodes"][i]
+        name = node.get("name", "")
+        if name in skip:
+            return
         origin = start + node.get("translation", [0, 0, 0])
-        if "mesh" in node:
+        if offsets and name in offsets:
+            origin = origin + np.asarray(offsets[name])
+        if "mesh" in node and (not include or name in include):
             for prim in m["meshes"][node["mesh"]]["primitives"]:
                 p = attr(prim["attributes"]["POSITION"]) + origin
                 yield p[attr(prim["indices"]).reshape(-1, 3)]

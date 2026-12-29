@@ -24,6 +24,7 @@ SURFACES = {
     "T": ("Thin glass", 0.16, 0.01, 0.065),
     "P": ("Enamel", 0.455, 0.14, 1),
     "B": ("Floorboards", 0.77, 0.0, 1),
+    "F": ("Duck canvas", 0.91, 0.0, 1),
 }
 
 
@@ -43,7 +44,7 @@ def material(key):
     col.layer_name = "Pigment"
     col.location = (-490, 180)
     nt.links.new(col.outputs[0], bs.inputs["Base Color"])
-    if key in "PB":
+    if key in "PBF":
         paintshop.install(nt, col, bs, key, source.model.seed)
     bs.inputs["Metallic"].default_value = met
     bs.inputs["Roughness"].default_value = rough
@@ -89,7 +90,7 @@ def meshes(piece, prefix, stage):
     if stage >= 3:
         paint(m, v, coords, rgba, keys, material_indices, stage=stage)
     tint.data.foreach_set("color_srgb", rgba.ravel())
-    if "P" in keys or "B" in keys:
+    if any(k in "PBF" for k in keys):
         uvs = paintshop.project(piece, source.model.seed)
         uv = m.uv_layers.new(name="Paint")
         refs = np.empty(len(m.loops), np.int32)
@@ -199,7 +200,7 @@ def write_glb(out, model, path):
                 "roughnessFactor": r,
             }
             mat = {"name": "DDI " + n, "pbrMetallicRoughness": pbr}
-            if key in "PB":
+            if key in "PBF":
                 tile = paintshop.map_png(key, model.seed)
                 while len(data) % 4:
                     data.append(0)
@@ -288,7 +289,7 @@ def write_glb(out, model, path):
                 "COLOR_0": attr(rgba[used], "VEC4", 5123, norm=True),
             }
             points.append(pt[used])
-            if key in "PB":
+            if key in "PBF":
                 if uvs is None:
                     uvs = np.zeros((len(pos), 2), np.float32)
                     uvs[idx] = arr(mesh.uv_layers["Paint"].data, "uv", 2)

@@ -21,8 +21,9 @@ def update():
         revised = sum(r.get("revision") == 4 for r in data)
         reviewed += revised
         count += sum(r["triangles"] for r in data)
+        pair = f"[{revised}](docs/comparison/{prefix}/README.md)" if revised else "0"
         rows.append(
-            f"| {start:04}–{start+n-1:04} | [{label}]({guide}) | {len(data)} | {revised} | [GLB](game/art/{prefix}) · [Blender](authoring/blends/{prefix}) · [Index](game/catalog/{prefix}.json) |"
+            f"| {start:04}–{start+n-1:04} | [{label}]({guide}) | {len(data)} | {pair} | [GLB](game/art/{prefix}) · [Blender](authoring/blends/{prefix}) · [Index](game/catalog/{prefix}.json) |"
         )
     table = "\n".join(rows)
     readme = f"""# Don't Drop It! · 3D model library
@@ -33,7 +34,7 @@ def update():
 
 ## Find an asset
 
-Open a category to browse rendered plates with links to each model. **{reviewed:,} of {total:,}** have completed a second art and fit review after the initial release. The four-digit ID stays the same in Blender, the directory, the JSON metadata and the revision records.
+Open a category for renders and file links. Select a number under **Reviewed** to compare the original and revised models from two angles. **{reviewed:,} of {total:,}** have completed a second art and fit review after the initial release. The four-digit ID stays the same in Blender, the directory, the JSON metadata and the revision records.
 
 | IDs | Visual catalog | Models | Reviewed | Files |
 |---|---|---:|---:|---|
@@ -49,6 +50,8 @@ Open a category to browse rendered plates with links to each model. **{reviewed:
 ## Assembly notes
 
 * [Fit and pose the player vehicles](docs/VEHICLES.md)
+* [Assemble a truck or install accessories](docs/GARAGE.md)
+* [Check wheel swaps against actual fender clearance](docs/WHEEL_FIT.md)
 * [Look up compatible cargo and deck sizes](docs/CARGO_FIT.md)
 * [Fit clothing to the cast](docs/CHARACTERS.md)
 * [Pose machinery and bridge spans](docs/MOVING_PARTS.md)

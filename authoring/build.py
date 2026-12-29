@@ -76,6 +76,23 @@ def batch(key):
     if (ROOT / "authoring/review" / f"{key}.py").is_file():
         review = importlib.import_module("review." + key)
         issued = baseline(prefix)
+    refresh = {int(k) for k in args.refresh.split(",")} if args.refresh else set()
+    if refresh:
+        if not refresh <= {v[0] for v in rows}:
+            raise ValueError("ID outside selected book")
+        if (
+            not review
+            or any((args.only, args.draft, args.quick, args.dest, args.no_blend))
+            or args.book_size != 10
+        ):
+            raise ValueError(
+                "Refresh only works on a complete revised book with standard source packs"
+            )
+        old_catalog = json.loads((ROOT / "game/catalog" / f"{prefix}.json").read_text())
+        if len(old_catalog) != count or any(
+            v.get("revision") != 4 for v in old_catalog
+        ):
+            raise ValueError("Complete this V4 book before using a selective rebuild")
     all_meta = []
     history = []
     for family in dict.fromkeys(r[1] for r in rows):
@@ -87,6 +104,8 @@ def batch(key):
                 / prefix
                 / f"{chunk_rows[0][0]:04}_{family}.blend"
             )
+            if refresh and not any(v[0] in refresh for v in chunk_rows):
+                continue
             roots = []
             bpy.ops.wm.read_factory_settings(use_empty=True)
             bpy.context.scene.unit_settings.system = "METRIC"
@@ -172,6 +191,20 @@ def batch(key):
             bpy.ops.wm.save_as_mainfile(
                 filepath=str(ROOT / blend_path), compress=True, check_existing=False
             )
+    if refresh:
+        indexed = {v["id"]: v for v in old_catalog}
+        indexed.update({v["id"]: v for v in all_meta})
+        issued.update({v["id"]: v for v in history})
+        history = [issued[i] for i, *_ in rows]
+        all_meta = [indexed[i] for i, *_ in rows]
+        assert all(
+            item["id"] == i and item["name"] == name
+            for (i, _, _, name, _), item in zip(rows, all_meta)
+        )
+    if args.dest and args.preview_index:
+        preview = ROOT / args.dest / "game" / "catalog" / f"{prefix}.json"
+        preview.parent.mkdir(exist_ok=True, parents=True)
+        preview.write_text(json.dumps(all_meta, indent=2))
     if not args.only and not args.draft and not args.quick and not args.dest:
         path = ROOT / "game/catalog" / f"{prefix}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -204,8 +237,17 @@ if __name__ == "__main__":
     )
     p.add_argument("--draft", action="store_true")
     p.add_argument("--dest", help="Staging directory for test builds, GLBs only")
+    p.add_argument(
+        "--preview-index",
+        action="store_true",
+        help="Write a matching catalog in --dest, including for partial builds",
+    )
     p.add_argument("--no-blend", action="store_true")
     p.add_argument("--only", help="comma separated file substrings, GLB only")
+    p.add_argument(
+        "--refresh",
+        help="Rebuild complete source packs around these numeric IDs in an already reviewed book",
+    )
     p.add_argument("--book-size", type=int, default=10)
     args = p.parse_args(sys.argv[sys.argv.index("--") + 1 :])
     for key in (

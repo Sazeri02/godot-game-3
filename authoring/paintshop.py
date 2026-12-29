@@ -181,12 +181,29 @@ def timber():
     return png(np.stack([color + 4, color, color - 5], axis=2))
 
 
+@lru_cache(maxsize=1)
+def canvas():
+    """Over-under weave with alternate pairs, cream warp and a grey weft."""
+    x, y = np.meshgrid(np.arange(128, dtype="f") / 128, np.arange(128, dtype="f") / 128)
+    u, v = x * 16 + 0.037 * field(x, y, 6, 4, 61), y * 16 + 0.026 * field(
+        x, y, 8, 5, 59
+    )
+    p = ((u // 1 + v // 1) % 2) == 0
+    thick = np.where(p, np.sin(np.pi * (u % 1)), np.sin(np.pi * (v % 1)))
+    value = 219 + 27 * thick + 6 * field(x, y, 8, 29, 581) + 6 * field(x, y, 49, 7, 18)
+    return png(np.stack([value + 5 * p, value + 2 * p, value - 4 * p], axis=2))
+
+
 def map_name(key, ident):
+    if key == "F":
+        return "Canvas_duck"
     return "Coachwork_%04d" % ident if key == "P" else "Quarter_sawn"
 
 
 @lru_cache(maxsize=32)
 def map_png(key, ident):
+    if key == "F":
+        return canvas()
     return enamel(ident) if key == "P" else timber()
 
 
@@ -220,7 +237,7 @@ def project(piece, ident):
     data = np.zeros((len(piece.v), 2), np.float32)
     verts = np.asarray(piece.v, np.float32)
     for start, end, _, _, col in piece.shells:
-        if len(col) != 7 or col[0] not in "PB":
+        if len(col) != 7 or col[0] not in "PBF":
             continue
         x, y, z = verts[start:end].T
         if col[0] == "P":
@@ -245,6 +262,9 @@ def project(piece, ident):
                 height += 0.217 * x
             data[start:end, 0] = 0.5 + dist / 7.1
             data[start:end, 1] = height / 3.22
+        elif col[0] == "F":
+            data[start:end, 0] = (x + 0.918 * y - 0.141 * z) / 0.278
+            data[start:end, 1] = (z + 0.49 * y - 0.34 * x) / 0.278
         else:
             xyz = verts[start:end]
             dims = np.ptp(xyz, axis=0)

@@ -1,0 +1,237 @@
+"""Studio shots of assemblies from the shipping GLBs. No geometry substitutions."""
+
+import bpy, sys, math, json, argparse
+from pathlib import Path
+from mathutils import Vector as V, Matrix as M
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "authoring"))
+import proof
+from stations import catalog
+
+
+def reset():
+    global scene, cam, items, data
+    proof.args = args
+    scene, cam = proof.studio()
+    items = catalog()
+    data = {}
+    if args.draft:
+        folder = ROOT / args.draft
+        for path in (folder / "game/catalog").glob("*.json"):
+            for row in json.loads(path.read_text()):
+                if not path.is_symlink() and (folder / row["file"]).exists():
+                    row["file"] = str(folder / row["file"])
+                    items[row["id"]] = row
+
+
+def xyz(v):
+    return V((v[0], -v[2], v[1]))
+
+
+def instance(i, pos=(0, 0, 0), turn=0):
+    before = set(scene.objects)
+    bpy.ops.import_scene.gltf(
+        filepath=str(ROOT / items[i]["file"]), import_pack_images=False
+    )
+    objs = [o for o in scene.objects if o not in before]
+    root = next(o for o in objs if o.parent is None)
+    root.matrix_world = M.Translation(V(pos)) @ M.Rotation(math.radians(turn), 4, "Z")
+    bpy.context.view_layer.update()
+    data[i] = root
+    return root
+
+
+def anchor(parent, key):
+    return data[parent].matrix_world @ xyz(items[parent]["anchors"][key])
+
+
+def set_load(parent, i, yaw=0, offset=0):
+    lo, hi = map(xyz, (items[i]["minimum"], items[i]["maximum"]))
+    center = (lo + hi) * 0.5
+    center.z = lo.z
+    pos = data[parent].matrix_world @ (
+        xyz(items[parent]["anchors"]["Deck"])
+        + V((0, -offset, 0.0005))
+        - M.Rotation(math.radians(yaw), 3, "Z") @ center
+    )
+    return instance(i, pos, yaw + math.degrees(data[parent].rotation_euler.z))
+
+
+def pose(i, key, value):
+    rec = items[i]["motion"][key]
+    obj = next(o for o in data[i].children_recursive if o.name.split(".")[0] == key)
+    axis = {"x": (1, 0, 0), "y": (0, 0, 1), "z": (0, -1, 0)}[rec["axis"]]
+    if rec["range"] is not None:
+        assert rec["range"][0] <= value <= rec["range"][1]
+    if rec["action"] == "slide":
+        obj.location += V(axis) * value
+    else:
+        obj.rotation_mode = "QUATERNION"
+        obj.rotation_quaternion = M.Rotation(
+            math.radians(value), 3, axis
+        ).to_quaternion()
+    bpy.context.view_layer.update()
+
+
+def draw():
+    for entry in args.pose:
+        num, key, q = entry.split(",")
+        pose(int(num), key, float(q))
+    t = math.radians(args.angle)
+    h = math.radians(args.elevation)
+    q = V(
+        (math.sin(t) * math.cos(h), -math.cos(t) * math.cos(h), math.sin(h))
+    ).to_track_quat("Z", "Y")
+    inv = q.inverted()
+    scene.render.resolution_y = round(args.size * args.ratio)
+    cam.rotation_euler = q.to_euler()
+    bpy.context.view_layer.update()
+    pts = [
+        inv @ (o.matrix_world @ v.co)
+        for o in scene.objects
+        if o.type == "MESH" and not o.hide_render
+        for v in o.data.vertices
+    ]
+    ranges = [(min(a), max(a)) for a in zip(*pts)]
+    center = q @ V([(a + b) * 0.5 for a, b in ranges])
+    w, h, d = [b - a for a, b in ranges]
+    span = max(w, h / args.ratio)
+    cam.data.ortho_scale = span * 1.143
+    cam.location = center + q @ V((0, 0, span * 1.773 + d))
+    if not args.transparent:
+        scene.render.film_transparent = False
+        bpy.ops.mesh.primitive_plane_add(size=span * 75, location=(0, 0, -0.002))
+        base = bpy.data.materials.new("Paper")
+        base.use_nodes = True
+        surface = base.node_tree.nodes["Principled BSDF"]
+        surface.inputs[0].default_value = (0.68, 0.599, 0.458, 1)
+        surface.inputs["Roughness"].default_value = 0.87
+        base.node_tree.nodes.get("Principled BSDF").inputs[
+            "Specular IOR Level"
+        ].default_value = 0.18
+        bpy.context.object.data.materials.append(base)
+    scene.cycles.use_denoising = False
+    scene.render.filepath = str(ROOT / args.out)
+    bpy.ops.render.render(write_still=True)
+
+
+def assemble_frame(spec):
+    wheel, power, bed = map(int, spec.split(","))
+    frame = instance(140)
+
+    def mount(base, mark, num, mount_key, side=1, offset=(0, 0, 0.0005)):
+        root = data[base]
+        slot = next(
+            obj
+            for obj in root.children_recursive
+            if obj.name.startswith("Mount_" + mark)
+            and obj.name.split(".")[0] == "Mount_" + mark
+        )
+        cog = xyz(items[num]["anchors"][mount_key])
+        rot = M.Rotation(0 if side > 0 else math.pi, 3, "Z")
+        return instance(
+            num,
+            slot.matrix_world.translation - rot @ cog + V(offset),
+            0 if side > 0 else 180,
+        )
+
+    travel = (items[bed]["base_length"] - items[140]["frame_body_length"]) * 0.5
+    rear = next(ob for ob in frame.children_recursive if ob.name == "Rear")
+    rear.location.y += travel
+    frame.location.z = items[wheel]["radius_m"] - items[140]["anchors"]["Hub_L1"][1]
+    bpy.context.view_layer.update()
+    mount(140, "Cab", 141, "Base")
+    mount(141, "Roof", 142, "Base")
+    mount(140, "Power", power, "Cradle")
+    mount(140, "Body", bed, "Chassis")
+    for s, k in ((-1, "L"), (1, "R")):
+        for j in ("1", "2"):
+            mount(140, "Link_" + k + j, 45, "Link", s, (0, 0, 0))
+            mount(
+                140,
+                "Hub_" + k + j,
+                wheel,
+                "Axle",
+                s,
+                (s * (0.002 - items[wheel]["minimum"][0]), 0, 0),
+            )
+    if args.load:
+        set_load(bed, args.load, args.yaw, args.shift)
+
+
+def assembly():
+    reset()
+    parent = args.vehicle
+    if args.frame:
+        assemble_frame(args.frame)
+        draw()
+        return
+    if args.lineup:
+        # Objects at true size on a common plane.
+        for spec in args.lineup:
+            num, x, y, angle = spec.split(",")
+            instance(int(num), (float(x), float(y), 0), float(angle))
+        draw()
+        return
+    instance(parent)
+    for num in args.install:
+        spec = items[num]["install"]
+        assert parent == spec["carrier"]
+        instance(
+            num, anchor(parent, spec["host"]) - xyz(items[num]["anchors"][spec["plug"]])
+        )
+    if args.trailer:
+        tow = args.trailer
+        trailer = items[tow]
+        pin = xyz(trailer["anchors"]["Tow"])
+        pos = (
+            anchor(parent, trailer["tow_class"])
+            - M.Rotation(math.radians(args.turn), 3, "Z") @ pin
+        )
+        instance(tow, pos, args.turn)
+        parent = tow
+    if args.load:
+        set_load(parent, args.load, args.yaw, args.shift)
+    if args.net:
+        net = items[123]
+        assert net["carrier"] == parent
+        k = net["anchor_set"][0]
+        instance(123, anchor(parent, k) - xyz(net["anchors"][k]))
+    draw()
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("--vehicle", type=int, default=13)
+    p.add_argument("--trailer", type=int)
+    p.add_argument("--load", type=int)
+    p.add_argument("--draft")
+    p.add_argument("--turn", type=float, default=0)
+    p.add_argument("--shift", type=float, default=0)
+    p.add_argument("--yaw", type=float, default=0)
+    p.add_argument("--elevation", type=float, default=18)
+    p.add_argument("--angle", type=float, default=52)
+    p.add_argument("--ratio", type=float, default=0.59)
+    p.add_argument("--size", type=int, default=1400)
+    p.add_argument("--samples", type=int, default=32)
+    p.add_argument("--frame", help="Wheel,engine,bed assembly on 0140")
+    p.add_argument(
+        "--install",
+        action="append",
+        type=int,
+        default=[],
+        help="Fit a truck accessory to the parent model",
+    )
+    p.add_argument("--net", action="store_true")
+    p.add_argument("--transparent", action="store_true")
+    p.add_argument(
+        "--pose",
+        action="append",
+        default=[],
+        help="ID,part,degrees or metres. Independent rigid joints only.",
+    )
+    p.add_argument("--lineup", action="append", help="ID,x,y,yaw in Blender space.")
+    p.add_argument("--out", default=".scratch/assembly.png")
+    args = p.parse_args(sys.argv[sys.argv.index("--") + 1 :])
+    assembly()

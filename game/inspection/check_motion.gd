@@ -68,6 +68,35 @@ func check_motion(record: Dictionary) -> void:
         if not node.transform.is_equal_approx(rest):
             failures.append(record.name + " reset " + key)
         tested += 1
+    if record.has("scissor"):
+        var spec: Dictionary = record.motion[record.scissor.driver]
+        for step in 31:
+            var shift: float = lerpf(spec.range[0],spec.range[1],float(step)/30.0)
+            if not Motion.pose(model,record,record.scissor.driver,shift):
+                failures.append("Table slide")
+            for bar in record.scissor.bars:
+                var lower := model.find_child("Mount_Foot_"+bar.key,true,false)
+                var upper := model.find_child("Mount_Cap_"+bar.key,true,false)
+                var a := Motion.position_in_asset(model,lower)
+                var b := Motion.position_in_asset(model,upper)
+                if absf(a.y-0.174)>0.0001 or absf(b.y-1.158-shift)>0.0001 or absf(a.distance_to(b)-float(record.scissor.length))>0.0001:
+                    failures.append("Scissor bars left the track at lift "+str(shift))
+        Motion.reset(model)
+    if record.has("linkage"):
+        for deg in range(0, 361, 5):
+            if not Motion.pose(model, record, record.linkage.driver, deg):
+                failures.append(record.name + " linkage failure")
+            for link in record.linkage.links:
+                var pin := model.find_child("Mount_" + link.pin, true, false)
+                var rod := model.find_child(link.rod, true, false)
+                var ram := model.find_child(link.ram, true, false)
+                var foot := Motion.transform_in_asset(model, rod)
+                var head := Motion.position_in_asset(model, ram)
+                if foot.origin.distance_to(Motion.position_in_asset(model, pin)) > 0.0001 or (foot * (Vector3.UP * float(link.length))).distance_to(head) > 0.0001:
+                    failures.append("Rod separated from crank or crosshead")
+                if absf(head.x - float(record.pivots[link.ram][0])) > 0.0001:
+                    failures.append("Piston left bore")
+        Motion.reset(model)
     if record.has("counterturn") or record.has("shutter") or record.id in [20,22,23]:
         check_sequence(model,record)
     model.free()
@@ -92,6 +121,12 @@ func check_sequence(model: Node3D, record: Dictionary) -> void:
             var tip := Motion.transform_in_asset(model,node) * (Vector3.UP * delta)
             if tip.distance_to(Motion.position_in_asset(model,end)) > 0.00015:
                 failures.append(record.name + " lost link in sequence " + tether.part)
+        for ram in record.get("rams", []):
+            var piston := model.find_child(ram.rod, true, false)
+            var pin := model.find_child("Mount_" + ram.end, true, false)
+            var end := Motion.position_in_asset(model,piston)
+            if end.distance_to(Motion.position_in_asset(model,pin)) > 0.0001:
+                failures.append(record.name + " lost ram attachment")
         if record.has("counterturn"):
             var part := model.find_child("Crane_Hook",true,false) as Node3D
             var up := Motion.transform_in_asset(model,part).basis.y

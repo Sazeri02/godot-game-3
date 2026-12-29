@@ -78,7 +78,7 @@ def main():
     items = catalog()
     vehicle_ids = [
         i
-        for i in range(1, 25)
+        for i in range(1, 96)
         if "deck_m" in items[i] and "Deck" in items[i]["anchors"]
     ]
     loads = [items[i] for i in range(210, 390)]
@@ -100,7 +100,7 @@ def main():
     print(
         "Checked",
         len(vehicle_ids) * len(loads),
-        "vehicle/load pairs.",
+        "carrier/load pairs.",
         count,
         "fits.",
         len(missing),
@@ -112,15 +112,15 @@ def main():
     lines = [
         "# Cargo fit guide",
         "",
-        f"Checked {len(vehicle_ids)} player vehicles with a cargo deck against all {len(loads)} loads. The table lists {count:,} combinations that pass at full size in the closed, parked pose.",
+        f"Checked {len(vehicle_ids)} vehicles, beds and trailers against all {len(loads)} loads. The table lists {count:,} combinations that pass at full size in the closed, parked pose.",
         "",
-        "Use [fit.json](../game/inspection/data/fit.json) to drive an asset picker. It maps a vehicle ID to load IDs and pairs of values `[yaw_degrees, offset_z_metres]` relative to the deck. Rotate around Godot Y after centering the footprint. Both ID keys are decimal strings without leading zeros. Use [loadout.gd](../game/inspection/loadout.gd) to place the asset at its tested location. A raised dot after the ID means a 90° turn. An asterisk marks a small fore or aft shift.",
+        "Use [fit.json](../game/inspection/data/fit.json) to drive an asset picker. It maps a carrier ID to load IDs and pairs of values `[yaw_degrees, offset_z_metres]` relative to the deck. Rotate around Godot Y after centering the footprint. Both ID keys are decimal strings without leading zeros. Use [loadout.gd](../game/inspection/loadout.gd) to place the asset at its tested location. A raised dot after the ID means a 90° turn. An asterisk marks a small fore or aft shift.",
         "",
         "The [check](../authoring/loadout.py) allows a 4 mm margin at each edge of the declared footprint. It checks an upright rectangular box around the load against the model’s triangles, looks for support in both halves and allows 4 mm for surface details. This is conservative. Curved shapes sometimes fit even when their boxes would clip. Overhangs, open doors and manually offset loads require separate checks. Test the actual loading path, weight, tie-downs and center of mass for each job.",
         "",
         "## Decks",
         "",
-        "| ID | Vehicle | Usable width × length | Loads |",
+        "| ID | Carrier | Usable width × length | Loads |",
         "|---|---|---|---:|",
     ]
     for i in vehicle_ids:
@@ -134,9 +134,9 @@ def main():
         "",
         "## Loads",
         "",
-        "All numbers on the right are vehicle IDs. Use the flatbed or a transport station for oversized jobs where appropriate.",
+        "All numbers on the right are vehicle, bed or trailer IDs. Lowboy 0090 handles unusually large loads.",
         "",
-        "| ID | Load | Compatible vehicles |",
+        "| ID | Load | Compatible carriers |",
         "|---|---|---|",
     ]
     for r in loads:
@@ -151,7 +151,12 @@ def main():
             f"| {r['id']:04} | [{friendly(r['name'])}](../{r['file']}) | {label} |"
         )
     (ROOT / "docs/CARGO_FIT.md").write_text("\n".join(lines) + "\n")
-    assert 210 in results[1] and 303 in results[1] and all(results.values())
+    assert (
+        210 in results[1]
+        and 303 in results[1]
+        and all(results.values())
+        and not missing
+    )
 
 
 if __name__ == "__main__":

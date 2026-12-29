@@ -36,3 +36,20 @@ See [the station guide](STATIONS.md) for the loading points on models 1480 to 15
 
 Run `godot --headless --path game -s inspection/check_motion.gd` to test the raw files, or append `-- --packed` after editor import. This exercises travel limits, finite transforms, rest poses, track spacing metadata, coupler height and road datums. It does not simulate contact.
 
+
+## Garage mechanisms
+
+Each [part](../game/catalog/02_parts.json) keeps its local zero pose. Supply the root of the specific part to `Motion.pose` even when the part belongs to a truck assembly.
+
+| Model | Control | Linked motion |
+|---|---|---|
+| 0045 | Stroke | A spring between two eyes follows the sliding body. The spring changes length along its local axis. |
+| 0057–0061 | Crank | The drive ratios rotate the other pulleys and drive shaft. The blower on 0060 also turns. Belt surfaces are stationary. |
+| 0065 | Crank | The two pins are half a turn apart. Each rod maintains its length while its crosshead stays centered in the bore. |
+| 0096–0097 | Crane_Boom | The hydraulic cylinders aim between their pins. The rods slide out of the barrels and the hook blocks stay upright. |
+| 0102 | Table | The central axle rises by half the table travel while the crossing arms rotate about it. |
+| 0152 | Front, Back, Left, Right | Fold each wall fully in order. Reverse the order when erecting the box. |
+| 0178, 0183 | Panel_L then Panel_R, Fold_L then Fold_R | Fold one wing completely before beginning the second. |
+
+The helper uses `drive_ratios`, `linkage`, `rams`, `counterturn`, `scissor`, `tethers` and `shutter` only where present. Pose the driver last if also manipulating a driven part. Manually rotating nodes outside the helper skips the linked updates. See [the assembly guide](GARAGE.md) for test commands.
+

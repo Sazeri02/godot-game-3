@@ -20,6 +20,58 @@ static func pose(model: Node3D, record: Dictionary, key: String, value: float) -
         target.transform = rest.translated_local(axis * value)
     else:
         return false
+    # Positive belt drive. Each ratio is the radius of the driving
+    # pulley divided by the radius of the driven pulley.
+    if record.get("drive_ratios", {}).has(key):
+        for driven in record.drive_ratios[key]:
+            if not pose(model, record, driven, value * float(record.drive_ratios[key][driven])):
+                return false
+    if record.has("linkage") and record.linkage.driver == key:
+        # Each crosshead slides in a vertical bore and the connecting rod
+        # has fixed length. Find the intersection above the crank pin.
+        for link in record.linkage.links:
+            var pin := model.find_child("Mount_" + link.pin, true, false) as Node3D
+            var ram := model.find_child(link.ram, true, false) as Node3D
+            var rod := model.find_child(link.rod, true, false) as Node3D
+            if not pin or not rod or not ram:
+                return false
+            for item in [ram, rod]:
+                if not item.has_meta("library_rest"):
+                    item.set_meta("library_rest",item.transform)
+            var pos := position_in_asset(model, pin)
+            var foot: Transform3D = rod.get_meta("library_rest")
+            var head: Transform3D = ram.get_meta("library_rest")
+            var lateral := head.origin - pos
+            lateral.y = 0.0
+            var length2 := float(link.length) * float(link.length)
+            if length2 < lateral.length_squared():
+                return false
+            var delta := lateral + Vector3.UP * sqrt(length2 - lateral.length_squared())
+            ram.position = pos + delta
+            rod.transform = Transform3D(Basis(Quaternion(Vector3.UP, delta.normalized())) * foot.basis, pos)
+    if record.has("scissor") and record.scissor.driver == key:
+        var rig: Dictionary = record.scissor
+        var gap := float(rig.gap)
+        var length := float(rig.length)
+        if gap + value < 0.0 or gap + value > length:
+            return false
+        var shift := asin((gap + value) / length) - asin(gap / length)
+        var axle := model.find_child(rig.axle,true,false) as Node3D
+        if not axle:
+            return false
+        if not axle.has_meta("library_rest"):
+            axle.set_meta("library_rest",axle.transform)
+        var home_pin: Transform3D = axle.get_meta("library_rest")
+        axle.position = home_pin.origin + Vector3.UP * value * 0.5
+        for bar in rig.bars:
+            var member := model.find_child(bar.key,true,false) as Node3D
+            if not member:
+                return false
+            if not member.has_meta("library_rest"):
+                member.set_meta("library_rest",member.transform)
+            var center: Transform3D = member.get_meta("library_rest")
+            member.transform = center.rotated_local(Vector3.RIGHT,shift * float(bar.sign))
+            member.position = center.origin + Vector3.UP * value * 0.5
     # Slatted door panels rise, follow a quarter-round return, then move
     # under the roof. The parent records total travel along that path.
     if record.has("shutter") and record.shutter.driver == key:
@@ -48,6 +100,27 @@ static func pose(model: Node3D, record: Dictionary, key: String, value: float) -
         var boom_home: Transform3D = boom.get_meta("library_rest", boom.transform)
         var block_home: Transform3D = block.get_meta("library_rest")
         block.basis = boom.basis.inverse() * boom_home.basis * block_home.basis
+    # Hydraulic barrels and chromed rods rotate together, while the rod
+    # slides relative to the closed end of the barrel. Neither mesh stretches.
+    for ram in record.get("rams", []):
+        var barrel := model.find_child(ram.body, true, false) as Node3D
+        var piston := model.find_child(ram.rod, true, false) as Node3D
+        var pin := model.find_child("Mount_" + ram.end, true, false) as Node3D
+        if not barrel or not piston or not pin:
+            return false
+        for member in [barrel,piston]:
+            if not member.has_meta("library_rest"):
+                member.set_meta("library_rest",member.transform)
+        var bottom: Transform3D = barrel.get_meta("library_rest")
+        var head: Transform3D = piston.get_meta("library_rest")
+        var pin_pos := transform_in_asset(model,barrel.get_parent()).affine_inverse() * position_in_asset(model,pin)
+        var old_vector := head.origin - bottom.origin
+        var new_vector := pin_pos - bottom.origin
+        if new_vector.length() < float(ram.min_length) or new_vector.length() > float(ram.max_length):
+            return false
+        var swing := Basis(Quaternion(old_vector.normalized(),new_vector.normalized()))
+        barrel.transform = Transform3D(swing * bottom.basis,bottom.origin)
+        piston.transform = Transform3D(swing * head.basis,pin_pos)
     for tether in record.get("tethers", []):
         var link := model.find_child(tether.part, true, false) as Node3D
         var end := model.find_child("Mount_" + tether.end, true, false) as Node3D
