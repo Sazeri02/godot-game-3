@@ -4,6 +4,12 @@
 
 Each GLB is a visual assembly. In Godot, +Z is the nose and +Y is up. Find named nodes below the instance root. Use the named pivots for an initial pose and keep the visual assembly under a separate physics root when integrating it into a game. For multiple copies of the same vehicle, look up nodes within each instance.
 
+## Changing a wheel
+
+Hide a wheel such as `Wheel_R2` on 0001 and leave its parent visible. The brake drum, six wheel studs, leaf springs and mudguard belong to the truck. The axle and the `Mount_Axle_R2` marker stay put. For a replacement, use the offsets and radii in the [wheel fit guide](WHEEL_FIT.md).
+
+![Bluebell raised for service with the right rear wheel removed](gallery/wheel-change.jpg)
+
 ## Put the cake on the pickup
 
 This example works from a Node3D after importing the project. `mount` accepts an unattached load and returns false if the catalog has no tested fit. It places the asset under the correct marker so it follows the vehicle. Use the same function with IDs 1 and 303 for the aquarium.

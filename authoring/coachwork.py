@@ -349,7 +349,50 @@ def tin_wheel(r=0.381, w=0.268, rimcol=oat, heavy=False):
         cyl((0.552, 0, 0), 0.087, 0.031, brass, X, 0, n=10)
 
 
-def bluebell_axles(rear=1.256, hitch=2.253, tail=True):
+def brake_drum(p, s):
+    # All studs stop inside the old axle end at 717 mm from centre.
+    with at(p, scale=(s, 1, 1)):
+        lathe(
+            O,
+            [
+                (0.133, 0.616),
+                (0.159, 0.626),
+                (0.164, 0.642),
+                (0.164, 0.677),
+                (0.156, 0.685),
+                (0.151, 0.689),
+                (0.087, 0.69),
+                (0.066, 0.7),
+            ],
+            "M70544a",
+            20,
+            X,
+        )
+        cyl((0.682, 0, 0), 0.1645, 0.007, iron, X, b=0.002, n=20)
+        lathe(
+            O,
+            [
+                (0.134, 0.686),
+                (0.148, 0.689),
+                (0.145, 0.693),
+                (0.102, 0.693),
+                (0.099, 0.69),
+            ],
+            gun,
+            20,
+            X,
+            False,
+            True,
+        )
+        cyl((0.702, 0, 0), 0.053, 0.019, gun, X, b=0.003, n=14)
+        cyl((0.711, 0, 0), 0.032, 0.012, iron, X, b=0.003, n=11)
+        for i in range(6):
+            with at(rot=(i * T / 6, 0, 0)):
+                cyl((0.695, 0, 0.079), 0.017, 0.009, iron, X, b=0, n=9)
+                cyl((0.706, 0, 0.079), 0.011, 0.019, steel, X, b=0.002, n=7)
+
+
+def bluebell_axles(rear=1.256, hitch=2.253, tail=True, exposed=False):
     # Wheels can lift clear of a hub without taking the axle end or disc with them.
     reach = rear - 1.256
     box(
@@ -373,8 +416,11 @@ def bluebell_axles(rear=1.256, hitch=2.253, tail=True):
             with part("Wheel_" + key, p), at(p, scale=(s, 1, 1)):
                 tin_wheel()
             motion("Wheel_" + key, "x")
-            cyl((s * 0.662, y, 0.38), 0.155, 0.093, steel, X, 0.017, n=14)
-            cyl((s * 0.681, y, 0.38), 0.077, 0.072, gun, X, 0.011, n=12)
+            if exposed:
+                brake_drum((0, y, 0.38), s)
+            else:
+                cyl((s * 0.662, y, 0.38), 0.155, 0.093, steel, X, 0.017, n=14)
+                cyl((s * 0.681, y, 0.38), 0.077, 0.072, gun, X, 0.011, n=12)
             # Stacked leaf springs carry the weight on the frame.
             for k in range(3):
                 d = 0.441 - 0.074 * k
@@ -675,7 +721,7 @@ def bluebell_bed(c=PAINT):
 
 def bluebell():
     note(ground=0)
-    bluebell_axles()
+    bluebell_axles(exposed=True)
     bluebell_cab()
     bluebell_nose()
     bluebell_bed()
@@ -683,7 +729,7 @@ def bluebell():
         for y in (-1.304, 1.256):
             fender((s * 0.821, y, 0.38), 0.38, 0.391, PAINT, seal, s)
     edit(
-        "Stamped cab with swept A-pillars, vent glass, gaskets, cowl, stitched seating and a recessed window surround"
+        "Stamped cab with swept A-pillars, vent glass, gaskets, cowl, stitched seating, a recessed window surround and six-stud brake drums visible on the service lift"
     )
     edit("Cut wheel wells, spring packs and detachable dished wheels on hub markers")
     edit(

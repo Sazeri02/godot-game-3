@@ -12,7 +12,7 @@ Each plate shows the actual GLBs rendered in Blender. Sizes below use Godot X ×
 
 | ID | Model · GLB | Family | Size (m) | Triangles | Source |
 |---|---|---|---|---:|---|
-| 0001 | [Bluebell Pickup](../../game/art/01_vehicles/light_duty/0001_bluebell_pickup.glb) | Light Duty | 2.310 × 2.140 × 4.585 | 41,510 | [Blend](../../authoring/blends/01_vehicles/0001_light_duty.blend) |
+| 0001 | [Bluebell Pickup](../../game/art/01_vehicles/light_duty/0001_bluebell_pickup.glb) | Light Duty | 2.310 × 2.140 × 4.585 | 44,934 | [Blend](../../authoring/blends/01_vehicles/0001_light_duty.blend) |
 | 0002 | [Three Wheel Post](../../game/art/01_vehicles/light_duty/0002_three_wheel_post.glb) | Light Duty | 1.762 × 2.183 × 3.514 | 21,632 | [Blend](../../authoring/blends/01_vehicles/0001_light_duty.blend) |
 | 0003 | [Kei Flatdeck](../../game/art/01_vehicles/light_duty/0003_kei_flatdeck.glb) | Light Duty | 2.119 × 2.295 × 3.932 | 25,499 | [Blend](../../authoring/blends/01_vehicles/0001_light_duty.blend) |
 | 0004 | [Orchard Stake Truck](../../game/art/01_vehicles/light_duty/0004_orchard_stake_truck.glb) | Light Duty | 2.310 × 2.140 × 4.487 | 37,407 | [Blend](../../authoring/blends/01_vehicles/0001_light_duty.blend) |
