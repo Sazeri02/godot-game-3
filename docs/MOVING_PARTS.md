@@ -1,0 +1,36 @@
+# Moving obstacles
+
+[Visual index](books/12_hazards.md) · [Model and pivot data](../game/catalog/12_hazards.json) · [Godot helper](../game/inspection/motion.gd)
+
+Use these pieces in level blockouts and art tests. Motion values are suggested local travel relative to the authored rest pose. Choose movement timing, collisions, physical response and stop positions for the actual scene. Some shafts, cables and ornaments are static and do not simulate a linkage.
+
+## Try a mechanism in Godot
+
+Pass the instantiated GLB root and the associated dictionary from the JSON array. The example opens the harbor bridge by 35 degrees about its existing pivot. `reset` restores a previously posed model. The helper works in local space, so the parent can be rotated and moved.
+
+```gdscript
+const Motion := preload("res://inspection/motion.gd")
+
+func check_bridge(root: Node3D) -> void:
+    var rows: Array = JSON.parse_string(FileAccess.get_file_as_string(
+        "res://catalog/12_hazards.json"))
+    for row in rows:
+        if int(row.id) == 1216:
+            Motion.pose(root, row, "Span", 35.0)
+            return
+```
+
+Names in `motion` refer to exact descendant names, discoverable with `find_child(name, true, false)`. Search beneath one instance. Name matches across instances are expected. An empty range (`null`) permits continuous rotation. `rot` uses degrees about the named Godot axis. `slide` uses metres along that axis. For the cage cable and launch spring, the helper adjusts the named mesh along its local Y axis to follow its moving attachment.
+
+| Models | Placement and articulation |
+|---|---|
+| 1205–1214 | Align the root with the top of the 1.447 m center-to-center rails on [0690](../game/art/06_routes/rail/0690_single_track.glb). Couple a car's `Mount_FrontCoupler` to the previous car's `Mount_RearCoupler`. The handcar has a pump handle instead. |
+| 1215–1224 | Use the ordinary route connector pair for 1216–1220 while the deck is at rest. Animate `Span` and keep any collider and attachments under that moving node. Pair the level crossing arm with a road approach to 0694. |
+| 1225–1234 | Feed and discharge sockets on the conveyor are at the working surface. The scrap magnet has separate trolley and sway pivots. The lift cage has its own deck and cable. |
+| 1235–1244 | The cart spill is an assembled obstacle. Rolling rocks and logs have separate motion nodes. Use a clear corridor for the dust devil. |
+| 1245–1254 | Place the lock, net, bell buoy and dinghy at water height. Submerged geometry is intentional. The nine ice pieces can be posed separately. |
+| 1255–1264 | Use the cannon muzzle marker, launcher deck and fan outlet for placement. Leave clearance around the rotating sweep and mallet. |
+| 1265–1269 | The mill has an arm and drum. The cover, arrow board and each road plate rotate on their own pivots. |
+
+Run `godot --headless --path game -s inspection/check_motion.gd` to test the raw files, or append `-- --packed` after editor import. This exercises travel limits, finite transforms, rest poses, track spacing metadata, coupler height and road datums. It does not simulate contact.
+
