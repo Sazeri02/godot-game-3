@@ -1,6 +1,6 @@
 # Don't Drop It! · 3D model library
 
-**624 individual models** across **5 collections**. Each entry has a Godot-ready GLB, an editable Blender collection and a reproducible source recipe. The source library contains 77 grouped Blender files. This repository contains the art and inspection tools for a stylized cargo delivery game.
+**729 individual models** across **6 collections**. Each entry has a Godot-ready GLB, an editable Blender collection and a reproducible source recipe. The source library contains 90 grouped Blender files. This repository contains the art and inspection tools for a stylized cargo delivery game.
 
 ![Player vehicle selection](docs/sheets/01_vehicles/01.jpg)
 
@@ -15,6 +15,7 @@ Open a category to browse rendered plates with links to each model. The four-dig
 | 0210–0389 | [Delivery cargo](docs/books/03_cargo.md) | 180 | [GLB](game/art/03_cargo) · [Blender](authoring/blends/03_cargo) · [Index](game/catalog/03_cargo.json) |
 | 0390–0484 | [Garage & workshop](docs/books/04_workshop.md) | 95 | [GLB](game/art/04_workshop) · [Blender](authoring/blends/04_workshop) · [Index](game/catalog/04_workshop.json) |
 | 0485–0624 | [Buildings & architectural kit](docs/books/05_buildings.md) | 140 | [GLB](game/art/05_buildings) · [Blender](authoring/blends/05_buildings) · [Index](game/catalog/05_buildings.json) |
+| 0625–0729 | [Roads, bridges & infrastructure](docs/books/06_routes.md) | 105 | [GLB](game/art/06_routes) · [Blender](authoring/blends/06_routes) · [Index](game/catalog/06_routes.json) |
 
 ## Get started
 
@@ -27,4 +28,4 @@ Open a category to browse rendered plates with links to each model. The four-dig
 
 Read [the production guide](authoring/README.md) before changing an asset. Review each model’s [revision record](docs/revisions). Each final mesh has a first build and three refinement passes. The ledger retains hashes and triangle counts for each step. Only final GLBs are distributed in the game project.
 
-The library contains 4,656,250 triangles in aggregate. Stream only the assets used in a scene. Use Godot's mesh LOD and instancing for repeated world props.
+The library contains 5,286,116 triangles in aggregate. Stream only the assets used in a scene. Use Godot's mesh LOD and instancing for repeated world props.
