@@ -126,8 +126,12 @@ def render(path, dst):
     if "vehicles/" in str(path) or "traffic/" in str(path):
         if args.angle == 34:
             theta = radians(48)
-    if path.parent.name == "packs" and args.angle == 34:
-        theta = radians(147)
+    # The decorated face of a backpack points away from the wearer.
+    if path.parent.name == "packs":
+        if args.angle == 34:
+            theta = radians(147)
+        elif args.angle == 143:
+            theta = radians(-32)
     elev = radians(args.elevation if "06_routes/" not in str(path) else 47)
     q = V((sin(theta) * cos(elev), -cos(theta) * cos(elev), sin(elev))).to_track_quat(
         "Z", "Y"

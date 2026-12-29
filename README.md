@@ -4,11 +4,11 @@
 
 ![A wedding cake on the Bluebell pickup](docs/gallery/cake-drive.jpg)
 
-[Vehicle builds](docs/GARAGE.md) · [Workshop scenes](docs/WORKSHOP.md) · [Buildings](docs/BUILDINGS.md) · [Roads and railways](docs/ROUTES.md) · [Nature](docs/NATURE.md) · [Street props](docs/STREET.md) · [Wildlife](docs/ANIMALS.md) · [Delivery gallery](docs/CARGO.md) · [Fit by carrier](docs/CARGO_FIT.md) · [Distance meshes](docs/DISTANCE.md) · [Blender workflow](authoring/README.md)
+[Vehicle builds](docs/GARAGE.md) · [Workshop scenes](docs/WORKSHOP.md) · [Buildings](docs/BUILDINGS.md) · [Roads and railways](docs/ROUTES.md) · [Nature](docs/NATURE.md) · [Street props](docs/STREET.md) · [Wildlife](docs/ANIMALS.md) · [Residents](docs/CHARACTERS.md) · [Delivery gallery](docs/CARGO.md) · [Fit by carrier](docs/CARGO_FIT.md) · [Distance meshes](docs/DISTANCE.md) · [Blender workflow](authoring/README.md)
 
 ## Find an asset
 
-Open a category for renders and file links. Select a number under **Reviewed** to compare the original and revised models from two angles. **1,064 of 1,500** have completed a second art and fit review after the initial release. The four-digit ID stays the same in Blender, the directory, the JSON metadata and the revision records.
+Open a category for renders and file links. Select a number under **Reviewed** to compare the original and revised models from two angles. **1,149 of 1,500** have completed a second art and fit review after the initial release. The four-digit ID stays the same in Blender, the directory, the JSON metadata and the revision records.
 
 | IDs | Visual catalog | Models | Reviewed | Files |
 |---|---|---:|---:|---|
@@ -21,7 +21,7 @@ Open a category for renders and file links. Select a number under **Reviewed** t
 | 0730–0859 | [Vegetation & terrain](docs/books/07_nature.md) | 130 | [130](docs/comparison/07_nature/README.md) | [GLB](game/art/07_nature) · [Blender](authoring/blends/07_nature) · [Index](game/catalog/07_nature.json) |
 | 0860–1019 | [Street & environmental props](docs/books/08_street.md) | 160 | [160](docs/comparison/08_street/README.md) | [GLB](game/art/08_street) · [Blender](authoring/blends/08_street) · [Index](game/catalog/08_street.json) |
 | 1020–1064 | [Animals & wildlife](docs/books/09_animals.md) | 45 | [45](docs/comparison/09_animals/README.md) | [GLB](game/art/09_animals) · [Blender](authoring/blends/09_animals) · [Index](game/catalog/09_animals.json) |
-| 1065–1149 | [People & wearables](docs/books/10_people.md) | 85 | 0 | [GLB](game/art/10_people) · [Blender](authoring/blends/10_people) · [Index](game/catalog/10_people.json) |
+| 1065–1149 | [People & wearables](docs/books/10_people.md) | 85 | [85](docs/comparison/10_people/README.md) | [GLB](game/art/10_people) · [Blender](authoring/blends/10_people) · [Index](game/catalog/10_people.json) |
 | 1150–1204 | [Traffic & service vehicles](docs/books/11_traffic.md) | 55 | 0 | [GLB](game/art/11_traffic) · [Blender](authoring/blends/11_traffic) · [Index](game/catalog/11_traffic.json) |
 | 1205–1269 | [Obstacles & moving machinery](docs/books/12_hazards.md) | 65 | 0 | [GLB](game/art/12_hazards) · [Blender](authoring/blends/12_hazards) · [Index](game/catalog/12_hazards.json) |
 | 1270–1324 | [Landmarks & special locations](docs/books/13_landmarks.md) | 55 | 0 | [GLB](game/art/13_landmarks) · [Blender](authoring/blends/13_landmarks) · [Index](game/catalog/13_landmarks.json) |
@@ -34,7 +34,7 @@ Open a category for renders and file links. Select a number under **Reviewed** t
 * **Godot** — Open [game/project.godot](game/project.godot) in Godot 4. Wait for the initial import. Drag a GLB from `res://art` into a scene. For a single model in another project, copy just its GLB. Colors are embedded. In the Compatibility renderer use [the library loader](game/inspection/library.gd) for [correct vertex colors](docs/COLOUR.md).
 * **Blender** — Open a source file with Blender 4.3.2 or newer. Use the named collection for the asset. Set the collection's root empty location to zero after appending to remove the display spacing. The bundled mesh objects have material nodes for their **Pigment** color attribute.
 * **Scale** — One unit is one metre. In Godot Y is up and a vehicle's nose aims along +Z. The pickup's `Mount_Deck` is at the load surface. Search recursively for mounts and hinges to avoid dependence on importer wrapper nodes.
-* **Status** — The inspection tools provide moving parts, assembly markers and optional road, barrier and terrain collision shapes. Gameplay, controllers, vehicle suspension and character animation are separate work.
+* **Status** — The inspection tools provide moving parts, assembly markers and optional road, barrier and terrain collision shapes. Residents walk and gesture, wildlife can move and the courier can steer all 24 vehicles.
 
 ## Assembly notes
 
@@ -49,7 +49,7 @@ Open a category for renders and file links. Select a number under **Reviewed** t
 * [Check wheel swaps against actual fender clearance](docs/WHEEL_FIT.md)
 * [Pose the 180 deliveries and view complete assemblies](docs/CARGO.md)
 * [Look up compatible cargo and deck sizes](docs/CARGO_FIT.md)
-* [Fit clothing to the cast](docs/CHARACTERS.md)
+* [Pose residents, fit clothing and seat the driver](docs/CHARACTERS.md)
 * [Pose machinery and bridge spans](docs/MOVING_PARTS.md)
 * [Match intact and broken props](docs/DAMAGE.md)
 * [Place trucks and cargo at stations](docs/STATIONS.md)
@@ -58,4 +58,4 @@ Open a category for renders and file links. Select a number under **Reviewed** t
 
 Read [the production guide](authoring/README.md) before changing an asset. Review each model’s [revision record](docs/revisions). Each model has an initial build and three refinement passes. Models marked as reviewed also have a V4 entry describing the later changes in shape, material or assembly. The ledger retains hashes and triangle counts for each step. Only final GLBs are distributed in the game project.
 
-The library contains 15,862,067 triangles in aggregate. Stream only the assets used in a scene. Use Godot's mesh LOD and instancing for repeated world props. See [distance meshes](docs/DISTANCE.md) for a lighter second set that keeps the part hierarchy.
+The library contains 17,007,890 triangles in aggregate. Stream only the assets used in a scene. Use Godot's mesh LOD and instancing for repeated world props. See [distance meshes](docs/DISTANCE.md) for a lighter second set that keeps the part hierarchy.
