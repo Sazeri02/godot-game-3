@@ -1,6 +1,6 @@
 # Don't Drop It! · 3D model library
 
-**209 individual models** across **2 collections**. Each entry has a Godot-ready GLB, an editable Blender collection and a reproducible source recipe. The source library contains 26 grouped Blender files. This repository contains the art and inspection tools for a stylized cargo delivery game.
+**389 individual models** across **3 collections**. Each entry has a Godot-ready GLB, an editable Blender collection and a reproducible source recipe. The source library contains 48 grouped Blender files. This repository contains the art and inspection tools for a stylized cargo delivery game.
 
 ![Player vehicle selection](docs/sheets/01_vehicles/01.jpg)
 
@@ -12,6 +12,7 @@ Open a category to browse rendered plates with links to each model. The four-dig
 |---|---|---:|---|
 | 0001–0024 | [Player vehicles](docs/books/01_vehicles.md) | 24 | [GLB](game/art/01_vehicles) · [Blender](authoring/blends/01_vehicles) · [Index](game/catalog/01_vehicles.json) |
 | 0025–0209 | [Vehicle parts & attachments](docs/books/02_parts.md) | 185 | [GLB](game/art/02_parts) · [Blender](authoring/blends/02_parts) · [Index](game/catalog/02_parts.json) |
+| 0210–0389 | [Delivery cargo](docs/books/03_cargo.md) | 180 | [GLB](game/art/03_cargo) · [Blender](authoring/blends/03_cargo) · [Index](game/catalog/03_cargo.json) |
 
 ## Get started
 
@@ -24,4 +25,4 @@ Open a category to browse rendered plates with links to each model. The four-dig
 
 Read [the production guide](authoring/README.md) before changing an asset. Review each model’s [revision record](docs/revisions). Each final mesh has a first build and three refinement passes. The ledger retains hashes and triangle counts for each step. Only final GLBs are distributed in the game project.
 
-The library contains 1,180,616 triangles in aggregate. Stream only the assets used in a scene. Use Godot's mesh LOD and instancing for repeated world props.
+The library contains 1,985,926 triangles in aggregate. Stream only the assets used in a scene. Use Godot's mesh LOD and instancing for repeated world props.

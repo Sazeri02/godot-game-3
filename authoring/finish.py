@@ -35,7 +35,7 @@ def paint(m, positions, normals, rgba, keys, material_indices):
     opaque = [
         p.vertices[:]
         for p, j in zip(m.polygons, material_indices)
-        if keys[j] not in "GW"
+        if keys[j] not in "GWT"
     ]
     if not opaque:
         return
