@@ -222,7 +222,38 @@ def aggregate(soil):
 
 
 FIELD = {"K": "Riven_bark", "U": "Canopy", "Q": "Mineral"}
-TEXTURED = "PBFNS" + "".join(FIELD)
+
+
+@lru_cache(maxsize=1)
+def straw():
+    """Repeatable 1.45 m patch. Painted blades break up the pressed layers
+    across the large sides of bales, without modelling thousands of hairs."""
+    n = 256
+    u, v = np.meshgrid(np.arange(n, dtype="f") / n, np.arange(n, dtype="f") / n)
+    value = 217 + 19 * field(u, v, 9, 11, 520) + 15 * field(u, v, 13, 53, 34)
+    rng = np.random.default_rng(944)
+    for j in range(1351):
+        angle = rng.normal(0, 0.373 if j < 1050 else 1.361)
+        x, y = rng.uniform(0, n, 2)
+        length = rng.uniform(13, 44)
+        radius = rng.uniform(0.8, 2.48)
+        bend = rng.uniform(-1.53, 1.53)
+        pigment = rng.choice([158, 181, 208, 237, 245, 258, 267])
+        a, b = np.cos(angle), np.sin(angle)
+        w, h = int(0.5 * abs(length * a)) + 5, int(0.5 * abs(length * b)) + 5
+        sy, sx = np.mgrid[int(y) - h : int(y) + h + 1, int(x) - w : int(x) + w + 1]
+        t = ((sx - x) * a + (sy - y) * b) / (length * 0.5)
+        z = (sy - y) * a - (sx - x) * b + bend * (1 - t * t)
+        mix = np.clip(0.5 + radius * (1 - 0.572 * t * t) - abs(z), 0, 1) * np.clip(
+            6 - 6 * abs(t), 0, 1
+        )
+        ii = (sy % n, sx % n)
+        old = value[ii]
+        value[ii] = old + 0.918 * mix * (pigment + z * 12 - old)
+    return png(np.stack([value + 9, value - 3, value - 17], axis=2))
+
+
+TEXTURED = "PBFNSIO" + "".join(FIELD)
 
 
 @lru_cache(maxsize=3)
@@ -281,6 +312,10 @@ def groundcover(key):
 
 
 def map_name(key, ident):
+    if key == "O":
+        return "Cut_straw"
+    if key == "I":
+        return "Print_%04d" % ident
     if key in FIELD:
         return FIELD[key]
     if key in "NS":
@@ -292,6 +327,13 @@ def map_name(key, ident):
 
 @lru_cache(maxsize=32)
 def map_png(key, ident):
+    if key == "O":
+        return straw()
+    if key == "I":
+        import clay
+
+        assert clay.model.seed == ident
+        return png(clay.model.artwork.raster())
     if key in FIELD:
         return groundcover(key)
     if key in "NS":
@@ -334,7 +376,9 @@ def project(piece, ident):
         if len(col) != 7 or col[0] not in TEXTURED:
             continue
         x, y, z = verts[start:end].T
-        if col[0] == "P":
+        if col[0] == "I":
+            assert start in piece.mapping
+        elif col[0] == "P":
             # The two sides meet at the center of each end. The small height
             # bias gives sloped faces grain without texturing the vehicle in world space.
             dist = y + np.sign(y) * (0.887 - np.abs(x)) * smooth(
@@ -356,6 +400,9 @@ def project(piece, ident):
                 height += 0.217 * x
             data[start:end, 0] = 0.5 + dist / 7.1
             data[start:end, 1] = height / 3.22
+        elif col[0] == "O":
+            data[start:end, 0] = (x - 0.83 * y + 0.224 * z) / 1.45
+            data[start:end, 1] = (z + 0.612 * y + 0.179 * x) / 1.45
         elif col[0] in FIELD:
             scale = {"K": 0.91, "U": 1.357, "Q": 2.615}[col[0]]
             data[start:end, 0] = (x + 0.729 * y + 0.114 * z) / scale

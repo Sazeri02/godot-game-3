@@ -88,6 +88,30 @@ class Assembly:
                 values[link["part"]] = link["travel"] * max(0, min(fraction, 1))
         shifts = {}
         rotations = {}
+        if (jack := record.get("pumpjack")) and "Crank" in values:
+            pin = self.points["Crank"] + rot(values["Crank"], "z") @ np.array(
+                [jack["radius"], 0, 0]
+            )
+            hub = self.points["WalkingBeam"]
+            gap = pin - hub
+            span = jack["span"]
+            l = np.linalg.norm(gap)
+            angle = (
+                math.atan2(gap[1], gap[0])
+                - math.acos((span**2 + l**2 - jack["arm"] ** 2) / (2 * l * span))
+                + math.pi
+            )
+            upper = hub - rot(math.degrees(angle), "z")[:, 0] * span
+            assert abs(np.linalg.norm(pin - upper) - jack["arm"]) < 0.00001
+            start = self.points["Pitman"]
+            ref = hub - np.array([span, 0.0, 0.0]) - start
+            vec = upper - pin
+            shifts["Pitman"] = Vector(pin - start)
+            rotations["Pitman"] = Matrix.Rotation(
+                math.atan2(vec[1], vec[0]) - math.atan2(ref[1], ref[0]), 4, "Z"
+            )
+            drive("WalkingBeam", math.degrees(angle))
+            drive("PolishRod", angle * jack["head"])
         for k, q in values.items():
             spec = record["motion"][k]
             axis = spec.get(
@@ -133,6 +157,16 @@ class Assembly:
                 visit(child, here)
 
         visit(0, Matrix.Identity(4))
+        if sling := record.get("web_seat"):
+            key = sling["node"]
+            if key in world:
+                rear = Vector(self.points[key])
+                tip = Vector(self.anchors[sling["end"]])
+                delta = world["Mount_" + sling["end"]] @ tip - world[key] @ rear
+                stretch = Matrix.Diagonal((1, 1, delta.length / sling["depth"], 1))
+                fold = Matrix.Translation(rear) @ stretch @ Matrix.Translation(-rear)
+                world[key] = world[key] @ fold
+                world["Mount_Seat"] = world[key]
         for span in record.get("falls", []):
             key = span["cable"]
             if key not in world:

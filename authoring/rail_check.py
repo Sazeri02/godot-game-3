@@ -44,7 +44,7 @@ def railway(data):
     """Compare bogie chords with above-rail obstacles, and check rail head geometry.
     Wheels use their own centreline. This is not an articulated train simulation.
     """
-    fleet = {k: Assembly(data[k]) for k in (336, *range(1205, 1215))}
+    fleet = {k: Assembly(data[k]) for k in (336, 991, *range(1205, 1215))}
     free = Clearances()
     tests = 0
     for k, unit_car in fleet.items():

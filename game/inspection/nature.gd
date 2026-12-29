@@ -4,6 +4,7 @@
 class_name DeliveryNature
 extends RefCounted
 
+const Transfer := preload("res://inspection/transfer.gd")
 const Library := preload("res://inspection/library.gd")
 const Motion := preload("res://inspection/motion.gd")
 const Routes := preload("res://inspection/routes.gd")
@@ -99,36 +100,16 @@ func roll(model: Node3D, degrees: float) -> bool:
     part.position.y = -dy
     return true
 
-## Take a ripe fruit, a dandelion seed or the top snowball. Store the exact rest
-## transform on the piece. Require a real scene tree for global transforms.
+## Take a ripe fruit, a dandelion seed or the top snowball.
 func take(model: Node3D, basket: Node3D) -> Node3D:
-    if not model or not basket or not model.is_inside_tree() or not basket.is_inside_tree() or model.has_meta("taken"):
-        return null
     var row := record(model)
     for kind in ["harvest", "seed", "snowball"]:
-        if not row.has(kind):
-            continue
-        var piece := model.find_child(row[kind].node, true, false) as Node3D
-        if not piece or piece == basket or piece.is_ancestor_of(basket) or basket == model:
-            return null
-        model.set_meta("taken", [weakref(piece), weakref(piece.get_parent()), piece.transform, piece.name])
-        piece.reparent(basket, true)
-        return piece
+        if row.has(kind):
+            return Transfer.take(model,row[kind].node,basket)
     return null
 
 func restore(model: Node3D) -> bool:
-    if not model.has_meta("taken"):
-        return false
-    var cache: Array = model.get_meta("taken")
-    var piece := cache[0].get_ref() as Node3D
-    var parent := cache[1].get_ref() as Node3D
-    if not piece or not parent:
-        return false
-    piece.reparent(parent, false)
-    piece.name = cache[3]
-    piece.transform = cache[2]
-    model.remove_meta("taken")
-    return true
+    return Transfer.restore(model)
 
 static func _relief(data: Dictionary) -> ConcavePolygonShape3D:
     var v := PackedVector3Array()

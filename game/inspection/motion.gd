@@ -31,6 +31,32 @@ static func pose(model: Node3D, record: Dictionary, key: String, value: float) -
         target.transform = rest.translated_local(axis * value)
     else:
         return false
+    if key=="Crank" and record.has("pumpjack"):
+        var beam:=model.find_child("WalkingBeam",true,false) as Node3D
+        var bar:=model.find_child("Pitman",true,false) as Node3D
+        if not beam or not bar:
+            return false
+        if not bar.has_meta("library_rest"):
+            bar.set_meta("library_rest",bar.transform)
+        var home: Transform3D=bar.get_meta("library_rest")
+        var radius:=float(record.pumpjack.radius)
+        var span:=float(record.pumpjack.span)
+        var arm:=float(record.pumpjack.arm)
+        # The upper pin lies on two circles. Use the intersection to
+        # the left of the beam support at every crank angle.
+        var pin:=target.transform*(Vector3.RIGHT*radius)
+        var d:=pin-beam.position
+        var cosine:=(span*span+d.length_squared()-arm*arm)/(2.0*d.length()*span)
+        if absf(cosine)>1.0:
+            return false
+        var angle:=atan2(d.y,d.x)-acos(cosine)+PI
+        if not pose(model,record,"WalkingBeam",rad_to_deg(angle)):
+            return false
+        var swing:=beam.transform*(Vector3.LEFT*span)-pin
+        var initial:=beam.position+Vector3.LEFT*span-home.origin
+        bar.transform=Transform3D(Basis(Vector3.BACK,initial.signed_angle_to(swing,Vector3.BACK))*home.basis,pin)
+        if not pose(model,record,"PolishRod",angle*float(record.pumpjack.head)):
+            return false
     # Positive belt drive. Each ratio is the radius of the driving
     # pulley divided by the radius of the driven pulley.
     if record.get("drive_ratios", {}).has(key):
@@ -132,6 +158,18 @@ static func pose(model: Node3D, record: Dictionary, key: String, value: float) -
         var boom_home: Transform3D = boom.get_meta("library_rest", boom.transform)
         var block_home: Transform3D = block.get_meta("library_rest")
         block.basis = boom.basis.inverse() * boom_home.basis * block_home.basis
+    # Take up the seat fabric between the sliding rails of a camp stool.
+    # Both ends remain attached to the frame. Rigid backing stays upright.
+    if record.has("web_seat"):
+        var sling: Dictionary=record.web_seat
+        var web:=model.find_child(sling.node,true,false) as Node3D
+        var front:=model.find_child("Mount_"+sling.end,true,false) as Node3D
+        if not web or not front:
+            return false
+        if not web.has_meta("library_rest"):
+            web.set_meta("library_rest",web.transform)
+        var gap:=position_in_asset(model,web).distance_to(position_in_asset(model,front))
+        web.scale.z=gap/float(sling.depth)
     # Hydraulic barrels and chromed rods rotate together, while the rod
     # slides relative to the closed end of the barrel. Neither mesh stretches.
     for ram in record.get("rams", []):

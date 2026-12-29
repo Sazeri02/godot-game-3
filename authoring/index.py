@@ -32,7 +32,7 @@ def update():
 
 ![A wedding cake on the Bluebell pickup](docs/gallery/cake-drive.jpg)
 
-[Vehicle builds](docs/GARAGE.md) · [Workshop scenes](docs/WORKSHOP.md) · [Buildings](docs/BUILDINGS.md) · [Roads and railways](docs/ROUTES.md) · [Nature](docs/NATURE.md) · [Delivery gallery](docs/CARGO.md) · [Fit by carrier](docs/CARGO_FIT.md) · [Distance meshes](docs/DISTANCE.md) · [Blender workflow](authoring/README.md)
+[Vehicle builds](docs/GARAGE.md) · [Workshop scenes](docs/WORKSHOP.md) · [Buildings](docs/BUILDINGS.md) · [Roads and railways](docs/ROUTES.md) · [Nature](docs/NATURE.md) · [Street props](docs/STREET.md) · [Delivery gallery](docs/CARGO.md) · [Fit by carrier](docs/CARGO_FIT.md) · [Distance meshes](docs/DISTANCE.md) · [Blender workflow](authoring/README.md)
 
 ## Find an asset
 
@@ -57,6 +57,7 @@ Open a category for renders and file links. Select a number under **Reviewed** t
 * [Place the building kit, test doors and stage deliveries](docs/BUILDINGS.md)
 * [Connect roads and rails, stage crossings and pose the ferry](docs/ROUTES.md)
 * [Grow the orchard and align roads, waterlines and rock shelves](docs/NATURE.md)
+* [Stage the market, farm, docks, campsites and wedding](docs/STREET.md)
 * [Check wheel swaps against actual fender clearance](docs/WHEEL_FIT.md)
 * [Pose the 180 deliveries and view complete assemblies](docs/CARGO.md)
 * [Look up compatible cargo and deck sizes](docs/CARGO_FIT.md)

@@ -16,10 +16,12 @@ import paintshop, clay as source
 
 # Surface name, roughness, metallic, opacity.
 SURFACES = {
+    "I": ("Screen print", 0.52, 0.055, 1),
     "C": ("Gouache", 0.65, 0, 1),
     "R": ("Soft rubber", 0.88, 0, 1),
     "M": ("Satin metal", 0.34, 0.58, 1),
     "L": ("Warm lamp", 0.32, 0.05, 1),
+    "O": ("Cut straw", 0.953, 0.0, 1),
     "K": ("Riven bark", 0.866, 0.0, 1),
     "U": ("Canopy", 0.935, 0.0, 1),
     "Q": ("Mineral", 0.876, 0.0, 1),
@@ -36,6 +38,9 @@ SURFACES = {
     "E": ("Hot clinker", 0.71, 0, 1),
     "A": ("Phosphor", 0.228, 0, 1),
     "D": ("Discharge", 0.204, 0, 1),
+    "X": ("Signal red", 0.264, 0, 1),
+    "Y": ("Signal amber", 0.267, 0, 1),
+    "Z": ("Signal green", 0.278, 0, 1),
     "V": ("Violet", 0.243, 0, 1),
 }
 # glTF adds linear light independent of the vertex paint.
@@ -43,6 +48,9 @@ RADIANCE = {
     "E": [0.79, 0.077, 0.006],
     "A": [0.108, 0.495, 0.009],
     "D": [0.01, 0.48, 0.892],
+    "X": [0.949, 0.012, 0.011],
+    "Y": [0.872, 0.357, 0.008],
+    "Z": [0.006, 0.821, 0.287],
     "V": [0.425, 0.061, 0.751],
 }
 
@@ -50,7 +58,7 @@ RADIANCE = {
 def material(key):
     name, rough, met, opacity = SURFACES[key]
     name = "DDI • " + name
-    if key == "P":
+    if key in "PI":
         name += " %04d" % source.model.seed
     if name in bpy.data.materials:
         return bpy.data.materials[name]

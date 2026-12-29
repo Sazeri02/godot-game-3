@@ -24,3 +24,6 @@ Thumbs.db
 /game/art/**/*_Coachwork_[0-9]*.png*
 # Regenerate optional low-detail models with authoring/distance.cjs.
 /game/distance/
+/game/art/**/*_Print_[0-9]*.png*
+
+/game/art/**/*_Cut_straw.png*
