@@ -6,26 +6,26 @@
 
 ## Find an asset
 
-Open a category to browse rendered plates with links to each model. The four-digit ID stays the same in Blender, the directory, the JSON metadata and the revision records.
+Open a category to browse rendered plates with links to each model. **24 of 1,500** have completed a second art and fit review after the initial release. The four-digit ID stays the same in Blender, the directory, the JSON metadata and the revision records.
 
-| IDs | Visual catalog | Models | Files |
-|---|---|---:|---|
-| 0001–0024 | [Player vehicles](docs/books/01_vehicles.md) | 24 | [GLB](game/art/01_vehicles) · [Blender](authoring/blends/01_vehicles) · [Index](game/catalog/01_vehicles.json) |
-| 0025–0209 | [Vehicle parts & attachments](docs/books/02_parts.md) | 185 | [GLB](game/art/02_parts) · [Blender](authoring/blends/02_parts) · [Index](game/catalog/02_parts.json) |
-| 0210–0389 | [Delivery cargo](docs/books/03_cargo.md) | 180 | [GLB](game/art/03_cargo) · [Blender](authoring/blends/03_cargo) · [Index](game/catalog/03_cargo.json) |
-| 0390–0484 | [Garage & workshop](docs/books/04_workshop.md) | 95 | [GLB](game/art/04_workshop) · [Blender](authoring/blends/04_workshop) · [Index](game/catalog/04_workshop.json) |
-| 0485–0624 | [Buildings & architectural kit](docs/books/05_buildings.md) | 140 | [GLB](game/art/05_buildings) · [Blender](authoring/blends/05_buildings) · [Index](game/catalog/05_buildings.json) |
-| 0625–0729 | [Roads, bridges & infrastructure](docs/books/06_routes.md) | 105 | [GLB](game/art/06_routes) · [Blender](authoring/blends/06_routes) · [Index](game/catalog/06_routes.json) |
-| 0730–0859 | [Vegetation & terrain](docs/books/07_nature.md) | 130 | [GLB](game/art/07_nature) · [Blender](authoring/blends/07_nature) · [Index](game/catalog/07_nature.json) |
-| 0860–1019 | [Street & environmental props](docs/books/08_street.md) | 160 | [GLB](game/art/08_street) · [Blender](authoring/blends/08_street) · [Index](game/catalog/08_street.json) |
-| 1020–1064 | [Animals & wildlife](docs/books/09_animals.md) | 45 | [GLB](game/art/09_animals) · [Blender](authoring/blends/09_animals) · [Index](game/catalog/09_animals.json) |
-| 1065–1149 | [People & wearables](docs/books/10_people.md) | 85 | [GLB](game/art/10_people) · [Blender](authoring/blends/10_people) · [Index](game/catalog/10_people.json) |
-| 1150–1204 | [Traffic & service vehicles](docs/books/11_traffic.md) | 55 | [GLB](game/art/11_traffic) · [Blender](authoring/blends/11_traffic) · [Index](game/catalog/11_traffic.json) |
-| 1205–1269 | [Obstacles & moving machinery](docs/books/12_hazards.md) | 65 | [GLB](game/art/12_hazards) · [Blender](authoring/blends/12_hazards) · [Index](game/catalog/12_hazards.json) |
-| 1270–1324 | [Landmarks & special locations](docs/books/13_landmarks.md) | 55 | [GLB](game/art/13_landmarks) · [Blender](authoring/blends/13_landmarks) · [Index](game/catalog/13_landmarks.json) |
-| 1325–1389 | [Collectibles & decorations](docs/books/14_keepsakes.md) | 65 | [GLB](game/art/14_keepsakes) · [Blender](authoring/blends/14_keepsakes) · [Index](game/catalog/14_keepsakes.json) |
-| 1390–1479 | [Damage states & debris](docs/books/15_wreckage.md) | 90 | [GLB](game/art/15_wreckage) · [Blender](authoring/blends/15_wreckage) · [Index](game/catalog/15_wreckage.json) |
-| 1480–1500 | [Loading & recovery stations](docs/books/16_logistics.md) | 21 | [GLB](game/art/16_logistics) · [Blender](authoring/blends/16_logistics) · [Index](game/catalog/16_logistics.json) |
+| IDs | Visual catalog | Models | Reviewed | Files |
+|---|---|---:|---:|---|
+| 0001–0024 | [Player vehicles](docs/books/01_vehicles.md) | 24 | 24 | [GLB](game/art/01_vehicles) · [Blender](authoring/blends/01_vehicles) · [Index](game/catalog/01_vehicles.json) |
+| 0025–0209 | [Vehicle parts & attachments](docs/books/02_parts.md) | 185 | 0 | [GLB](game/art/02_parts) · [Blender](authoring/blends/02_parts) · [Index](game/catalog/02_parts.json) |
+| 0210–0389 | [Delivery cargo](docs/books/03_cargo.md) | 180 | 0 | [GLB](game/art/03_cargo) · [Blender](authoring/blends/03_cargo) · [Index](game/catalog/03_cargo.json) |
+| 0390–0484 | [Garage & workshop](docs/books/04_workshop.md) | 95 | 0 | [GLB](game/art/04_workshop) · [Blender](authoring/blends/04_workshop) · [Index](game/catalog/04_workshop.json) |
+| 0485–0624 | [Buildings & architectural kit](docs/books/05_buildings.md) | 140 | 0 | [GLB](game/art/05_buildings) · [Blender](authoring/blends/05_buildings) · [Index](game/catalog/05_buildings.json) |
+| 0625–0729 | [Roads, bridges & infrastructure](docs/books/06_routes.md) | 105 | 0 | [GLB](game/art/06_routes) · [Blender](authoring/blends/06_routes) · [Index](game/catalog/06_routes.json) |
+| 0730–0859 | [Vegetation & terrain](docs/books/07_nature.md) | 130 | 0 | [GLB](game/art/07_nature) · [Blender](authoring/blends/07_nature) · [Index](game/catalog/07_nature.json) |
+| 0860–1019 | [Street & environmental props](docs/books/08_street.md) | 160 | 0 | [GLB](game/art/08_street) · [Blender](authoring/blends/08_street) · [Index](game/catalog/08_street.json) |
+| 1020–1064 | [Animals & wildlife](docs/books/09_animals.md) | 45 | 0 | [GLB](game/art/09_animals) · [Blender](authoring/blends/09_animals) · [Index](game/catalog/09_animals.json) |
+| 1065–1149 | [People & wearables](docs/books/10_people.md) | 85 | 0 | [GLB](game/art/10_people) · [Blender](authoring/blends/10_people) · [Index](game/catalog/10_people.json) |
+| 1150–1204 | [Traffic & service vehicles](docs/books/11_traffic.md) | 55 | 0 | [GLB](game/art/11_traffic) · [Blender](authoring/blends/11_traffic) · [Index](game/catalog/11_traffic.json) |
+| 1205–1269 | [Obstacles & moving machinery](docs/books/12_hazards.md) | 65 | 0 | [GLB](game/art/12_hazards) · [Blender](authoring/blends/12_hazards) · [Index](game/catalog/12_hazards.json) |
+| 1270–1324 | [Landmarks & special locations](docs/books/13_landmarks.md) | 55 | 0 | [GLB](game/art/13_landmarks) · [Blender](authoring/blends/13_landmarks) · [Index](game/catalog/13_landmarks.json) |
+| 1325–1389 | [Collectibles & decorations](docs/books/14_keepsakes.md) | 65 | 0 | [GLB](game/art/14_keepsakes) · [Blender](authoring/blends/14_keepsakes) · [Index](game/catalog/14_keepsakes.json) |
+| 1390–1479 | [Damage states & debris](docs/books/15_wreckage.md) | 90 | 0 | [GLB](game/art/15_wreckage) · [Blender](authoring/blends/15_wreckage) · [Index](game/catalog/15_wreckage.json) |
+| 1480–1500 | [Loading & recovery stations](docs/books/16_logistics.md) | 21 | 0 | [GLB](game/art/16_logistics) · [Blender](authoring/blends/16_logistics) · [Index](game/catalog/16_logistics.json) |
 
 ## Get started
 
@@ -36,6 +36,8 @@ Open a category to browse rendered plates with links to each model. The four-dig
 
 ## Assembly notes
 
+* [Fit and pose the player vehicles](docs/VEHICLES.md)
+* [Look up compatible cargo and deck sizes](docs/CARGO_FIT.md)
 * [Fit clothing to the cast](docs/CHARACTERS.md)
 * [Pose machinery and bridge spans](docs/MOVING_PARTS.md)
 * [Match intact and broken props](docs/DAMAGE.md)
@@ -43,6 +45,6 @@ Open a category to browse rendered plates with links to each model. The four-dig
 
 ## For artists and future agents
 
-Read [the production guide](authoring/README.md) before changing an asset. Review each model’s [revision record](docs/revisions). Each final mesh has a first build and three refinement passes. The ledger retains hashes and triangle counts for each step. Only final GLBs are distributed in the game project.
+Read [the production guide](authoring/README.md) before changing an asset. Review each model’s [revision record](docs/revisions). Each model has an initial build and three refinement passes. Models marked as reviewed also have a V4 entry describing the later changes in shape, material or assembly. The ledger retains hashes and triangle counts for each step. Only final GLBs are distributed in the game project.
 
-The library contains 11,879,460 triangles in aggregate. Stream only the assets used in a scene. Use Godot's mesh LOD and instancing for repeated world props.
+The library contains 11,958,441 triangles in aggregate. Stream only the assets used in a scene. Use Godot's mesh LOD and instancing for repeated world props.

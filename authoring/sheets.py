@@ -129,6 +129,13 @@ def build(key):
         "Each plate shows the actual GLBs rendered in Blender. Sizes below use Godot X × Y × Z in metres. Each Blender collection shares the name of its GLB.",
         "",
     ]
+    if all(a.get("revision") == 4 for a in items):
+        lines.extend(
+            [
+                f"[Review recipes](../../authoring/review/{key}.py) · [Before and after](../comparison/{prefix}/README.md)",
+                "",
+            ]
+        )
     for j in range(npages):
         chunk = items[j * k : (j + 1) * k]
         out = ROOT / f"docs/sheets/{prefix}/{j+1:02}.jpg"

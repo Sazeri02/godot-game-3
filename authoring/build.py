@@ -58,9 +58,24 @@ def native_layout(roots):
                 sp.region_3d.view_distance = max(2, 1.35 * max(widest, y))
 
 
+def baseline(prefix):
+    """Preserve issued V0–3 records. The original catalog is in b7e82f6."""
+    ledger = ROOT / "docs/revisions" / f"{prefix}.jsonl"
+    if not ledger.is_file():
+        raise RuntimeError("The original revision ledger is required: " + str(ledger))
+    return {
+        row["id"]: row
+        for row in (json.loads(line) for line in ledger.read_text().splitlines())
+    }
+
+
 def batch(key):
     prefix, first, count, title = book(key)
     rows = entries(key)
+    review = None
+    if (ROOT / "authoring/review" / f"{key}.py").is_file():
+        review = importlib.import_module("review." + key)
+        issued = baseline(prefix)
     all_meta = []
     history = []
     for family in dict.fromkeys(r[1] for r in rows):
@@ -83,14 +98,29 @@ def batch(key):
                 print("MODEL", slug, flush=True)
                 path = Path("game/art") / prefix / family / (slug + ".glb")
                 versions = []
-                for stage in ([3] if args.quick else range(4)):
+                if review:
+                    original = issued[ident]
+                    assert original["name"] == name, slug
+                    versions = original["versions"][:4]
+                for stage in ([4] if review else [3] if args.quick else range(4)):
                     asset = clay.reset(ident, stage)
-                    fn(index, name)
+                    if review and hasattr(review, "build"):
+                        review.build(ident, family, index, name, fn)
+                    else:
+                        fn(index, name)
+                    if review:
+                        review.finish(ident, family, index, name)
+                        if not asset.edits:
+                            raise ValueError(("Missing art review", slug))
                     out = assemble(asset, slug, family)
                     target = (
                         ROOT / path
-                        if stage == 3
-                        else ROOT / ".scratch" / ("v" + str(stage)) / path
+                        if stage >= 3 and not args.dest
+                        else (
+                            ROOT / args.dest / path
+                            if stage >= 3
+                            else ROOT / ".scratch" / ("v" + str(stage)) / path
+                        )
                     )
                     stats = write_glb(out, asset, target)
                     versions.append(
@@ -106,8 +136,8 @@ def batch(key):
                         bpy.data.batch_remove(out + datablocks + [coll])
                 if not args.quick:
                     if (
-                        len({v["sha256"] for v in versions}) != 4
-                        or not asset.changes
+                        len({v["sha256"] for v in versions}) != (5 if review else 4)
+                        or not (asset.changes or review)
                         or versions[1]["tri"] == versions[0]["tri"]
                         or versions[2]["tri"] == versions[1]["tri"]
                     ):
@@ -118,8 +148,9 @@ def batch(key):
                         {
                             "id": ident,
                             "name": name,
-                            "v2": asset.changes,
+                            "v2": original["v2"] if review else asset.changes,
                             "versions": versions,
+                            **({"v4": asset.edits} if review else {}),
                         }
                     )
                 roots.append((out[0], stats))
@@ -134,14 +165,14 @@ def batch(key):
                         **stats,
                     )
                 )
-            if not roots or args.only or args.draft or args.no_blend:
+            if not roots or args.only or args.draft or args.no_blend or args.dest:
                 continue
             native_layout(roots)
             (ROOT / blend_path).parent.mkdir(parents=True, exist_ok=True)
             bpy.ops.wm.save_as_mainfile(
                 filepath=str(ROOT / blend_path), compress=True, check_existing=False
             )
-    if not args.only and not args.draft and not args.quick:
+    if not args.only and not args.draft and not args.quick and not args.dest:
         path = ROOT / "game/catalog" / f"{prefix}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
@@ -172,6 +203,7 @@ if __name__ == "__main__":
         "--quick", action="store_true", help="Proof only, do not create ledger"
     )
     p.add_argument("--draft", action="store_true")
+    p.add_argument("--dest", help="Staging directory for test builds, GLBs only")
     p.add_argument("--no-blend", action="store_true")
     p.add_argument("--only", help="comma separated file substrings, GLB only")
     p.add_argument("--book-size", type=int, default=10)

@@ -82,7 +82,7 @@ eye = "211e2c"
 @lru_cache(None)
 def pigment(c):
     tag = c[0] if len(c) == 7 else "C"
-    assert tag in "CMRLWGT", c
+    assert tag in "CMRLWGTPB", c
     h = c[-6:]
     rgb = [int(h[i : i + 2], 16) / 255 for i in (0, 2, 4)]
     return tag, tuple(rgb)
@@ -133,10 +133,17 @@ class Piece:
         self.n = []
         self.c = []
         self.m = []
+        # Each contiguous range corresponds to one modeling operation. These
+        # retain semantic boundaries even when a cap needs a split normal.
+        self.shells = []
 
     def add(self, verts, faces, col, norms=None):
         surface, rgb = pigment(col)
         start = len(self.v)
+        if model.stage >= 4:
+            self.shells.append(
+                (start, start + len(verts), len(self.f), len(self.f) + len(faces), col)
+            )
         self.v.extend(verts)
         self.n.extend(norms if norms is not None else [None] * len(verts))
         self.f.extend(tuple(start + i for i in f) for f in faces)
@@ -153,6 +160,8 @@ class Model:
         self.active = Piece("Hull", O, None)
         self.parts = {"Hull": self.active}
         self.info = {}
+        self.edits = []
+        self.interiors = defaultdict(list)
 
     def world(self, p):
         return self.offset + self.linear @ V(p)
@@ -164,6 +173,19 @@ def detail(description):
             model.changes.append(description)
         return True
     return False
+
+
+def polished():
+    return model.stage >= 4
+
+
+def edit(description):
+    """Describe the artist's post-catalog change independently of the first passes."""
+    if not polished():
+        return False
+    if description and description not in model.edits:
+        model.edits.append(description)
+    return True
 
 
 def refined():
@@ -262,6 +284,68 @@ def cube_net(k):
     return vert, faces, normal
 
 
+def world_scale():
+    return max(v.length for v in model.linear.col)
+
+
+def save_volume(kind, values):
+    """Conservative interior of an opaque convex primitive. Runtime culling only."""
+    if model.linear.determinant() == 0:
+        return
+    model.interiors[model.active.name].append(
+        (
+            kind,
+            len(model.active.v),
+            tuple(model.offset),
+            tuple(map(tuple, model.linear.inverted())),
+            tuple(values),
+        )
+    )
+
+
+@lru_cache(1)
+def chamfer_net():
+    """24 vertices, 6 face quads + 12 edge quads + 8 corner triangles."""
+    signs = []
+    normals = []
+    lookup = {}
+    for a in sides:
+        for b in sides:
+            for c in sides:
+                for axis in range(3):
+                    s = (a, b, c)
+                    lookup[s, axis] = len(signs)
+                    signs.append(s)
+                    normals.append(tuple(s[j] if j == axis else 0 for j in range(3)))
+    faces = []
+
+    def add(indices):
+        ps = [V(signs[i]) + V(normals[i]) for i in indices]
+        if (ps[1] - ps[0]).cross(ps[2] - ps[0]).dot(sum(ps, V(O))) < 0:
+            indices.reverse()
+        faces.append(tuple(indices))
+
+    for axis in range(3):
+        a, b = (axis + 1) % 3, (axis + 2) % 3
+        for s in sides:
+            ids = []
+            for u, v in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
+                sign = [0] * 3
+                sign[axis], sign[a], sign[b] = s, u, v
+                ids.append(lookup[tuple(sign), axis])
+            add(ids)
+            for t in sides:
+                ids = []
+                for i, j in ((-1, axis), (-1, a), (1, a), (1, axis)):
+                    sign = [0] * 3
+                    sign[axis], sign[a], sign[b] = s, t, i
+                    ids.append(lookup[tuple(sign), j])
+                add(ids)
+    for start in range(0, 24, 3):
+        add([start, start + 1, start + 2])
+    return signs, faces, normals
+
+
 def box(p, d, c, b=None, rot=None, k=1):
     d = xyz(d)
     if min(d) <= 0:
@@ -270,6 +354,24 @@ def box(p, d, c, b=None, rot=None, k=1):
         b = 0
     b = min(min(d) * 0.495, min(d) * 0.13 if b is None else b)
     with at(p, rot):
+        small = False
+        if polished():
+            unit = world_scale()
+            radius = b * unit
+            size = max(d) * unit
+            if radius < 0.0016 and size < 0.31:
+                b = 0
+            if radius < 0.029:
+                k = min(k, 1)
+            elif radius < 0.066:
+                k = min(k, 2)
+            small = k == 1 and (radius <= 0.042 or size < 0.58)
+            if pigment(c)[0] not in "GWLT" and min(d) * unit > 0.012:
+                # The box remaining after shaving a bevel width off two axes
+                # is fully internal even at rounded corners.
+                core = [s * 0.5 - b for s in d]
+                core[core.index(max(core))] += b
+                save_volume("box", core)
         if b <= 0:
             verts = []
             faces = []
@@ -288,6 +390,14 @@ def box(p, d, c, b=None, rot=None, k=1):
                         (i, i + 1, i + 2, i + 3) if s == 1 else (i + 3, i + 2, i + 1, i)
                     )
             mesh(verts, faces, c, norms)
+        elif small:
+            signs, faces, norms = chamfer_net()
+            core = [s * 0.5 - b * 0.77 for s in d]
+            vs = [
+                tuple(x * d0 + y * b * 0.77 for x, d0, y in zip(s, core, n))
+                for s, n in zip(signs, norms)
+            ]
+            mesh(vs, faces, c, norms)
         else:
             signs, faces, norms = cube_net(k)
             core = [a * 0.5 - b for a in d]
@@ -347,6 +457,20 @@ def cyl(p, r, h, c, axis=Z, b=None, n=16, r2=None):
         b = 0
     b = min(0.45 * h, 0.7 * r, 0.7 * r2, min(h, r, r2) * 0.11 if b is None else b)
     a = h * 0.5
+    if polished():
+        unit = world_scale()
+        radius = unit * max(r, r2)
+        if radius < 0.025:
+            n = min(n, 8)
+        elif radius < 0.055:
+            n = min(n, 10)
+        elif radius < 0.098:
+            n = min(n, 14)
+        if b * unit < 0.0024 or (radius < 0.055 and b * unit < 0.004):
+            b = 0
+        if pigment(c)[0] not in "GWLT" and unit * min(h, r, r2) > 0.022:
+            with at(p, axes(axis)):
+                save_volume("cylinder", ((min(r, r2) - b) * cos(P / n), a))
     pr = (
         [(r, -a), (r2, a)]
         if b <= 0
@@ -395,6 +519,14 @@ def ell(p, r, c, rot=None, n=12, m=None, q=1):
     """Soft clay ellipsoid with optional superellipse exponent q."""
     if not refined():
         n = max(6, n * 2 // 3)
+    if polished():
+        size = max(xyz(r)) * world_scale()
+        if size < 0.023:
+            n = min(n, 8)
+        elif size < 0.052:
+            n = min(n, 10)
+        if size < 0.052 and m is None:
+            m = 4
     v, f = globe(n, m or max(6, 2 * round(n / 4)), q)
     with at(p, rot, r):
         mesh(v, f, c, v if q == 1 else None)
@@ -424,6 +556,12 @@ def tube(path, r, c, n=8, loop=False, caps=True):
     """Parallel transport along a polyline. Radii can vary at every point."""
     if not refined():
         n = max(4, n * 2 // 3)
+    if polished():
+        w = (r if isinstance(r, (int, float)) else max(r)) * world_scale()
+        if w < 0.016:
+            n = min(n, 5)
+        elif w < 0.047:
+            n = min(n, 6)
     pts = list(map(V, path))
     l = len(pts)
     rad = [r] * l if isinstance(r, (int, float)) else r
@@ -435,10 +573,17 @@ def tube(path, r, c, n=8, loop=False, caps=True):
         u = (p - pts[i - 1]).normalized() if loop or i else V(O)
         v = (pts[(i + 1) % l] - p).normalized() if loop or i + 1 < l else V(O)
         t = (u + v).normalized()
+        if polished() and t.length_squared < 0.000001:
+            t = u if u.length_squared else v
         if i == 0:
             h = t.cross(V(Z) if abs(t.z) < 0.95 else V(X)).normalized()
+        elif polished():
+            # Rotation-minimizing transport avoids a collapsed section after
+            # a square corner when a projection would give a zero vector.
+            h = (previous.rotation_difference(t) @ h).normalized()
         else:
             h = (h - t * t.dot(h)).normalized()
+        previous = t
         w = t.cross(h).normalized()
         for x, y in circle(n):
             norm.append(h * x + w * y)

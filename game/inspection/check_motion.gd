@@ -68,7 +68,61 @@ func check_motion(record: Dictionary) -> void:
         if not node.transform.is_equal_approx(rest):
             failures.append(record.name + " reset " + key)
         tested += 1
+    if record.has("counterturn") or record.has("shutter") or record.id in [20,22,23]:
+        check_sequence(model,record)
     model.free()
+
+func check_sequence(model: Node3D, record: Dictionary) -> void:
+    var base := {}
+    for node in model.find_children("*", "Node3D", true, false):
+        base[node] = node.transform
+    for step in 21:
+        var u := float(step) / 20.0
+        for key in record.motion:
+            var span: Variant = record.motion[key].range
+            if span == null:
+                continue
+            var travel := float(span[0]) if (key == "Crane_Hook" or key.begins_with("Outrigger") or is_zero_approx(span[1])) else float(span[1])
+            if not Motion.pose(model,record,key,travel*u):
+                failures.append(record.name + " combined pose " + key)
+        for tether in record.get("tethers", []):
+            var node := model.find_child(tether.part,true,false) as Node3D
+            var end := model.find_child("Mount_" + tether.end,true,false) as Node3D
+            var delta := float(record.anchors[tether.end][1]) - float(record.pivots[tether.part][1])
+            var tip := Motion.transform_in_asset(model,node) * (Vector3.UP * delta)
+            if tip.distance_to(Motion.position_in_asset(model,end)) > 0.00015:
+                failures.append(record.name + " lost link in sequence " + tether.part)
+        if record.has("counterturn"):
+            var part := model.find_child("Crane_Hook",true,false) as Node3D
+            var up := Motion.transform_in_asset(model,part).basis.y
+            if up.distance_to(Vector3.UP) > 0.0001:
+                failures.append(record.name + " hook failed to level")
+        if record.has("shutter"):
+            var parent := model.find_child(record.shutter.driver,true,false)
+            var last: Vector3
+            for i in parent.get_child_count():
+                var part := parent.get_child(i)
+                var point := Motion.position_in_asset(model,part)
+                if (step == 20 and point.y < 2.11) or point.y > 2.17:
+                    failures.append(record.name + " panel left the track")
+                if i > 0 and absf(point.distance_to(last) - 0.118) > 0.004:
+                    failures.append(record.name + " discontinuity at panel " + str(i))
+                last = point
+        if record.id == 20:
+            var mount := model.find_child("Mount_Pallet",true,false)
+            var actual := Motion.position_in_asset(model,mount).y
+            if absf(actual - float(record.anchors.Pallet[1]) - 1.398*u) > 0.0001:
+                failures.append("Pallet did not follow forks")
+        if record.id == 22:
+            for side in ["L","R"]:
+                var toe := model.find_child("Mount_Toe_" + side,true,false)
+                var height := Motion.position_in_asset(model,toe).y
+                if height < -0.0001 or (step == 20 and height > 0.048):
+                    failures.append("Ramp toe missed the road at " + str(height))
+    Motion.reset(model)
+    for part in base:
+        if not part.transform.is_equal_approx(base[part]):
+            failures.append(record.name + " sequence restore " + part.name)
 
 func _initialize() -> void:
     packed = "--packed" in OS.get_cmdline_user_args()

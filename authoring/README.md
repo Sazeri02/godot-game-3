@@ -5,7 +5,7 @@
 * `plan.py` assigns fixed ID ranges to books. A book is a top-level category. A family is a set of related models built by one recipe. The ordered `GROUPS` list in each kit assigns IDs in sequence. Never reorder, insert or reuse IDs. Add new IDs in a new range.
 * `kits/<book>.py` contains Blender recipes. `clay.py` defines geometry, named parts and the common palette. `motors.py` provides rolling stock components. Work in metres with Blender Z up and -Y forward. All angle arguments are radians. Source files are grouped by family, up to ten assets per .blend. Each collection name is the full four-digit slug.
 * `game/catalog` indexes GLBs, source groups, dimensions, bounds, attachment and motion nodes. Godot vectors use [x, y, z] in metres. The asset root is grounded unless the record represents a floating object or specifies a reference plane. The horizontal origin is the design datum.
-* `game/art` contains standalone glTF 2.0 binary scenes. The compiler reads Blender mesh data, including split normals and vertex colors. Surface classes combine same-finish details. Color data uses the **Pigment** point attribute in Blender and linear COLOR_0 in glTF. There are no external textures or UV dependencies. Preserve vertex colors when editing. For painted textures add a UV map before unwrapping.
+* `game/art` contains standalone glTF 2.0 binary scenes. The compiler reads Blender mesh data, including split normals and vertex colors. Surface classes combine same-finish details. Color data uses the **Pigment** point attribute in Blender and linear COLOR_0 in glTF. Some finishes add explicit UVs and a packed enamel or timber image. Both formats carry those textures internally. Use Material Preview or Rendered mode for these pieces. Preserve vertex colors when editing.
 * In Blender use linked selection in Edit mode to select an individual welded shell. Moving subassemblies use separate objects. An empty whose local label starts with Mount_ is an attachment. Blender object names have a four-digit namespace that is stripped on GLB export. Left and right refer to local negative and positive X. The wheel axis is local X.
 * Visual meshes can contain overlapping shells, internal faces and open trim. They are intended for display, not 3D printing or automatic rigid body collision. Build simple box, capsule and convex proxies appropriate for each task. Check center of mass independently of visual bounds.
 
@@ -24,13 +24,22 @@ godot --headless --path game -s check.gd -- 01_vehicles 24
 
 Use `all` in place of a book key for build and sheets, and omit the select filter on proof. Use the full audit with no options after all books exist. Use `--only 0001` on the build to troubleshoot a model, then rebuild the entire book before committing it. A single-file proof does not update the shared source, guide or checksums. Never regenerate the source packs over hand edits. First port the edits into the recipe or preserve them in a separate file.
 
-## Three refinements after the initial build
+## Original build and later review
 
 1. V0 captures the assembled low-resolution forms. V1 shapes bevels and refines curved silhouettes.
 2. V2 adds authored functional and decorative geometry. Each asset’s additions are described in `docs/revisions`.
 3. V3 casts short local visibility rays against the mesh with Blender BVH, grades lower surfaces, and bakes the result to the colors. Moving parts use their own coordinate frames. This is a shading pass and generally has the same triangle count as V2.
 
-The builder saves intermediate GLBs under ignored `.scratch/v0`, `v1`, `v2`, plus a final GLB in the Godot project. It rejects unchanged revisions. The JSONL logs record all four SHA-256 checksums and triangle counts. They document passes on the current asset, not a Git history of intermediate binaries. Recipes use local seeded randomness. Floating-point output and native file serialization can vary with Blender and platform.
+4. V4 follows the completion of the entire first catalog. Files in `review/` contain the art direction and edits for each book. The builder reads the issued V0–V3 history, rebuilds the final design and records the revised hash, triangle count and changes. Every reviewed entry must supply an edit description. If a book has a review recipe, keep the corresponding ledger when rebuilding it.
+
+The [first release](https://github.com/Sazeri02/godot-game-3/tree/b7e82f671636b042d6e9c2636b583b2e5a1591d1) contains the original recipes, the logs for the first four versions and the V3 GLBs. Earlier temporary builds live under ignored scratch folders. Each log line identifies one model, including the SHA-256 checksum and triangle count of each version. Recipes use seeded randomness. Floating-point output and native file serialization can vary with Blender and platform.
+
+### V4 tools
+
+* `refit.py` provides section lofts, rim and inset profiles, material tools and selection of whole shapes within one rigid part. Each review recipe can rebuild a design or edit the existing recipe. Start with `review/<book>.py` and its imports. Avoid moving a bare mesh away from a socket that should follow it.
+* `paintshop.py` builds packed albedo maps. `economy.py` removes same-winding duplicates and triangles completely enclosed by a single opaque volume of the same rigid part in the runtime mesh. Source geometry stays editable in Blender.
+* To reproduce a book comparison, place the original GLBs under `.scratch/v3/game/art`. Use `proof.py --input .scratch/v3/game/art --out .scratch/v3/stills` as the arguments after Blender's script separator, then add `--angle 143 --elevation 15` for `.scratch/v3/back`. Render the revised files into `.scratch/stills` and `.scratch/v4back` with the corresponding cameras. Run `python authoring/plates.py vehicles` to regenerate the four-view prints and change lists. Substitute another book key when needed.
+* Read [the vehicle guide](../docs/VEHICLES.md) before changing the deck, axles, lift, sliding door or rigged equipment. Run the cargo fit generator after changing a deck or payload.
 
 ## Release checks
 

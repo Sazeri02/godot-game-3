@@ -21,7 +21,7 @@ HEMI = [Vector(v) for v in DIRS]
 D = np.array(DIRS, dtype=np.float32)
 
 
-def paint(m, positions, normals, rgba, keys, material_indices):
+def paint(m, positions, normals, rgba, keys, material_indices, stage=3):
     """Cosine-weighted cavity and occlusion tint, subtle lower-edge warmth."""
     size = np.ptp(positions, axis=0)
     extent = float(size.max())
@@ -57,4 +57,26 @@ def paint(m, positions, normals, rgba, keys, material_indices):
         occluded[i] = score
     ratio = occluded / np.maximum(0.01, weights.sum(axis=1))
     rgba[:, :3] *= 1 - ratio[:, None] * np.array([0.235, 0.257, 0.251])
+    if stage >= 4:
+        # Cooler in the recessed areas. Let raised edges catch a warm broken
+        # accent. No directional shadow, so a rotating wheel keeps its lighting.
+        face = np.empty((len(m.polygons), 3), np.float32)
+        m.polygons.foreach_get("normal", face.ravel())
+        f_len = np.empty(len(m.polygons), np.int32)
+        m.polygons.foreach_get("loop_total", f_len)
+        tags = np.repeat(np.array([keys[j] for j in material_indices]), f_len)
+        loop = np.empty(len(m.loops), np.int32)
+        m.loops.foreach_get("vertex_index", loop)
+        solid = np.ones(len(positions), bool)
+        solid[loop[np.isin(tags, list("GWLT"))]] = False
+        mean = np.zeros_like(normals)
+        np.add.at(mean, loop, np.repeat(face, f_len, axis=0))
+        counts = np.bincount(loop, minlength=len(positions))
+        curvature = 1 - np.linalg.norm(mean, axis=1) / np.maximum(1, counts)
+        rim = np.minimum(1, curvature * 4.7) * (1 - np.clip(ratio * 2, 0, 1))
+        rgba[solid, :3] *= 1 - np.minimum(ratio[solid, None], 0.88) * np.asarray(
+            [0.131, 0.097, 0.029]
+        )
+        edge = solid[:, None] * (0.067 * rim[:, None])
+        rgba[:, :3] += edge * (np.asarray([1.0, 0.941, 0.814]) - rgba[:, :3] * 0.613)
     rgba[:, :3] = np.clip(rgba[:, :3], 0, 1)

@@ -20,6 +20,34 @@ static func pose(model: Node3D, record: Dictionary, key: String, value: float) -
         target.transform = rest.translated_local(axis * value)
     else:
         return false
+    # Slatted door panels rise, follow a quarter-round return, then move
+    # under the roof. The parent records total travel along that path.
+    if record.has("shutter") and record.shutter.driver == key:
+        var radius: float = record.shutter.radius
+        var offset: float = record.shutter.turn
+        for slat in target.get_children():
+            if not slat.has_meta("library_rest"):
+                slat.set_meta("library_rest", slat.transform)
+            var slat_home: Transform3D = slat.get_meta("library_rest")
+            var height := slat_home.origin.y + value
+            var arc_travel := maxf(height - offset, 0.0)
+            var turn := minf(arc_travel / radius, PI * 0.5)
+            var depth := radius * (1.0 - cos(turn)) + maxf(arc_travel - turn * radius, 0.0)
+            var y := minf(height, offset) + radius * sin(turn)
+            slat.transform = Transform3D(Basis(Vector3.RIGHT, turn) * slat_home.basis,
+                Vector3(slat_home.origin.x, y - value, slat_home.origin.z + depth))
+    # Counter-rotate the sheave block locally, before aiming the cable.
+    # A horizontal base slew leaves this up direction unchanged.
+    for follower in record.get("counterturn", {}):
+        var block := model.find_child(follower, true, false) as Node3D
+        var boom := model.find_child(record.counterturn[follower], true, false) as Node3D
+        if not block or not boom:
+            return false
+        if not block.has_meta("library_rest"):
+            block.set_meta("library_rest", block.transform)
+        var boom_home: Transform3D = boom.get_meta("library_rest", boom.transform)
+        var block_home: Transform3D = block.get_meta("library_rest")
+        block.basis = boom.basis.inverse() * boom_home.basis * block_home.basis
     for tether in record.get("tethers", []):
         var link := model.find_child(tether.part, true, false) as Node3D
         var end := model.find_child("Mount_" + tether.end, true, false) as Node3D

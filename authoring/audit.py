@@ -108,9 +108,12 @@ def audit(partial=False, only=""):
             ), expected
             assert (ROOT / r["source"]).is_file(), expected
             versions = h["versions"]
-            assert [v["v"] for v in versions] == list(range(4)) and len(
+            steps = 5 if (ROOT / "authoring/review" / f"{key}.py").is_file() else 4
+            assert [v["v"] for v in versions] == list(range(steps)) and len(
                 {v["sha256"] for v in versions}
-            ) == 4, expected
+            ) == steps, expected
+            if steps == 5:
+                assert h["v4"] and all(s.strip() for s in h["v4"]), expected
             assert len({v["tri"] for v in versions[:3]}) == 3 and h["v2"], expected
             path = ROOT / expected
             faces, size, flat, sig, digest = glb(path)
@@ -144,8 +147,8 @@ def audit(partial=False, only=""):
     )
     if degenerate:
         print("Zero-area triangles", degenerate)
-    if errors:
-        raise ValueError(errors)
+    if errors or degenerate:
+        raise ValueError(errors + degenerate)
 
 
 if __name__ == "__main__":

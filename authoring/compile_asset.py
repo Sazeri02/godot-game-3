@@ -10,6 +10,8 @@ import bpy
 from mathutils import Vector as V
 import numpy as np
 from finish import paint
+from economy import exterior
+import paintshop, clay as source
 
 # Surface name, roughness, metallic, opacity.
 SURFACES = {
@@ -20,15 +22,20 @@ SURFACES = {
     "G": ("Clear glazing", 0.1, 0.02, 0.20),
     "W": ("Water", 0.21, 0.02, 0.58),
     "T": ("Thin glass", 0.16, 0.01, 0.065),
+    "P": ("Enamel", 0.455, 0.14, 1),
+    "B": ("Floorboards", 0.77, 0.0, 1),
 }
 
 
 def material(key):
     name, rough, met, opacity = SURFACES[key]
     name = "DDI • " + name
+    if key == "P":
+        name += " %04d" % source.model.seed
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     m = bpy.data.materials.new(name)
+    m["surface"] = key
     m.use_nodes = True
     nt = m.node_tree
     bs = nt.nodes.get("Principled BSDF")
@@ -36,6 +43,8 @@ def material(key):
     col.layer_name = "Pigment"
     col.location = (-490, 180)
     nt.links.new(col.outputs[0], bs.inputs["Base Color"])
+    if key in "PB":
+        paintshop.install(nt, col, bs, key, source.model.seed)
     bs.inputs["Metallic"].default_value = met
     bs.inputs["Roughness"].default_value = rough
     bs.inputs["Alpha"].default_value = opacity
@@ -77,9 +86,15 @@ def meshes(piece, prefix, stage):
             if n is not None:
                 coords[i] = n
         m.normals_split_custom_set_from_vertices(coords.tolist())
-    if stage == 3:
-        paint(m, v, coords, rgba, keys, material_indices)
+    if stage >= 3:
+        paint(m, v, coords, rgba, keys, material_indices, stage=stage)
     tint.data.foreach_set("color_srgb", rgba.ravel())
+    if "P" in keys or "B" in keys:
+        uvs = paintshop.project(piece, source.model.seed)
+        uv = m.uv_layers.new(name="Paint")
+        refs = np.empty(len(m.loops), np.int32)
+        m.loops.foreach_get("vertex_index", refs)
+        uv.data.foreach_set("uv", uvs[refs].ravel())
     m.update()
     return m
 
@@ -184,6 +199,22 @@ def write_glb(out, model, path):
                 "roughnessFactor": r,
             }
             mat = {"name": "DDI " + n, "pbrMetallicRoughness": pbr}
+            if key in "PB":
+                tile = paintshop.map_png(key, model.seed)
+                while len(data) % 4:
+                    data.append(0)
+                idx = len(d.setdefault("images", []))
+                uvname = paintshop.map_name(key, model.seed)
+                d["images"].append(
+                    {"name": uvname, "mimeType": "image/png", "bufferView": len(views)}
+                )
+                views.append(
+                    {"buffer": 0, "byteOffset": len(data), "byteLength": len(tile)}
+                )
+                data.extend(tile)
+                d.setdefault("textures", []).append({"name": uvname, "source": idx})
+                pbr["baseColorTexture"] = {"index": idx}
+
             if a < 1:
                 mat["alphaMode"] = "BLEND"
             if key == "L":
@@ -201,6 +232,7 @@ def write_glb(out, model, path):
     hashes = []
     count = 0
     draws = 0
+    culled = 0
     anchors = {}
     pivots = {}
     for i, ob in enumerate(out):
@@ -222,7 +254,7 @@ def write_glb(out, model, path):
         mesh.calc_loop_triangles()
         pos = y_up(arr(mesh.vertices, "co", 3))
         pt = pos + np.array(xyz(ob.matrix_world.translation), np.float32)
-        points.append(pt)
+        uvs = None
         idx = arr(mesh.loops, "vertex_index", 1, np.int32).ravel()
         normals = np.zeros_like(pos)
         normals[idx] = y_up(arr(mesh.corner_normals, "vector", 3))
@@ -237,8 +269,14 @@ def write_glb(out, model, path):
         tris = arr(mesh.loop_triangles, "vertices", 3, np.int32)
         which = arr(mesh.loop_triangles, "material_index", 1, np.int32).ravel()
         prim = []
+        if model.stage >= 4:
+            shown = exterior(model, model.parts[name], tris)
+            if shown.any():
+                culled += int((~shown).sum())
+                tris = tris[shown]
+                which = which[shown]
         for j, mat in enumerate(mesh.materials):
-            key = next(k for k, v in SURFACES.items() if mat.name == "DDI • " + v[0])
+            key = mat["surface"]
             ti = tris[which == j]
             count += len(ti)
             if not len(ti):
@@ -249,6 +287,13 @@ def write_glb(out, model, path):
                 "NORMAL": attr(normals[used], "VEC3"),
                 "COLOR_0": attr(rgba[used], "VEC4", 5123, norm=True),
             }
+            points.append(pt[used])
+            if key in "PB":
+                if uvs is None:
+                    uvs = np.zeros((len(pos), 2), np.float32)
+                    uvs[idx] = arr(mesh.uv_layers["Paint"].data, "uv", 2)
+                    uvs[:, 1] = 1.0 - uvs[:, 1]
+                attrs["TEXCOORD_0"] = attr(uvs[used], "VEC2")
             typ = 5123 if len(used) < 65535 else 5125
             ix = attr(ti.ravel().astype("<u2" if typ == 5123 else "<u4"), "SCALAR", typ)
             prim.append({"attributes": attrs, "indices": ix, "material": shader(key)})
@@ -286,5 +331,6 @@ def write_glb(out, model, path):
         surfaces=draws,
         anchors=anchors,
         pivots=pivots,
+        **({"culled": culled, "revision": 4} if model.stage >= 4 else {}),
         **model.info
     )
