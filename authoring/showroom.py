@@ -47,12 +47,28 @@ def anchor(parent, key):
 
 
 def set_load(parent, i, yaw=0, offset=0):
+    mount = items[i].get("transport", {}).get(str(parent))
+    if mount:
+        world = data[parent].matrix_world
+        pos = anchor(parent, mount["carrier"]) - world.to_3x3() @ xyz(
+            items[i]["anchors"][mount["cargo"]]
+        )
+        root = instance(i, pos, math.degrees(data[parent].rotation_euler.z))
+        for key in mount["stow"]:
+            piece = next(
+                c for c in root.children_recursive if c.name.split(".")[0] == key
+            )
+            for obj in [piece, *piece.children_recursive]:
+                obj.hide_render = True
+        return root
     lo, hi = map(xyz, (items[i]["minimum"], items[i]["maximum"]))
     center = (lo + hi) * 0.5
     center.z = lo.z
+    tops_path=ROOT/"game/inspection/data/deck_tops.json"
+    rise=json.loads(tops_path.read_text()).get(str(parent),{}).get(str(i),0) if tops_path.exists() else 0.
     pos = data[parent].matrix_world @ (
         xyz(items[parent]["anchors"]["Deck"])
-        + V((0, -offset, 0.0005))
+        + V((0, -offset, rise+0.00005))
         - M.Rotation(math.radians(yaw), 3, "Z") @ center
     )
     return instance(i, pos, yaw + math.degrees(data[parent].rotation_euler.z))
@@ -62,6 +78,8 @@ def pose(i, key, value):
     rec = items[i]["motion"][key]
     obj = next(o for o in data[i].children_recursive if o.name.split(".")[0] == key)
     axis = {"x": (1, 0, 0), "y": (0, 0, 1), "z": (0, -1, 0)}[rec["axis"]]
+    if "axis_vector" in rec:
+        axis = xyz(rec["axis_vector"])
     if rec["range"] is not None:
         assert rec["range"][0] <= value <= rec["range"][1]
     if rec["action"] == "slide":
@@ -77,6 +95,8 @@ def pose(i, key, value):
 def linked(i, key, q):
     """Apply the same curved shutter and sliding strut rules as inspection/motion.gd."""
     rec = items[i]
+    for driven, ratio in rec.get("drive_ratios", {}).get(key, {}).items():
+        pose(i, driven, q * ratio)
     nodes = {o.name.split(".")[0]: o for o in data[i].children_recursive}
     if rec.get("shutter", {}).get("driver") == key:
         from tambours import panel_transform
@@ -145,7 +165,7 @@ def draw():
         bpy.context.object.data.materials.append(base)
     scene.cycles.use_denoising = False
     scene.render.filepath = str(ROOT / args.out)
-    bpy.ops.render.render(write_still=True)
+    proof.studio_render(scene)
 
 
 def assemble_frame(spec):

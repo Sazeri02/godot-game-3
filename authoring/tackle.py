@@ -816,15 +816,17 @@ def cam_buckle():
 def cargo_mesh():
     # Fit Bluebell's four real anchors. Flags identify the short sides.
     w, d = 0.721, 0.596
-    z = 0.747
+    z = 0.707
+    # Web crossings follow the six lifting grips, with a few millimetres
+    # left over for rounding and movement of individual handles.
+    warp = [-w, -0.598, -0.475, -0.231, 0, 0.231, 0.475, 0.598, w]
+    weft = [-d, -0.446, -0.253, -0.123, 0, 0.123, 0.253, 0.446, d]
     for k in range(2):
         for i in range(9):
-            u = (i - 4) * 0.25
             verts = []
             for j in range(9):
-                v = (j - 4) * 0.25
-                x, y = (u * w, v * d) if k == 0 else (v * w, u * d)
-                h = z + 0.012 * (-1) ** (i + j + k) + 0.031 * (1 - u * u) * (1 - v * v)
+                x, y = (warp[i], weft[j]) if k == 0 else (warp[j], weft[i])
+                h = z + 0.008 * (-1) ** (i + j + k)
                 verts.append((x, y, h))
             c = iron if i in (0, 8) else ("c95327" if k else "e27926")
             for a, b in zip(verts, verts[1:]):
@@ -858,22 +860,22 @@ def cargo_mesh():
             beam(bend, mid, (0.041, 0.014), orange, 0.004)
             for corner in (
                 (s * w, t * d, z),
-                (s * (w - 0.36), t * d, z),
-                (s * w, t * (d - 0.298), z),
+                (s * warp[6], t * d, z),
+                (s * w, t * weft[6], z),
             ):
                 beam(mid, corner, (0.033, 0.013), orange, 0.004)
             p1 = (s * 0.903, t * 0.752, 0.369)
             with at(p1, (0.111 * t, -0.167 * s, 0)):
                 box(O, (0.084, 0.067, 0.109), gun)
                 box((0, t * 0.036, 0.007), (0.049, 0.019, 0.069), brass)
-    socket("Tie", (0, 0, 0.771))
+    socket("Tie", (0, 0, z))
     note(
         carrier=1,
         restraint_load=263,
         anchor_set=["Tie_L1", "Tie_R1", "Tie_L2", "Tie_R2"],
     )
     edit(
-        "Re-wove the net over the milk-churn pallet, with four corner bridles and buckles spaced to the pickup’s actual tie points"
+        "Set the net crossings over the six churn handles, with four corner bridles and buckles spaced to the pickup’s actual tie points"
     )
 
 

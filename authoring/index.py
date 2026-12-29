@@ -30,7 +30,9 @@ def update():
 
 **{total:,} individual models** across **{len(rows)} collections**. Each entry has a Godot-ready GLB, an editable Blender collection and a reproducible source recipe. The source library contains {len(files)} grouped Blender files. This repository contains the art and inspection tools for a stylized cargo delivery game.
 
-![Player vehicle selection](docs/sheets/01_vehicles/01.jpg)
+![A wedding cake on the Bluebell pickup](docs/gallery/cake-drive.jpg)
+
+[Vehicle builds](docs/GARAGE.md) · [Delivery gallery](docs/CARGO.md) · [Fit by carrier](docs/CARGO_FIT.md) · [Distance meshes](docs/DISTANCE.md) · [Blender workflow](authoring/README.md)
 
 ## Find an asset
 
@@ -52,6 +54,7 @@ Open a category for renders and file links. Select a number under **Reviewed** t
 * [Fit and pose the player vehicles](docs/VEHICLES.md)
 * [Assemble a truck or install accessories](docs/GARAGE.md)
 * [Check wheel swaps against actual fender clearance](docs/WHEEL_FIT.md)
+* [Pose the 180 deliveries and view complete assemblies](docs/CARGO.md)
 * [Look up compatible cargo and deck sizes](docs/CARGO_FIT.md)
 * [Fit clothing to the cast](docs/CHARACTERS.md)
 * [Pose machinery and bridge spans](docs/MOVING_PARTS.md)
@@ -62,7 +65,7 @@ Open a category for renders and file links. Select a number under **Reviewed** t
 
 Read [the production guide](authoring/README.md) before changing an asset. Review each model’s [revision record](docs/revisions). Each model has an initial build and three refinement passes. Models marked as reviewed also have a V4 entry describing the later changes in shape, material or assembly. The ledger retains hashes and triangle counts for each step. Only final GLBs are distributed in the game project.
 
-The library contains {count:,} triangles in aggregate. Stream only the assets used in a scene. Use Godot's mesh LOD and instancing for repeated world props.
+The library contains {count:,} triangles in aggregate. Stream only the assets used in a scene. Use Godot's mesh LOD and instancing for repeated world props. See [distance meshes](docs/DISTANCE.md) for a lighter second set that keeps the part hierarchy.
 """
     (ROOT / "README.md").write_text(readme)
 

@@ -243,7 +243,7 @@ def lowboy():
                 # End boards, diagonal stripes and marker flags.
                 with at((s * (outer - 0.56), t * n, 0.952), (0, 0, pi if t > 0 else 0)):
                     safety_patch(O, 1.096, 0.211, gold, ink, 7)
-                box((s * (outer - 0.046), y, 1.027), (0.14, 0.221, 0.269), iron)
+                box((s * (outer - 0.002), y, 1.027), (0.098, 0.221, 0.269), iron)
                 cyl((s * (outer - 0.032), y, 1.388), 0.019, 0.621, steel, n=8)
                 with at((s * (outer - 0.032), y, 1.68), (0, 0, 0.294 * s)):
                     poly(
@@ -273,10 +273,12 @@ def lowboy():
         with at((s * 0.683, n + 0.094, 0.766), (0, 0, pi)):
             safety_patch(O, 0.721, 0.113, cream, red, 5)
         box((s * 0.908, n - 0.229, 0.528), (0.781, 0.079, 0.717), rubber)
-    pad(6.382, 9.921, top)
+    # Centerline on top of the end fasteners. Keep the four flag mounts
+    # outside the working width even at the extreme corners of the rack.
+    pad(6.382, 9.921, top + 0.00155)
     note(clearance=running, wheel_radius=0.406)
     edit(
-        "Built an articulated 10 m transporter on four twin-wheel axles with gooseneck, kingpin, landing legs, 26 lashing eyes, corner flags and two detachable supported side decks for the farmhouse move"
+        "Built an articulated 10 m transporter on four twin-wheel axles with gooseneck, kingpin, landing legs, 26 lashing eyes, corner flags and two detachable supported side decks for the farmhouse move. Set the load plane at the nail heads and narrowed the four flag mounts clear of the rated bed"
     )
 
 

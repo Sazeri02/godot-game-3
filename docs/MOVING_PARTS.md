@@ -53,3 +53,23 @@ Each [part](../game/catalog/02_parts.json) keeps its local zero pose. Supply the
 
 The helper uses `drive_ratios`, `linkage`, `rams`, `counterturn`, `scissor`, `tethers` and `shutter` only where present. Pose the driver last if also manipulating a driven part. Manually rotating nodes outside the helper skips the linked updates. See [the assembly guide](GARAGE.md) for test commands.
 
+
+## Cargo mechanisms
+
+[View cargo and examples](CARGO.md) · [Cargo records](../game/catalog/03_cargo.json)
+
+Use the `axis_vector` unit direction when present. It replaces the ordinary principal axis. For example, the bowl on 0292 turns about its own inclined spindle even when the tipping frame is rotated. The helper reads axes in the part's local rest space. A driven value is the driver’s displacement multiplied by the recorded factor. The input and output can have different units.
+
+| Model | Drive this control | Result |
+|---|---|---|
+| 0230 | Lid | A two-piece stay keeps the lid attachment connected. |
+| 0245 | Tambour | Ten slats move up and then around the return. |
+| 0269 | Follower | The spindle turns one full rotation for every 37 mm of lift. |
+| 0290, 0291 | Saddle, Quill | The corresponding handwheel follows the carriage. |
+| 0292 | Tip | The handwheel rotates with the drum frame. `Bowl` spins separately. |
+| 0369 | Minutes | The hour hand turns at one twelfth speed. |
+| 0373 | Lever | Both slices slide the same distance as the lever. |
+| 0388 | Travel | The car makes a full turn during 1.381 m of travel across the track. |
+
+The water and cloth shaders use [DeliveryWater](../game/inspection/liquid.gd) and [DeliveryFabric](../game/inspection/fabric.gd). Each has its own reset function. They override the material on a selected instance. Other copies continue to share the original material.
+

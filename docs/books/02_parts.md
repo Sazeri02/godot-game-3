@@ -98,7 +98,7 @@ Each plate shows the actual GLBs rendered in Blender. Sizes below use Godot X ×
 | 0087 | [Sailboat Bunk](../../game/art/02_parts/trailers/0087_sailboat_bunk.glb) | Trailers | 2.395 × 1.540 × 4.972 | 13,199 | [Blend](../../authoring/blends/02_parts/0082_trailers.blend) |
 | 0088 | [Logging Dolly](../../game/art/02_parts/trailers/0088_logging_dolly.glb) | Trailers | 2.586 × 2.430 × 3.530 | 14,894 | [Blend](../../authoring/blends/02_parts/0082_trailers.blend) |
 | 0089 | [Tanker Trailer](../../game/art/02_parts/trailers/0089_tanker_trailer.glb) | Trailers | 2.603 × 2.553 × 5.417 | 18,085 | [Blend](../../authoring/blends/02_parts/0082_trailers.blend) |
-| 0090 | [Flat Rack](../../game/art/02_parts/trailers/0090_flat_rack.glb) | Trailers | 7.113 × 1.698 × 13.473 | 29,428 | [Blend](../../authoring/blends/02_parts/0082_trailers.blend) |
+| 0090 | [Flat Rack](../../game/art/02_parts/trailers/0090_flat_rack.glb) | Trailers | 7.113 × 1.698 × 13.473 | 29,284 | [Blend](../../authoring/blends/02_parts/0082_trailers.blend) |
 | 0091 | [Refrigerated Pod](../../game/art/02_parts/trailers/0091_refrigerated_pod.glb) | Trailers | 2.582 × 2.617 × 4.369 | 18,510 | [Blend](../../authoring/blends/02_parts/0082_trailers.blend) |
 | 0092 | [Double Axle Dump](../../game/art/02_parts/trailers/0092_double_axle_dump.glb) | Trailers | 2.712 × 1.872 × 4.379 | 17,067 | [Blend](../../authoring/blends/02_parts/0092_trailers.blend) |
 | 0093 | [Folding Camper](../../game/art/02_parts/trailers/0093_folding_camper.glb) | Trailers | 2.433 × 2.546 × 3.471 | 11,183 | [Blend](../../authoring/blends/02_parts/0092_trailers.blend) |
@@ -145,7 +145,7 @@ Each plate shows the actual GLBs rendered in Blender. Sizes below use Godot X ×
 | 0120 | [Load Binder](../../game/art/02_parts/restraints/0120_load_binder.glb) | Restraints | 0.900 × 0.514 × 0.326 | 2,618 | [Blend](../../authoring/blends/02_parts/0114_restraints.blend) |
 | 0121 | [Rope Coil](../../game/art/02_parts/restraints/0121_rope_coil.glb) | Restraints | 1.050 × 0.273 × 0.637 | 3,748 | [Blend](../../authoring/blends/02_parts/0114_restraints.blend) |
 | 0122 | [Cam Buckle](../../game/art/02_parts/restraints/0122_cam_buckle.glb) | Restraints | 0.698 × 0.148 × 0.153 | 1,010 | [Blend](../../authoring/blends/02_parts/0114_restraints.blend) |
-| 0123 | [Cargo Mesh](../../game/art/02_parts/restraints/0123_cargo_mesh.glb) | Restraints | 1.961 × 0.818 × 1.641 | 7,956 | [Blend](../../authoring/blends/02_parts/0114_restraints.blend) |
+| 0123 | [Cargo Mesh](../../game/art/02_parts/restraints/0123_cargo_mesh.glb) | Restraints | 1.961 × 0.743 × 1.641 | 7,956 | [Blend](../../authoring/blends/02_parts/0114_restraints.blend) |
 | 0124 | [Wheel Chock](../../game/art/02_parts/restraints/0124_wheel_chock.glb) | Restraints | 0.293 × 0.277 × 0.571 | 864 | [Blend](../../authoring/blends/02_parts/0124_restraints.blend) |
 | 0125 | [Clamp Foot](../../game/art/02_parts/restraints/0125_clamp_foot.glb) | Restraints | 0.408 × 0.625 × 0.140 | 2,080 | [Blend](../../authoring/blends/02_parts/0124_restraints.blend) |
 | 0126 | [Square Rail](../../game/art/02_parts/structure/0126_square_rail.glb) | Structure | 1.508 × 0.225 × 0.174 | 808 | [Blend](../../authoring/blends/02_parts/0126_structure.blend) |

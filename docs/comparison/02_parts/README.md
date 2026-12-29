@@ -131,7 +131,7 @@ The two columns on the left show the first release. The right pair shows the rev
 | ID | Asset | What changed |
 |---|---|---|
 | 0089 | Tanker Trailer | Formed a tank with domed ends on saddles, circumferential hoops, water-drop medallions, clipped hoses, handwheel and a bent return ladder. |
-| 0090 | Flat Rack | Built an articulated 10 m transporter on four twin-wheel axles with gooseneck, kingpin, landing legs, 26 lashing eyes, corner flags and two detachable supported side decks for the farmhouse move. |
+| 0090 | Flat Rack | Built an articulated 10 m transporter on four twin-wheel axles with gooseneck, kingpin, landing legs, 26 lashing eyes, corner flags and two detachable supported side decks for the farmhouse move. Set the load plane at the nail heads and narrowed the four flag mounts clear of the rated bed. |
 | 0091 | Refrigerated Pod | Cut a real insulated bay with twin rear locking bars, two moving condenser fans, refrigerant returns and a cold-store temperature display. |
 | 0092 | Double Axle Dump | Separated the entire tipping skip and its top-hung gate, added orange flanges and a lifting ram that follows the underside during travel. Seated the tipping body above a tandem wagon chassis with electrical controls and matching service hoses ahead of the lift. Seated the six side reflectors in brackets on the tipper. |
 | 0093 | Folding Camper | Lifting hard top with a compressible canvas bellows, rolled window flaps, external luggage rails and two strapped chests on the drawbar. |
@@ -192,7 +192,7 @@ The two columns on the left show the first release. The right pair shows the rev
 |---|---|---|
 | 0121 | Rope Coil | Laid a continuous, slightly oval five-turn coil with two groups of red seizings, a loose tail, whipping and teased fibres. |
 | 0122 | Cam Buckle | Fed a stitched teal strap under the toothed cam, cut a ribbed thumb pad and hung a separate rolled attachment eye. |
-| 0123 | Cargo Mesh | Re-wove the net over the milk-churn pallet, with four corner bridles and buckles spaced to the pickup’s actual tie points. |
+| 0123 | Cargo Mesh | Set the net crossings over the six churn handles, with four corner bridles and buckles spaced to the pickup’s actual tie points. |
 | 0124 | Wheel Chock | Profiled a stepped rubber tread against the tyre, inset steel cheeks into the wedge and bent a rear grab loop over the nonslip heel. |
 | 0125 | Clamp Foot | Hollowed the threaded guide and separated the travelling pad, T-handle and long screw from the cast C-shaped foot. |
 | 0126 | Square Rail | Hollowed the box section, rolled the corners, and fitted steel end collars, cross pins and indexing marks. |

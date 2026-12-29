@@ -13,3 +13,9 @@ Thumbs.db
 
 # Self-contained GLB library, no scene UID dependencies.
 /game/art/**/*.glb.import
+# Editor extracts the embedded images adjacent to each asset.
+/game/art/**/*_Quarter_sawn.png*
+/game/art/**/*_Canvas_duck.png*
+/game/art/**/*_Coachwork_[0-9]*.png*
+# Regenerate optional low-detail models with authoring/distance.cjs.
+/game/distance/

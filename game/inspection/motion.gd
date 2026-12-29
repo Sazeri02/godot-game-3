@@ -3,12 +3,18 @@
 class_name LibraryMotion
 extends RefCounted
 
+static func direction(entry: Dictionary) -> Vector3:
+    if entry.has("axis_vector"):
+        var a: Array = entry.axis_vector
+        return Vector3(a[0],a[1],a[2]).normalized()
+    return {"x": Vector3.RIGHT, "y": Vector3.UP, "z": Vector3.BACK}[entry.axis]
+
 static func pose(model: Node3D, record: Dictionary, key: String, value: float) -> bool:
     var target := model.find_child(key, true, false) as Node3D
     if not target or not record.get("motion", {}).has(key):
         return false
     var entry: Dictionary = record.motion[key]
-    var axis: Vector3 = {"x": Vector3.RIGHT, "y": Vector3.UP, "z": Vector3.BACK}[entry.axis]
+    var axis := direction(entry)
     if entry.range != null:
         value = clampf(value, float(entry.range[0]), float(entry.range[1]))
     if not target.has_meta("library_rest"):

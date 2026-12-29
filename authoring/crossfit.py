@@ -29,12 +29,11 @@ def forklift(items, model=20):
     root = np.array(fork["anchors"]["PalletRoot"]) + [0, 0.0006, 0]
     forks = tree(triangles(ROOT / fork["file"]))
     for ident in (
-        273,
-        276,
-        282,
-        285,
-        286,
-        *[i for i, d in items.items() if d.get("fork_shoes")],
+        *sorted(
+            {273, 276, 282, 285, 286}.union(
+                i for i, d in items.items() if d.get("fork_shoes")
+            )
+        ),
     ):
         load = items[ident]
         src = triangles(ROOT / load["file"])
@@ -101,6 +100,20 @@ def net_check(data):
                 label, len(hits), "contact bounds", q.min(0).round(3), q.max(0).round(3)
             )
             errors.append(label)
+    if load.get("restraint") == 123:
+        gaps = []
+        for k in sorted(load["pivots"]):
+            if not k.startswith("Lid_"):
+                continue
+            verts = (
+                triangles(ROOT / load["file"], include={k}).reshape(-1, 3) - base + deck
+            )
+            peak = verts[:, 1].max()
+            pts = verts[verts[:, 1] >= peak - 0.006]
+            gap = min(tr.find_nearest(p)[3] for p in pts)
+            gaps.append(round(gap * 1000, 2))
+        print("Grip to net clearance, mm", gaps)
+        assert len(gaps) == 6 and min(gaps) > 0.4 and max(gaps) < 9, gaps
     print("Four hooks", shifts[0], "intersections", errors)
     assert not errors, errors
 
@@ -112,10 +125,19 @@ if __name__ == "__main__":
         for row in json.loads((folder / "game/catalog/02_parts.json").read_text()):
             row["file"] = str(folder / row["file"])
             data[row["id"]] = row
+    if "--cargo-draft" in sys.argv:
+        folder = ROOT / sys.argv[sys.argv.index("--cargo-draft") + 1]
+        for row in json.loads((folder / "game/catalog/03_cargo.json").read_text()):
+            row["file"] = str(folder / row["file"])
+            data[row["id"]] = row
     net_check(data)
     forklift(data, 98)
     forklift(data)
     assert not pair(data, 1, "Deck", 210)
+    assert not pair(data, 1, "Deck", 210, 180)
     assert not pair(data, 1, "Deck", 303)
+    assert not pair(data, 1, "Deck", 303, 180)
+    assert not pair(data, 1, "Deck", 314, 180)
+    assert not pair(data, 6, "Deck", 246)
     assert not pair(data, 1, "Deck", 1021, 180)
     assert not pair(data, 22, "Deck", 1)

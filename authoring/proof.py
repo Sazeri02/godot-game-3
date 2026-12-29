@@ -56,6 +56,67 @@ def studio():
     return sc, cam
 
 
+def studio_render(sc):
+    """Output a Cycles still. Optional path to the OIDN Python package
+    for Blender distribution builds that lack the built-in denoiser.
+    Operates on linear render buffers before applying the view transform.
+    """
+    import os
+
+    external = os.getenv("DDI_DENOISE", "")
+    if not external:
+        bpy.ops.render.render(write_still=True)
+        return
+    import _cycles
+
+    if getattr(_cycles, "with_openimagedenoise", False):
+        sc.cycles.use_denoising = True
+        sc.cycles.denoiser = "OPENIMAGEDENOISE"
+        bpy.ops.render.render(write_still=True)
+        return
+    import tempfile
+
+    path = sc.render.filepath
+    with tempfile.TemporaryDirectory() as tmp:
+        # Blender does not provide direct access to floating-point pixels
+        # from Render Result in background mode. Preserve scene-linear float.
+        sc.render.filepath = os.path.join(tmp, "raw.exr")
+        sc.render.image_settings.file_format = "OPEN_EXR"
+        sc.render.image_settings.color_depth = "32"
+        bpy.ops.render.render(write_still=True)
+        render_buffer(sc, tmp, path, external)
+
+
+def render_buffer(sc, tmp, path, external):
+    import subprocess, os, numpy as np
+
+    buffer = bpy.data.images.load(sc.render.filepath, check_existing=False)
+    w, h = buffer.size
+    rgba = np.empty((h, w, 4), np.float32)
+    buffer.pixels.foreach_get(rgba.reshape(-1))
+    raw = os.path.join(tmp, "linear.npy")
+    np.save(raw, rgba)
+    subprocess.run(
+        [
+            "python3",
+            str(Path(__file__).with_name("denoise.py")),
+            os.path.abspath(external),
+            raw,
+            "alpha" if sc.render.film_transparent else "opaque",
+        ],
+        check=True,
+    )
+    rgba = np.load(raw)
+    sc.render.filepath = path
+    sc.render.image_settings.file_format = "PNG"
+    sc.render.image_settings.color_depth = "8"
+    buffer.pixels.foreach_set(rgba.reshape(-1))
+    buffer.update()
+    buffer.save_render(path, scene=sc)
+    bpy.data.images.remove(buffer)
+    print("Denoised proof", path, flush=True)
+
+
 def render(path, dst):
     sc, cam = studio()
     bpy.ops.import_scene.gltf(filepath=str(path), import_pack_images=False)
@@ -80,7 +141,7 @@ def render(path, dst):
     cam.data.ortho_scale = span * 1.135
     cam.location = center + q @ V((0, 0, span * 2 + depth))
     sc.render.filepath = str(dst)
-    bpy.ops.render.render(write_still=True)
+    studio_render(sc)
 
 
 if __name__ == "__main__":

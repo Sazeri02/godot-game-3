@@ -25,6 +25,19 @@ SURFACES = {
     "P": ("Enamel", 0.455, 0.14, 1),
     "B": ("Floorboards", 0.77, 0.0, 1),
     "F": ("Duck canvas", 0.91, 0.0, 1),
+    "J": ("Glaze", 0.23, 0.0, 1),
+    "H": ("Polished silver", 0.103, 0.818, 1),
+    "E": ("Hot clinker", 0.71, 0, 1),
+    "A": ("Phosphor", 0.228, 0, 1),
+    "D": ("Discharge", 0.204, 0, 1),
+    "V": ("Violet", 0.243, 0, 1),
+}
+# glTF adds linear light independent of the vertex paint.
+RADIANCE = {
+    "E": [0.79, 0.077, 0.006],
+    "A": [0.108, 0.495, 0.009],
+    "D": [0.01, 0.48, 0.892],
+    "V": [0.425, 0.061, 0.751],
 }
 
 
@@ -53,6 +66,9 @@ def material(key):
     if key == "L":
         nt.links.new(col.outputs[0], bs.inputs["Emission Color"])
         bs.inputs["Emission Strength"].default_value = 0.65
+    if key in RADIANCE:
+        bs.inputs["Emission Color"].default_value = (*RADIANCE[key], 1.0)
+        bs.inputs["Emission Strength"].default_value = 1
     if opacity < 1:
         m.surface_render_method = "BLENDED"
         m.show_transparent_back = False
@@ -220,6 +236,8 @@ def write_glb(out, model, path):
                 mat["alphaMode"] = "BLEND"
             if key == "L":
                 mat["emissiveFactor"] = [0.38, 0.25, 0.08]
+            if key in RADIANCE:
+                mat["emissiveFactor"] = RADIANCE[key]
             materials.append(mat)
             surfaces.append(key)
         return surfaces.index(key)
@@ -315,7 +333,15 @@ def write_glb(out, model, path):
         + data
     )
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(output)
+    # Keep existing proofs and Godot imports valid when a neighbour in the
+    # same source pack changes. A reader should only see a complete GLB.
+    if not path.is_file() or path.read_bytes() != output:
+        from tempfile import NamedTemporaryFile
+
+        with NamedTemporaryFile(dir=path.parent, delete=False) as f:
+            f.write(output)
+            staged = Path(f.name)
+        staged.replace(path)
     cloud = np.concatenate(points, axis=0)
     lo = cloud.min(axis=0)
     hi = cloud.max(axis=0)

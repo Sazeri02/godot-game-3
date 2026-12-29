@@ -53,3 +53,29 @@ godot --headless --path game -s check.gd -- --packed
 ```
 
 Validate the raw GLBs as well as imported scenes. Review the rendered plates for scale, silhouette and alignment. The point-set audit ignores color, node names, translation and scaling. Geometry uniqueness alone does not establish design quality. Use each assembly at its intended scale. No animation, physics behavior or game scripts are embedded in these models.
+
+## Later cargo passes
+
+Start with [the cargo guide](../docs/CARGO.md) for example combinations and the complete checks. `forms.py` adds continuous profiles, extrusions with holes, guided straps, inclined shafts and a surface probe. `review/cargo.py` dispatches by fixed ID. Changes to `fossils.py` affect both the display skull and the mounted skeleton. The same applies to `harbour.py` for the lobster boat and trawler. Regenerate all affected packs and retest both models.
+
+The additional `J` finish is glossy paint. `H` is a polished metal. `E`, `A`, `D` and `V` add warm, green, cyan or violet emission. The source palette and GLB definitions are in `clay.py` and `compile_asset.py`. Export replaces changed GLBs atomically and keeps byte-identical files intact.
+
+Validate the editable Blender sources independently with the following command. Omit the book names to check all source files. This reads the saved collections, verifies asset IDs, node parenting and local offsets against the corresponding GLBs, checks vertex paint and confirms the included images are packed.
+
+```sh
+blender -b -t 1 --factory-startup --python-exit-code 1 -P authoring/check_native.py -- vehicles parts cargo
+```
+
+### Studio views
+
+```sh
+mkdir -p .scratch
+blender -b -t 3 --factory-startup --python-exit-code 1 -P authoring/showroom.py -- --vehicle 1 --load 210 --yaw 180 --angle 165 --elevation 10 --ratio .974 --size 1172 --samples 32 --pose 210,Tier_2,-3 --pose 210,Tier_3,-4 --pose 210,Topper,-6 --out .scratch/cake.png
+blender -b -t 3 --factory-startup --python-exit-code 1 -P authoring/showroom.py -- --vehicle 13 --trailer 90 --turn -14 --load 380 --angle 58 --samples 36 --size 1392 --out .scratch/moving.png
+```
+
+The standard proof scripts use CPU Cycles. The optional `DDI_DENOISE` environment variable points to an external directory containing the Linux `oidn` 0.2.1 Python package with its OIDN 1.4.3 library. It enables the separate-process denoiser in `denoise.py` for builds compiled without an integrated denoiser. The system Python interpreter needs NumPy. Leave the variable unset to render without this external dependency.
+
+## Godot imports
+
+The inspection project turns off both scene name suffix conventions so the importer preserves literal node names. Godot 4.8 can interpret `Mount_Vehicle` as a request for a physics body. If you imported the first release with the default options, disable **Use Name Suffixes** and **Use Node Type Suffixes** under **Nodes** in the Import dock for 0437, 0438, 1493 and 1495. Reimport those four GLBs. This also applies if you move a file with that marker to another project. Fresh imports in this project use the project defaults. Run both modes of `check.gd` to check every anchor and pivot against the catalog within 0.1 mm.

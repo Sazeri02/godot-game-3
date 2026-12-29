@@ -10,6 +10,15 @@ window/size/viewport_width=1280
 window/size/viewport_height=800
 window/stretch/mode="canvas_items"
 
+[importer_defaults]
+
+; Markers are literal node names. In particular, a Vehicle anchor must stay
+; attached to its platform when a model is imported as a PackedScene.
+scene={
+"nodes/use_name_suffixes": false,
+"nodes/use_node_type_suffixes": false
+}
+
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"

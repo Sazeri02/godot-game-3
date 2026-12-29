@@ -2,17 +2,19 @@
 
 **1,500 individual models** across **16 collections**. Each entry has a Godot-ready GLB, an editable Blender collection and a reproducible source recipe. The source library contains 187 grouped Blender files. This repository contains the art and inspection tools for a stylized cargo delivery game.
 
-![Player vehicle selection](docs/sheets/01_vehicles/01.jpg)
+![A wedding cake on the Bluebell pickup](docs/gallery/cake-drive.jpg)
+
+[Vehicle builds](docs/GARAGE.md) · [Delivery gallery](docs/CARGO.md) · [Fit by carrier](docs/CARGO_FIT.md) · [Distance meshes](docs/DISTANCE.md) · [Blender workflow](authoring/README.md)
 
 ## Find an asset
 
-Open a category for renders and file links. Select a number under **Reviewed** to compare the original and revised models from two angles. **209 of 1,500** have completed a second art and fit review after the initial release. The four-digit ID stays the same in Blender, the directory, the JSON metadata and the revision records.
+Open a category for renders and file links. Select a number under **Reviewed** to compare the original and revised models from two angles. **389 of 1,500** have completed a second art and fit review after the initial release. The four-digit ID stays the same in Blender, the directory, the JSON metadata and the revision records.
 
 | IDs | Visual catalog | Models | Reviewed | Files |
 |---|---|---:|---:|---|
 | 0001–0024 | [Player vehicles](docs/books/01_vehicles.md) | 24 | [24](docs/comparison/01_vehicles/README.md) | [GLB](game/art/01_vehicles) · [Blender](authoring/blends/01_vehicles) · [Index](game/catalog/01_vehicles.json) |
 | 0025–0209 | [Vehicle parts & attachments](docs/books/02_parts.md) | 185 | [185](docs/comparison/02_parts/README.md) | [GLB](game/art/02_parts) · [Blender](authoring/blends/02_parts) · [Index](game/catalog/02_parts.json) |
-| 0210–0389 | [Delivery cargo](docs/books/03_cargo.md) | 180 | 0 | [GLB](game/art/03_cargo) · [Blender](authoring/blends/03_cargo) · [Index](game/catalog/03_cargo.json) |
+| 0210–0389 | [Delivery cargo](docs/books/03_cargo.md) | 180 | [180](docs/comparison/03_cargo/README.md) | [GLB](game/art/03_cargo) · [Blender](authoring/blends/03_cargo) · [Index](game/catalog/03_cargo.json) |
 | 0390–0484 | [Garage & workshop](docs/books/04_workshop.md) | 95 | 0 | [GLB](game/art/04_workshop) · [Blender](authoring/blends/04_workshop) · [Index](game/catalog/04_workshop.json) |
 | 0485–0624 | [Buildings & architectural kit](docs/books/05_buildings.md) | 140 | 0 | [GLB](game/art/05_buildings) · [Blender](authoring/blends/05_buildings) · [Index](game/catalog/05_buildings.json) |
 | 0625–0729 | [Roads, bridges & infrastructure](docs/books/06_routes.md) | 105 | 0 | [GLB](game/art/06_routes) · [Blender](authoring/blends/06_routes) · [Index](game/catalog/06_routes.json) |
@@ -39,6 +41,7 @@ Open a category for renders and file links. Select a number under **Reviewed** t
 * [Fit and pose the player vehicles](docs/VEHICLES.md)
 * [Assemble a truck or install accessories](docs/GARAGE.md)
 * [Check wheel swaps against actual fender clearance](docs/WHEEL_FIT.md)
+* [Pose the 180 deliveries and view complete assemblies](docs/CARGO.md)
 * [Look up compatible cargo and deck sizes](docs/CARGO_FIT.md)
 * [Fit clothing to the cast](docs/CHARACTERS.md)
 * [Pose machinery and bridge spans](docs/MOVING_PARTS.md)
@@ -49,4 +52,4 @@ Open a category for renders and file links. Select a number under **Reviewed** t
 
 Read [the production guide](authoring/README.md) before changing an asset. Review each model’s [revision record](docs/revisions). Each model has an initial build and three refinement passes. Models marked as reviewed also have a V4 entry describing the later changes in shape, material or assembly. The ledger retains hashes and triangle counts for each step. Only final GLBs are distributed in the game project.
 
-The library contains 12,366,298 triangles in aggregate. Stream only the assets used in a scene. Use Godot's mesh LOD and instancing for repeated world props.
+The library contains 13,864,494 triangles in aggregate. Stream only the assets used in a scene. Use Godot's mesh LOD and instancing for repeated world props. See [distance meshes](docs/DISTANCE.md) for a lighter second set that keeps the part hierarchy.

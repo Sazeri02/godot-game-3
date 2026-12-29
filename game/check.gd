@@ -65,8 +65,17 @@ func verify(path: String) -> void:
         for group in ["anchors", "pivots"]:
             for key in record[group]:
                 var actual = ("Mount_" if group == "anchors" else "") + key
-                if not scene.find_child(actual, true, false):
+                var item := scene.find_child(actual, true, false) as Node3D
+                if not item:
                     fail(path, "missing node " + actual)
+                    continue
+                var xyz: Array = record[group][key]
+                var position := Vector3.ZERO
+                while item != scene and item:
+                    position = item.transform * position
+                    item = item.get_parent() as Node3D
+                if not item or position.distance_to(Vector3(xyz[0],xyz[1],xyz[2])) > 0.0001:
+                    fail(path, "offset node " + actual + " " + str(position))
     if verbose:
         print(slug, " ", faces, " triangles")
         scene.print_tree_pretty()

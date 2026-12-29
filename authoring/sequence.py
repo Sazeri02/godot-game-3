@@ -14,6 +14,7 @@ from mathutils import Matrix
 def transform(record, key, p, q):
     spec = record["motion"][key]
     axis = {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}[spec["axis"]]
+    axis = spec.get("axis_vector", axis)
     if spec["action"] == "slide":
         return p + np.array(axis) * q
     pivot = np.array(record["pivots"][key])

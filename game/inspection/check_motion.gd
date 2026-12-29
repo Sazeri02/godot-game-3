@@ -30,10 +30,18 @@ func check_motion(record: Dictionary) -> void:
         var rest := node.transform
         var spec: Dictionary = record.motion[key]
         var limits: Array = [-90, 90] if spec.range == null else spec.range
+        if spec.has("axis_vector"):
+            var axis := Motion.direction(spec)
+            if not axis.is_normalized() or not spec.action == "rot":
+                failures.append(record.name + " invalid spindle " + key)
+            if not Motion.pose(model, record, key, 47.0) or (node.basis * axis).distance_to(rest.basis * axis) > 0.0001:
+                failures.append(record.name + " axis wobble " + key)
+            Motion.reset(model)
         for amount in limits:
             if not Motion.pose(model, record, key, amount) or not node.transform.is_finite():
                 failures.append(record.name + " invalid motion " + key)
-            if not is_zero_approx(amount) and node.transform.is_equal_approx(rest):
+            var full_turn: bool = spec.action == "rot" and is_zero_approx(fmod(amount, 360.0))
+            if not is_zero_approx(amount) and not full_turn and node.transform.is_equal_approx(rest):
                 failures.append(record.name + " ineffective motion " + key)
             if spec.action == "slide" and not is_equal_approx(node.position.distance_to(rest.origin), absf(amount)):
                 failures.append(record.name + " travel " + key)
@@ -68,6 +76,29 @@ func check_motion(record: Dictionary) -> void:
         if not node.transform.is_equal_approx(rest):
             failures.append(record.name + " reset " + key)
         tested += 1
+    if record.has("drive_ratios"):
+        for driver in record.drive_ratios:
+            var limits: Variant = record.motion[driver].range
+            for step in 41:
+                var travel := lerpf(0.0 if limits == null else float(limits[0]), 362.0 if limits == null else float(limits[1]), float(step)/40.0)
+                if not Motion.pose(model, record, driver, travel):
+                    failures.append(record.name + " drive failure")
+                for driven in record.drive_ratios[driver]:
+                    var part := model.find_child(driven, true, false) as Node3D
+                    var rest: Transform3D = part.get_meta("library_rest")
+                    var axis := Motion.direction(record.motion[driven])
+                    var expected := travel * float(record.drive_ratios[driver][driven])
+                    if record.id == 269:
+                        expected = travel * 360.0 / 0.037
+                    if record.motion[driven].action == "slide":
+                        var goal := rest.translated_local(axis * expected)
+                        if not part.transform.is_equal_approx(goal):
+                            failures.append(record.name + " driven slide out of phase " + driven)
+                    else:
+                        var actual := rest.basis.inverse() * part.basis
+                        if not actual.is_equal_approx(Basis(axis, deg_to_rad(expected))):
+                            failures.append(record.name + " driven part out of phase " + driven)
+        Motion.reset(model)
     if record.has("scissor"):
         var spec: Dictionary = record.motion[record.scissor.driver]
         for step in 31:

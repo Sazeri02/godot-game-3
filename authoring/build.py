@@ -201,10 +201,18 @@ def batch(key):
             item["id"] == i and item["name"] == name
             for (i, _, _, name, _), item in zip(rows, all_meta)
         )
-    if args.dest and args.preview_index:
+    if args.dest and (args.preview_index or args.merge_index):
         preview = ROOT / args.dest / "game" / "catalog" / f"{prefix}.json"
         preview.parent.mkdir(exist_ok=True, parents=True)
-        preview.write_text(json.dumps(all_meta, indent=2))
+        updates = {}
+        if args.merge_index and preview.is_file():
+            if preview.is_symlink():
+                raise ValueError("Do not overwrite a linked index")
+            updates.update(
+                {item["id"]: item for item in json.loads(preview.read_text())}
+            )
+        updates.update({item["id"]: item for item in all_meta})
+        preview.write_text(json.dumps([updates[i] for i in sorted(updates)], indent=2))
     if not args.only and not args.draft and not args.quick and not args.dest:
         path = ROOT / "game/catalog" / f"{prefix}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -241,6 +249,11 @@ if __name__ == "__main__":
         "--preview-index",
         action="store_true",
         help="Write a matching catalog in --dest, including for partial builds",
+    )
+    p.add_argument(
+        "--merge-index",
+        action="store_true",
+        help="Update the preview index in --dest while retaining older partial builds",
     )
     p.add_argument("--no-blend", action="store_true")
     p.add_argument("--only", help="comma separated file substrings, GLB only")

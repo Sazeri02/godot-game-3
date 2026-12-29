@@ -46,6 +46,9 @@ def test(metadata, path, steps):
             limits = [0, 360 * (steps - 1) / steps]
         pivot = (root.matrix_world.inverted() @ node.matrix_world).translation
         axis = {"x": (1, 0, 0), "y": (0, 0, 1), "z": (0, -1, 0)}[spec["axis"]]
+        if "axis_vector" in spec:
+            x, y, z = spec["axis_vector"]
+            axis = (x, -z, y)
         for j in range(steps):
             angle = limits[0] + (limits[1] - limits[0]) * j / (steps - 1)
             if spec["action"] == "rot":
