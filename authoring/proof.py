@@ -65,7 +65,9 @@ def render(path, dst):
     if "vehicles/" in str(path) or "traffic/" in str(path):
         if args.angle == 34:
             theta = radians(48)
-    elev = radians(args.elevation if "routes/" not in str(path) else 47)
+    if path.parent.name == "packs" and args.angle == 34:
+        theta = radians(147)
+    elev = radians(args.elevation if "06_routes/" not in str(path) else 47)
     q = V((sin(theta) * cos(elev), -cos(theta) * cos(elev), sin(elev))).to_track_quat(
         "Z", "Y"
     )
