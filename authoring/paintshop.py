@@ -194,7 +194,36 @@ def canvas():
     return png(np.stack([value + 5 * p, value + 2 * p, value - 4 * p], axis=2))
 
 
+@lru_cache(maxsize=2)
+def aggregate(soil):
+    """Seamless four-metre ground. Broad washed patches, angled strokes,
+    sparse stone flecks. Vehicle tracks are painted along the road mesh."""
+    n = 256
+    u, v = np.meshgrid(np.arange(n, dtype="f") / n, np.arange(n, dtype="f") / n)
+    base = field(u, v, 6, 7, 116)
+    cloud = field(u, v, 16, 11, 997)
+    small = field(u, v, 42, 36, 39)
+    chips = field(u, v, 101, 108, 237)
+    grit = field(u, v, 186, 202, 621)
+    drag = field(u + 0.008 * base, v - 0.021 * small, 67, 19, 33)
+    if soil:
+        color = (
+            226 + 10 * base + 12 * cloud + 7 * small + 5 * chips + 9 * drag + 4 * grit
+        )
+        color += 14 * smooth((chips + grit * 0.368 - 0.46) / 0.43)
+        color -= 34 * smooth((-small - 0.52 * grit - 0.35 * chips - 0.527) / 0.381)
+        return png(
+            np.stack([color + 8, color + 3 * small, color - 9 + 6 * base], axis=2)
+        )
+    color = 231 + 5 * base + 5 * cloud + 4 * drag + 10 * chips + 9 * grit
+    color += 21 * smooth((small + chips * 0.61 - 0.681) / 0.29)
+    color -= 36 * smooth((-chips - 0.28 * small + 0.65 * grit - 0.724) / 0.32)
+    return png(np.stack([color + 2 * cloud, color + 2 * small, color + 4], axis=2))
+
+
 def map_name(key, ident):
+    if key in "NS":
+        return "Dry_earth" if key == "S" else "Aggregate"
     if key == "F":
         return "Canvas_duck"
     return "Coachwork_%04d" % ident if key == "P" else "Quarter_sawn"
@@ -202,6 +231,8 @@ def map_name(key, ident):
 
 @lru_cache(maxsize=32)
 def map_png(key, ident):
+    if key in "NS":
+        return aggregate(key == "S")
     if key == "F":
         return canvas()
     return enamel(ident) if key == "P" else timber()
@@ -237,7 +268,7 @@ def project(piece, ident):
     data = np.zeros((len(piece.v), 2), np.float32)
     verts = np.asarray(piece.v, np.float32)
     for start, end, _, _, col in piece.shells:
-        if len(col) != 7 or col[0] not in "PBF":
+        if len(col) != 7 or col[0] not in "PBFNS":
             continue
         x, y, z = verts[start:end].T
         if col[0] == "P":
@@ -262,6 +293,9 @@ def project(piece, ident):
                 height += 0.217 * x
             data[start:end, 0] = 0.5 + dist / 7.1
             data[start:end, 1] = height / 3.22
+        elif col[0] in "NS":
+            data[start:end, 0] = (x + 0.42 * z) * 0.25
+            data[start:end, 1] = (y - 0.23 * z) * 0.25
         elif col[0] == "F":
             data[start:end, 0] = (x + 0.918 * y - 0.141 * z) / 0.278
             data[start:end, 1] = (z + 0.49 * y - 0.34 * x) / 0.278
@@ -274,4 +308,6 @@ def project(piece, ident):
                 xyz[:, b] * 1.926 + xyz[:, c] * 0.723 + 0.253 * (start % 7)
             )
             data[start:end] -= np.floor(data[start:end].min(0))
+    for start, tex in getattr(piece, "mapping", {}).items():
+        data[start : start + len(tex)] = tex
     return data

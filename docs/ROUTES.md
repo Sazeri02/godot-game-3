@@ -1,36 +1,96 @@
 # Building routes
 
-Open the [road catalog](books/06_routes.md) and its [Godot-space index](../game/catalog/06_routes.json) to find a piece. Visual models include the deck, edge and scenery. Supply a separate driving collider, ideally a smooth strip following the centerline. Small stones, tie heads and painted lanes are visual detail.
+[105 models](books/06_routes.md) · [Before and after](comparison/06_routes/README.md) · [Catalog data](../game/catalog/06_routes.json) · [Godot helper](../game/inspection/routes.gd)
 
-## Connecting pieces
+![A loaded pickup at Sunburst Bridge](gallery/sunburst.jpg)
 
-* Distances use metres. The usual two-lane surface is 6 m across, plus shoulders. Single-track, alley, ramp and divided sections use different widths. Check the actual width before joining a narrow piece.
-* The route's origin is the design datum. In particular the base of a bridge pier is well below the road. Use the connection markers instead of bounding-box centers.
-* For a straight piece, the centerline runs from Blender −Y to +Y, or Godot +Z to −Z. Place an incoming vehicle facing down that centerline. Player vehicles face Godot +Z in their rest pose.
-* The marker named `Mount_In` sits at the entry center. `Mount_InAxis` lies a short way **inside** the same end. The matching pair at the far end is `Mount_Out` and `Mount_OutAxis`. Curved connectors use a short chord as a tangent estimate. Compute headings in XZ for normal turns. A pitched segment may also change height.
-* Align the next entrance with the previous exit, facing the interior axis vectors in opposite directions. Use the markers as positions. They carry no heading in their rotations. Look them up recursively, keeping their transforms in one coordinate system.
-* The T-intersection and village crossing have named side arms. Other junctions use numbered arms or names such as `Turn` and `Exit`. The service underpass has separate `UpperIn` and `UpperOut` pairs. At the grade crossing, the ordinary pair follows the tracks and `RoadIn` / `RoadOut` follow the road. Lateral offsets on straights are deliberate.
-* A marker such as `Lip`, `Passengers`, `Stop` or `Slot_0` indicates a usable location. It is separate from route continuity. The ferry apron markers and lip move with their parent parts. For damaged pieces check the gap before connecting a drivable path.
+Open [route_view.tscn](../game/inspection/route_view.tscn) after importing the GLBs. Select the root, choose a **View** and a **Travel** value, then press **F6**. The ten static setups include the wedding delivery, a covered bridge, a roundabout, a level crossing, Riverton station, the Lark, an underpass, a towable sign, the ferry ramp and a railway signal.
 
-## Quick yaw snap in GDScript
+## Connect a bend
 
-Assume `first` and `next` are two separate Node3D instances already in a scene, with no inherited non-uniform scale. Set the second piece to its desired upright orientation first.
+The following script works on a Node3D in this project. Both road sections are siblings. Setting the second argument of `segment` to true builds a separate driving surface.
 
 ```gdscript
-func marker(piece: Node3D, key: String) -> Vector3:
-    var node := piece.find_child("Mount_" + key, true, false) as Node3D
-    assert(node != null)
-    return node.global_position
+extends Node3D
 
-func snap(first: Node3D, next: Node3D, exit_key := "Out", entry_key := "In") -> void:
-    var finish := marker(first, exit_key)
-    var forward := finish - marker(first, exit_key + "Axis")
-    var direction := marker(next, entry_key + "Axis") - marker(next, entry_key)
-    forward.y = 0
-    direction.y = 0
-    next.global_rotate(Vector3.UP, direction.signed_angle_to(forward, Vector3.UP))
-    next.global_position += finish - marker(next, entry_key)
+var library := DeliveryLibrary.new()
+var routes := DeliveryRoutes.new(library)
+
+func _ready() -> void:
+    var bend := routes.segment(632, true)
+    var lane := routes.segment(626, true)
+    add_child(bend)
+    add_child(lane)
+    if routes.snap(bend, lane):
+        routes.pickup(bend, "Main", 6.4, 210, 0.0, true)
 ```
 
-Check the seam visually. Pillars, rails, curbs and side clearances can extend past an endpoint. Add supports or terrain around exposed edges. Use `authoring/roadway.py` to build custom lengths and exact end tangents.
+![Cake delivery on gravel](gallery/road-bend.jpg)
+
+* Godot uses metres, Y up. The nose of an unposed vehicle faces +Z. A straight road runs from +Z to −Z. Use the connectors to position each segment, particularly at bridges where the origin is above the base of the piers.
+* Each `links` entry specifies a mode, width and **inward** tangent. A marker like `Mount_OutAxis` sits 0.625 m inside the asset from `Mount_Out`. `snap` opposes the two tangents and coincides their origins at full scale. Either add both segments to the same parent first or leave both detached. The first segment must be upright. A mismatched road width needs explicit permission to leave a step. Lay a transition or shoulder there.
+* Use the names in the catalog. The divided highway has separate left and right lanes. The service underpass has `UpperIn` and `UpperOut`. A junction may have `Turn`, `Exit` or numbered arms. The grade crossing's `In` and `Out` continue the railway. `RoadIn` and `RoadOut` cross it.
+* Six locations cannot be used as ordinary joins. These are the buffer stop exit, two jump lips, the submerged boat launch exit and the two internal hinges of the ferry. A raised deck or moving connector must be returned to its rest pose for joining.
+
+## Place a vehicle
+
+The 85 road and rail assets have 121 named paths in `courses`. Each station in a path's `strip` contains the two edge positions in local Godot coordinates. The centerline can turn, bank and climb. The strip records surface type separately from geometry. Respect `one_way`, `single`, `launch`, `stopped`, `limit` and missing endpoints when choosing a path.
+
+```gdscript
+var path: Dictionary = routes.record(bend).courses.Main
+var middle := DeliveryRoutes.length(path) * 0.5
+var frame := routes.sample(bend, "Main", middle, 0.0)
+var van := library.instance(4)
+bend.add_child(van)
+van.transform = frame
+```
+
+`sample` takes distance in metres along the centerline. A positive offset moves toward the second edge. Its local +Z points along the path. Use `pickup` to span both Bluebell axles on crests. For a marked bay, `routes.park(model, "Slot_0", 210)` chooses the verified vehicle and mounts the cargo. Omitting the cargo gives an empty vehicle. Route 0668 has a longer `Stop` for bus 1166.
+
+## What collides
+
+The optional static body covers driveable road surfaces and selected barriers. Junctions use a single triangulated apron across overlapping turn paths. Gaps remain open at the inspection trench, fallen road and washout. Walking plates cross only the sides of the inspection trench. The railway uses its own track path, with a road collider only at the grade crossing. The two lanes on 0646 leave an open median. Standalone barriers use box sections, with separate pieces above the two openings in 0712.
+
+Deck plates, floating units, the gate, the crash cushion and crossing arms use independent shapes. Call `routes.pose` to update an inspection pose together with its shape. The helper is for scene layout and static poses. For real-time movement choose physics bodies appropriate to the controller and update them on physics ticks. Provide separate scenery and overhead blockers where required. Surface strips intentionally smooth over bolts, reflector studs, stones, narrow board joints and warning ribs. No tire grip or suspension settings are implied.
+
+## River ferry
+
+![The Lark with four vehicles, ramp and cargo](gallery/lark.jpg)
+
+```gdscript
+var ferry := routes.segment(718, true)
+var ramp := routes.segment(717, true)
+add_child(ferry)
+add_child(ramp)
+if routes.snap(ferry, ramp, "Handoff_1", "Out"):
+    for key in routes.record(ferry).laybys:
+        routes.park(ferry, key, 210 if key == "Car_0" else 0)
+    routes.pose(ferry, "Apron_0", -84.0)
+```
+
+Use the outer `Handoff_0` and `Handoff_1` points with the ferry flat, and the ramp's `Out` to meet either one. Keep the docked apron down. The ramp's `In` meets the shore. Its two cylinders follow **Ramp** from −4° to 22°. The ramp and ferry each include a `waterline` relative to the root. They align in this joined setup. For the separate floating pontoon, roll each `Float_0` through `Float_3` independently by at most 3°.
+
+## Rail, signals and roadworks
+
+| Riverton in Blender | Riverton in Godot |
+|---|---|
+| ![Tram at Riverton platform](gallery/riverton.jpg) | ![In-engine view of the platform](gallery/riverton-godot.jpg) |
+
+* The wheel lines are 1.447 m apart, measured center to center. The reference rail head is Y = 0. Place the unposed tram 0336 on straight track at Y = 0.0004 m. The turnout has `Main` and `Diverge` paths. On the buffer stop respect the 7.465 m limit and leave room for the leading overhang. Articulate long wheelsets to the track on bends.
+* On 0694, `routes.pose(crossing, "Boom_E", 83.0)` closes both arms. On 0696, `routes.aspect(signal, "Up", "Caution")` changes one head. The other choices are `Go`, `Halt` and the opposite direction `Down`. The station and tunnels have filament sockets. Pass false as the third argument of `segment` for unlit fixtures.
+* The towable board 0729 fits the pickup's ball hitch. Use `DeliveryWorkshop.new(library).couple(truck, 1, 729, 22.0)` to attach it, then `LibraryMotion.pose(board, library.assets[729], "Arrow", 180.0)` to reverse the arrow.
+
+## Recheck after a change
+
+Run from the repository root. Blender checks the exported geometry itself. The road test measures clearance against the pickup body and load, excluding its tires. The railway test examines treads, axle paths and carriage envelopes separately. The Godot test checks actual connector markers, placement, lamps, switches and physics queries, including the moving deck poses.
+
+```sh
+for test in road_check rail_check route_motion freight_check crossfit
+do
+    blender -b -t 2 --factory-startup --python-exit-code 1 -P authoring/$test.py -- || exit 1
+done
+godot4.8 --headless --path game -s inspection/check_routes.gd
+godot4.8 --headless --path game --import
+godot4.8 --headless --path game -s inspection/check_routes.gd -- --packed
+```
 

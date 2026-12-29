@@ -2,6 +2,9 @@
 class_name DeliveryLibrary
 extends RefCounted
 
+const Pigment := preload("res://inspection/pigment.gd")
+var pigment := Pigment.new()
+var match_colors := Pigment.needed()
 const PATH := "res://catalog/"
 var assets: Dictionary = {}
 var books: Array[String] = []
@@ -19,6 +22,10 @@ func _init(use_imported := true) -> void:
             assets[int(entry.id)] = entry
 
 func instance(id: int) -> Node3D:
+    var model := _read(id)
+    return pigment.apply(model) if match_colors else model
+
+func _read(id: int) -> Node3D:
     if not assets.has(id):
         return null
     var file: String = "res://" + assets[id].file.trim_prefix("game/")

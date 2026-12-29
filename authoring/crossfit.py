@@ -37,6 +37,9 @@ def forklift(items, model=20):
     ):
         load = items[ident]
         src = triangles(ROOT / load["file"])
+        # Long road barriers are picked up across the travel axis.
+        if items[ident].get("fork_axis") == "x":
+            src = src[:, :, [2, 1, 0]] * [-1, 1, 1]
         src += root
         ok = True
         for offset in (1.518, 1.14, 0.788, 0.441, 0.229, 0.082, 0):
@@ -128,6 +131,11 @@ if __name__ == "__main__":
     if "--cargo-draft" in sys.argv:
         folder = ROOT / sys.argv[sys.argv.index("--cargo-draft") + 1]
         for row in json.loads((folder / "game/catalog/03_cargo.json").read_text()):
+            row["file"] = str(folder / row["file"])
+            data[row["id"]] = row
+    if "--route-draft" in sys.argv:
+        folder = ROOT / sys.argv[sys.argv.index("--route-draft") + 1]
+        for row in json.loads((folder / "game/catalog/06_routes.json").read_text()):
             row["file"] = str(folder / row["file"])
             data[row["id"]] = row
     net_check(data)

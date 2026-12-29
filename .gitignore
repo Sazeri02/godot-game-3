@@ -16,6 +16,8 @@ Thumbs.db
 # Editor extracts the embedded images adjacent to each asset.
 /game/art/**/*_Quarter_sawn.png*
 /game/art/**/*_Canvas_duck.png*
+/game/art/**/*_Aggregate.png*
+/game/art/**/*_Dry_earth.png*
 /game/art/**/*_Coachwork_[0-9]*.png*
 # Regenerate optional low-detail models with authoring/distance.cjs.
 /game/distance/
