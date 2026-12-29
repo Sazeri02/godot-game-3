@@ -41,20 +41,47 @@ def catalog():
 def verify():
     models = catalog()
     bad = []
-    lines = [
-        "# Loading and recovery stations",
-        "",
-        "The station is the parent. Place the truck and load as separate instances using the transforms of the two mounts below. Markers are exported as nested Node3D objects. Each example uses pickup [0001](../game/art/01_vehicles/light_duty/0001_bluebell_pickup.glb).",
-        "",
-        "* **Mount_Approach** accepts the complete truck root, facing positive Z in Godot. Back up to a collection point or start at rest in the service bay.",
-        "* **Mount_Cargo** accepts the named cargo root at its authored size. Parent the load here to follow the pallet or turntable. For a powered transfer use [the pose helper](MOVING_PARTS.md).",
-        "* Stations **1493** and **1495** have a second vehicle marker named **Mount_Vehicle**. Use it in place of Approach to follow the moving scale or tilt bed.",
-        "",
-        "The rest-pose check in [stations.py](../authoring/stations.py) tests station triangles against a box around each mounted object. It allows floor contact and checks for support beneath the load. It does not sweep motion or guarantee a route for the truck. Oversize loads, including the piano and ice sculpture, require a suitable vehicle for transport.",
-        "",
-        "| Station | Example on platform | Use | Movable parts |",
-        "|---|---|---|---|",
-    ]
+    lines = """# Loading and recovery stations
+
+[All 21 assets](books/16_logistics.md) · [Before and after](comparison/16_logistics/README.md) · [Godot inspector](../game/inspection/logistics_view.tscn) · [Rig helpers](../game/inspection/logistics.gd)
+
+![The cake artist waits for the courier at Miette](gallery/16-miette.jpg)
+
+Open `game/project.godot`, then open `inspection/logistics_view.tscn` and press **F6**. Use **←** and **→** to change stations, **Space** to pause, **Tab** for the wider approach and **N** to toggle night. Drag to orbit and scroll to zoom. **F** tracks the load. At the brickworks and port, **T** swaps a forklift or crane for the pickup.
+
+The thirteen suppliers and Rosehill each have a dedicated cargo mount. Seven service stations cover weighing, towing, winching, washing, repair, fuel and dispatch. [View the yards in Godot](gallery/16-collection.jpg) · [Freight and scales](gallery/16-freight.jpg) · [Recovery and the reception](gallery/16-recovery.jpg)
+
+## Transfer an existing load
+
+Use a single `DeliveryLogistics` instance per library. The station can be translated and rotated. Coordinates use metres in Godot with +Y up and +Z toward the truck's front. The helper preserves the load's scale and uses the same cargo and vehicle sockets as [the deck fitter](../game/inspection/loadout.gd).
+
+```gdscript
+var bays := DeliveryLogistics.new(DeliveryLibrary.new())
+var counter := bays.station(1480, true)
+add_child(counter)
+var pickup := bays.stand(counter)
+var cake := bays.stock(counter)
+
+# Call once per frame with the desired fraction from zero to one.
+bays.handoff(counter, pickup, fraction)
+# After reaching one the pickup owns the original cake.
+DeliveryLogistics.release(pickup, self)
+```
+
+* `stand(station, vehicle_id, existing_vehicle)` accepts an entire rig. Omit the last two arguments to instantiate the recommended truck. `park_transform(station, vehicle_id)` gives the equivalent local transform for a vehicle parented elsewhere. In that case keep both nodes in the scene tree and pass the vehicle ID to `handoff`.
+* `stock(station)` creates one display load. `receive(station, existing_item)` moves an existing matching item directly to an empty mount. `collect(station, vehicle)` loads the vehicle immediately. Invalid IDs, occupied sockets and unsuitable cargo return null.
+* `handoff(station, vehicle, t, false, vehicle_id)` runs the same path toward the platform. Both directions accept arbitrary seeks. The first call captures the resting pose of any item already on the truck. Park first, with the suspension and cargo at rest.
+* `operate(station, t)` samples the station's own mechanisms. Use it while displaying the load. Return to zero before calling `handoff`, which controls clearance moves itself. `recover(station, truck, t)` moves an attached pickup with the weighbridge, winch or tilt bed.
+* Passing `true` to `station` adds coarse static and moving collision bodies for the structure. Movable proxies follow their parent joints. This is a scripted transfer. Loads do not simulate gravity, hydraulics or fluid flow.
+
+## Reference frames
+
+`Mount_Approach` remains the original pickup berth. Timber, loft freight and the gondola use `Mount_Rig` for the long vehicle. The pallet shuttle also accepts forklift **0020** at Z **4.29**, facing −Z. The gantry accepts crane truck **0011** at **(−0.087, 0, 6.45)**. The recommended vehicles below are the defaults for the helper. The F6 scene also demonstrates both specialist vehicles.
+
+`Mount_Cargo` follows the working platform. The helper places the loaded socket 0.9 mm above it. Unfasten the aquarium hose before crossing the counter and open both timber dogs before raising the logs. On the scale and tilt bed, `Mount_VehicleSeat` and the original `Mount_Vehicle` coincide and move together. The winch eye follows the truck hitch. All 19 rinse sockets travel with the overhead bar and have local spray directions in [the catalog](../game/catalog/16_logistics.json).
+
+| Station | Vehicle | Load | Action | Working parts |
+|---|---|---|---|---|""".splitlines()
 
     def link(r):
         return f"[{r['id']:04} {r['name'].replace('_',' ')}](../{r['file']})"
@@ -90,15 +117,47 @@ def verify():
                 (p + vehicle["maximum"] < q + example["minimum"])
                 | (q + example["maximum"] < p + vehicle["minimum"])
             ), number
+        recommended = models[station["dock"]["vehicle"]]
+        if "Rig" in station["anchors"]:
+            if recommended["id"] == 1:
+                raise ValueError(f"{number} redundant Rig marker")
+            origin = np.asarray(station["anchors"]["Rig"])
+            lo, hi = origin + np.array([recommended["minimum"], recommended["maximum"]])
+            block = hits(tri, lo + np.array([0, 0.006, 0]), hi)
+            if len(block):
+                bad.append((number, "rig", len(block), block[0].round(3)))
+            total += 1
+        if number in (1493, 1495):
+            assert station["anchors"]["VehicleSeat"] == station["anchors"]["Vehicle"]
         motions = ", ".join(station.get("motion", {})) or "—"
         lines.append(
-            f"| {link(station)} | {link(pairs[1][1]) if len(pairs)==2 else '—'} | {station['station']} | {motions} |"
+            f"| {link(station)} | {link(recommended)} | {link(pairs[1][1]) if len(pairs)==2 else '—'} | {station['station']} | {motions} |"
         )
     print("Static fits tested", total, "problems", len(bad))
     if bad:
         for failure in bad:
             print(*failure)
         raise SystemExit(1)
+    lines.extend("""
+![The couple receives the same cake at Rosehill](gallery/16-rosehill.jpg)
+
+## Recheck a change
+
+The [review entry point](../authoring/review/logistics.py) uses shared [machinery](../authoring/dock16.py) and separate modules for [collection](../authoring/collect16.py), [transfer](../authoring/transfer16.py) and [recovery](../authoring/recovery16.py). Rebuild the related GLBs and catalog before checking them.
+
+Run these commands from the repository root. The last two use imported resources. For standalone GLB checks, use `-- --raw` instead of `-- --packed`.
+
+```sh
+python authoring/stations.py
+blender -b -t 1 --factory-startup --python-exit-code 1 -P authoring/logistics_check.py
+godot --headless --path game -s inspection/check_logistics.gd -- --packed
+godot --headless --path game -s inspection/check_logistics_views.gd -- --packed
+```
+
+The [static test](../authoring/stations.py) checks 38 placements against triangles and looks for a supporting surface. The [Blender sweep](../authoring/logistics_check.py) samples the mechanisms and 16 transfer paths against the actual meshes. Sampling can miss contacts between steps. The [Godot checks](../game/inspection/check_logistics.gd) cover repeated and out-of-order seeks, cable endpoints, load identity, vehicle mounting, contact queries and release. The [viewer test](../game/inspection/check_logistics_views.gd) accepts `--capture <directory>` on a display and an optional `--ids 1480,1488,1490`.
+
+![Forks entering the brick pallet at the end of the shuttle](gallery/16-brickworks.jpg)
+""".splitlines())
     (ROOT / "docs/STATIONS.md").write_text("\n".join(lines) + "\n")
 
 

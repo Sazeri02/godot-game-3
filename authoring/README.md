@@ -99,3 +99,9 @@ For [traffic](../docs/TRAFFIC.md), start with `review/traffic.py` and `wheels11.
 For [machinery](../docs/HAZARDS.md), start with `review/hazards.py` and `common12.py`. Check the entry and exit anchors, the motion at both limits and the deck samples in `hazards_check.py` and `inspection/check_hazards.gd`. The installation test exercises the Godot solids as well as the rendered mechanisms.
 
 For [landmarks](../docs/LANDMARKS.md), start with `review/landmarks.py` and `sights13.py`. Preserve the lane, arrival and receiving transforms when adjusting architecture. Use `landmark_check.py` and `inspection/check_landmarks.gd` to exercise drive-through clearances and check the handoff of the actual cargo.
+
+For [keepsakes](../docs/KEEPSAKES.md), start with `review/keepsakes.py` and `craft14.py`. The floor, hook, wall and dashboard anchors have different contact planes. After changes, use `keepsake_check.py` for the attachments, then `inspection/check_keepsakes.gd` and `inspection/check_keepsake_views.gd` in Godot.
+
+For [damage states](../docs/DAMAGE.md), start with `review/wreckage.py` and `fracture15.py`. Keep the original ID in `replaces` when changing a break. Pivots in the matching intact prop and damaged scene serve different purposes. Check the `debris` roles and ground contact with `wreckage_check.py` and `inspection/check_wreckage.gd`.
+
+For [loading stations](../docs/STATIONS.md), start with `review/logistics.py` and `dock16.py`. Keep the vehicle marker, deck height, origins of moving parts and handoff path in agreement. Test clearance during movement with `logistics_check.py` and the actual transfer of a loaded truck with `inspection/check_logistics.gd`.

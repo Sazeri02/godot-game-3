@@ -4,11 +4,11 @@
 
 ![A wedding cake on the Bluebell pickup](docs/gallery/cake-drive.jpg)
 
-[Vehicle builds](docs/GARAGE.md) · [Workshop scenes](docs/WORKSHOP.md) · [Buildings](docs/BUILDINGS.md) · [Roads and railways](docs/ROUTES.md) · [Nature](docs/NATURE.md) · [Street props](docs/STREET.md) · [Wildlife](docs/ANIMALS.md) · [Residents](docs/CHARACTERS.md) · [Traffic](docs/TRAFFIC.md) · [Machinery](docs/HAZARDS.md) · [Landmarks](docs/LANDMARKS.md) · [Delivery gallery](docs/CARGO.md) · [Fit by carrier](docs/CARGO_FIT.md) · [Distance meshes](docs/DISTANCE.md) · [Blender workflow](authoring/README.md)
+[Vehicle builds](docs/GARAGE.md) · [Workshop scenes](docs/WORKSHOP.md) · [Buildings](docs/BUILDINGS.md) · [Roads and railways](docs/ROUTES.md) · [Nature](docs/NATURE.md) · [Street props](docs/STREET.md) · [Wildlife](docs/ANIMALS.md) · [Residents](docs/CHARACTERS.md) · [Traffic](docs/TRAFFIC.md) · [Machinery](docs/HAZARDS.md) · [Landmarks](docs/LANDMARKS.md) · [Keepsakes](docs/KEEPSAKES.md) · [Damage](docs/DAMAGE.md) · [Stations](docs/STATIONS.md) · [Sound and music](docs/AUDIO.md) · [Delivery gallery](docs/CARGO.md) · [Fit by carrier](docs/CARGO_FIT.md) · [Distance meshes](docs/DISTANCE.md) · [Blender workflow](authoring/README.md)
 
 ## Find an asset
 
-Open a category for renders and file links. Select a number under **Reviewed** to compare the original and revised models from two angles. **1,324 of 1,500** have completed a second art and fit review after the initial release. The four-digit ID stays the same in Blender, the directory, the JSON metadata and the revision records.
+Open a category for renders and file links. Select a number under **Reviewed** to compare the original and revised models from two angles. **1,500 of 1,500** have completed a second art and fit review after the initial release. The four-digit ID stays the same in Blender, the directory, the JSON metadata and the revision records.
 
 | IDs | Visual catalog | Models | Reviewed | Files |
 |---|---|---:|---:|---|
@@ -25,9 +25,9 @@ Open a category for renders and file links. Select a number under **Reviewed** t
 | 1150–1204 | [Traffic & service vehicles](docs/books/11_traffic.md) | 55 | [55](docs/comparison/11_traffic/README.md) | [GLB](game/art/11_traffic) · [Blender](authoring/blends/11_traffic) · [Index](game/catalog/11_traffic.json) |
 | 1205–1269 | [Obstacles & moving machinery](docs/books/12_hazards.md) | 65 | [65](docs/comparison/12_hazards/README.md) | [GLB](game/art/12_hazards) · [Blender](authoring/blends/12_hazards) · [Index](game/catalog/12_hazards.json) |
 | 1270–1324 | [Landmarks & special locations](docs/books/13_landmarks.md) | 55 | [55](docs/comparison/13_landmarks/README.md) | [GLB](game/art/13_landmarks) · [Blender](authoring/blends/13_landmarks) · [Index](game/catalog/13_landmarks.json) |
-| 1325–1389 | [Collectibles & decorations](docs/books/14_keepsakes.md) | 65 | 0 | [GLB](game/art/14_keepsakes) · [Blender](authoring/blends/14_keepsakes) · [Index](game/catalog/14_keepsakes.json) |
-| 1390–1479 | [Damage states & debris](docs/books/15_wreckage.md) | 90 | 0 | [GLB](game/art/15_wreckage) · [Blender](authoring/blends/15_wreckage) · [Index](game/catalog/15_wreckage.json) |
-| 1480–1500 | [Loading & recovery stations](docs/books/16_logistics.md) | 21 | 0 | [GLB](game/art/16_logistics) · [Blender](authoring/blends/16_logistics) · [Index](game/catalog/16_logistics.json) |
+| 1325–1389 | [Collectibles & decorations](docs/books/14_keepsakes.md) | 65 | [65](docs/comparison/14_keepsakes/README.md) | [GLB](game/art/14_keepsakes) · [Blender](authoring/blends/14_keepsakes) · [Index](game/catalog/14_keepsakes.json) |
+| 1390–1479 | [Damage states & debris](docs/books/15_wreckage.md) | 90 | [90](docs/comparison/15_wreckage/README.md) | [GLB](game/art/15_wreckage) · [Blender](authoring/blends/15_wreckage) · [Index](game/catalog/15_wreckage.json) |
+| 1480–1500 | [Loading & recovery stations](docs/books/16_logistics.md) | 21 | [21](docs/comparison/16_logistics/README.md) | [GLB](game/art/16_logistics) · [Blender](authoring/blends/16_logistics) · [Index](game/catalog/16_logistics.json) |
 
 ## Get started
 
@@ -53,11 +53,12 @@ Open a category for renders and file links. Select a number under **Reviewed** t
 * [Drive the traffic fleet and operate its equipment](docs/TRAFFIC.md)
 * [Install crossings, moving spans and obstacles](docs/HAZARDS.md)
 * [Stage arrivals and transfer freight to landmarks](docs/LANDMARKS.md)
+* [Install cab ornaments, place awards and operate arcade machines](docs/KEEPSAKES.md)
 * [Match intact and broken props](docs/DAMAGE.md)
 * [Place trucks and cargo at stations](docs/STATIONS.md)
 
 ## For artists and future agents
 
-Read [the production guide](authoring/README.md) before changing an asset. Review each model’s [revision record](docs/revisions). Each model has an initial build and three refinement passes. Models marked as reviewed also have a V4 entry describing the later changes in shape, material or assembly. The ledger retains hashes and triangle counts for each step. Only final GLBs are distributed in the game project.
+Read [the production guide](authoring/README.md) before changing an asset. Review each model’s [revision record](docs/revisions). Each model has an initial build and three refinement passes. Each model also has a V4 entry describing the later changes in shape, material or assembly. The ledger retains hashes and triangle counts for each step. Only final GLBs are distributed in the game project.
 
-The library contains 17,647,870 triangles in aggregate. Stream only the assets used in a scene. Use Godot's mesh LOD and instancing for repeated world props. See [distance meshes](docs/DISTANCE.md) for a lighter second set that keeps the part hierarchy.
+The library contains 18,648,228 triangles in aggregate. Stream only the assets used in a scene. Use Godot's mesh LOD and instancing for repeated world props. See [distance meshes](docs/DISTANCE.md) for a lighter second set that keeps the part hierarchy.
