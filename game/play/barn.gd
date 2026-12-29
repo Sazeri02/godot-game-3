@@ -1,0 +1,316 @@
+## Live home screen. World pins use the same measured marks as the room.
+## The service lift and the truck are separate so a preview never edits a save.
+extends Node3D
+const Assets := preload("res://play/assets.gd")
+const Rig := preload("res://play/rig.gd")
+const Depot := preload("res://play/depot.gd")
+const Profile := preload("res://play/profile.gd")
+const Rooms := preload("res://inspection/rooms.gd")
+const Motion := preload("res://inspection/motion.gd")
+const Weather := preload("res://play/weather.gd")
+const Camera := preload("res://play/camera.gd")
+const Yard := preload("res://play/yard.gd")
+const Contact := preload("res://play/contact.gd")
+const HOME:=0
+const WORK:=1
+const BOARD:=2
+const FLEET:=3
+const BOOK:=4
+const TICKET:=5
+const ICONS:={
+    "road":Vector3(0,3.09,-4.53),"work":Vector3(-4.612,2.21,-.57),
+    "board":Vector3(4.014,2.973,-3.934),"fleet":Vector3(.07,1.65,.02),
+    "studio":Vector3(3.92,1.856,1.347)}
+var profile:Profile
+var depot:Depot
+var db:Assets
+var camera:=Camera.new()
+var sky:=Weather.new()
+var yard:=Yard.new()
+var room:Node3D
+var clock:Node3D
+var shells:Rooms
+var lift:Node3D
+var vehicle:Rig
+var contact:Contact
+var trinket:Node3D
+var prop:Node3D
+var model:Node3D
+var mode:=HOME
+var target:=Vector3.ZERO
+var eye:=Vector3.ZERO
+var distance:=1.
+var aperture:=39.
+var yaw:=.0
+var pitch:=.0
+var day:=.0
+var last_tick:=-15.
+var power:=.0
+var appear:=.0
+var bay:=.0
+var power_floor:=.0
+var preview:Dictionary={}
+var cargo:=0
+var front:=.0
+var side:=.0
+var height:=.0
+var rear:=.0
+var mark:=Vector3.ZERO
+var size_hint:=Vector3.ZERO
+var tune:=.0
+var arrival:=.0
+var selected_part:=0
+var demo_when:=.0
+var part_home:=Transform3D()
+var old_podium:=-1
+var spare:Node3D
+var snap:=true
+var lights:=[]
+var sample:Node3D
+var sleeve:Node3D
+
+func install(save:Profile) -> bool:
+    name="ButtercupMotors"
+    profile=save
+    depot=save.depot
+    db=depot.db
+    add_child(sky)
+    sky.install(0,false,false,profile.prefs.graphics,true)
+    shells=Rooms.new(db)
+    shells.layouts.barn.erase("Pickup")
+    room=shells.assemble("barn",true)
+    if not room: return false
+    add_child(room)
+    clock=Rooms.item(room,"Clock")
+    model=Rooms.item(room,"Barn")
+    lift=db.instance(438)
+    room.add_child(lift)
+    lift.rotation.y=PI
+    lift.hide()
+    add_child(yard)
+    yard.install(db,sky)
+    _dress()
+    _lighting()
+    add_child(camera)
+    camera.current=true
+    display_prize()
+    if not rebuild(profile.build): return false
+    goto(HOME,true)
+    tick(.0)
+    return true
+
+func _put(id:int,p:Vector3,turn:=.0,factor:=1.) -> Node3D:
+    var item:=db.instance(id)
+    if not item: return null
+    item.transform=Transform3D(Basis(Vector3.UP,turn).scaled(Vector3.ONE*factor),p)
+    room.add_child(item)
+    return item
+
+func _dress() -> void:
+    _put(481,Vector3(-4.55,1.001,2.313),1.13,1.21)
+    _put(477,Vector3(-5.316,2.311,-1.235),.87,.72)
+    _put(465,Vector3(2.731,.003,-3.237),.93,1.11)
+    _put(415,Vector3(5.98*.581,.001,-2.981),.331,1.387)
+    _put(481,Vector3(5.27,.002,-2.908),.67,1.323)
+    _put(465,Vector3(4.68,.002,-2.919),.9,.84)
+    _put(465,Vector3(-4.931,.002,3.63),.51,1.23)
+    _put(481,Vector3(-4.179,.0,3.451),.21,1.33)
+    _put(477,Vector3(-3.922,2.622,-4.007),.179,1.)
+    _put(465,Vector3(2.522,.002,3.852),.627,.95)
+    _put(415,Vector3(3.487,.003,3.693),-.98,1.039)
+    for label in ["LampEast","LampWest"]:
+        var lamp:=Rooms.item(room,label)
+        var bulb:=lamp.find_child("Filament",true,false) as Light3D
+        if bulb:
+            bulb.light_energy*=.55
+            lights.append(bulb)
+    var cal:=Rooms.item(room,"Cal")
+    Rooms.mark_day(cal,db.assets[483],int(Time.get_date_dict_from_system().day))
+
+func _light(pos:Vector3,energy:float,radius:float,hue:Color) -> void:
+    var bulb:=OmniLight3D.new()
+    bulb.position=pos
+    bulb.light_color=hue
+    bulb.omni_range=radius
+    bulb.omni_attenuation=1.56
+    bulb.light_energy=energy
+    bulb.light_specular=.39
+    add_child(bulb)
+
+func _lighting() -> void:
+    _light(Vector3(0.,2.3,-4.),.53,8.,Color("fff1bb"))
+    _light(Vector3(-2.48,3.38,3.48),.41,6.,Color("ffd093"))
+    _light(Vector3(4.1,2.91,-2.76),.25,3.9,Color("ffd884"))
+    sky.env.fog_density=.0046
+    sky.env.ambient_light_energy=.713
+    sky.env.adjustment_saturation=1.147
+    sky.env.adjustment_contrast=1.057
+    sky.env.tonemap_exposure=.951
+    _light(Vector3(.21,3.96,1.07),.71,7.16,Color("ffeabc"))
+    _light(Vector3(2.68,2.41,4.45),.34,5.61,Color("fff2cf"))
+    _light(Vector3(-3.136,2.09,-.91),.44,3.3,Color("ffde9d"))
+
+func display_prize() -> void:
+    if profile.podium==old_podium: return
+    old_podium=profile.podium
+    if is_instance_valid(trinket): trinket.free()
+    if not profile.podium: return
+    var record:Dictionary=db.assets[profile.podium]
+    var factor:=clampf(.57/float(record.size.max()),.1,4.9)
+    var center:=Vector3(.0,record.minimum[1],.0)*factor
+    trinket=_put(profile.podium,Vector3(3.93,.914,2.112)-center,-.613,factor)
+
+func rebuild(pack:Dictionary,load_id:=0) -> bool:
+    var parts:=pack.duplicate()
+    var truck:=int(parts.truck)
+    if not load_id:
+        if truck!=1:
+            parts.trailer=0
+            parts.plaque=0
+            parts.top=0
+            parts.charm=0
+        if truck==1 and parts.trailer: parts.rim=0
+        if truck==140 or not depot.shop.can_swap(truck,int(parts.rim)):parts.rim=0
+    if preview==parts and cargo==load_id and is_instance_valid(vehicle): return true
+    var test:=Rig.new()
+    add_child(test)
+    if not test.build(depot,parts,load_id,false):
+        test.free()
+        return false
+    if is_instance_valid(contact): contact.free()
+    if is_instance_valid(vehicle): vehicle.free()
+    vehicle=test
+    preview=parts
+    cargo=load_id
+    front=vehicle.front
+    rear=vehicle.rear
+    side=vehicle.width
+    height=vehicle.height
+    size_hint=Vector3(side,height,front-rear)
+    contact=Contact.new()
+    add_child(contact)
+    contact.install(vehicle)
+    appear=0.
+    yaw=0.
+    pitch=0.
+    distance=1.
+    _pose()
+    return true
+
+func goto(place:int,immediate:=false) -> void:
+    mode=place
+    if immediate:snap=true
+    yaw=.0
+    pitch=.0
+    distance=1.
+    tune=.0
+    arrival=.0
+    if immediate: power=_desired()
+    for key in ["Trolley","Oiler","Battery","Tray","Unit"]:
+        Rooms.item(room,key).visible=mode not in [WORK,FLEET,TICKET]
+    _pose()
+
+func _desired() -> float:
+    if mode!=WORK or preview.trailer or front-rear>6.3: return .0
+    if preview.truck in [2,15,20,21,24]: return .0
+    return 1.
+
+func orbit(pan:Vector2,zoom:float) -> void:
+    if mode not in [WORK,FLEET,TICKET]: return
+    yaw=wrapf(yaw-pan.x,-PI,PI)
+    pitch=clampf(pitch+pan.y,-.196,.369)
+    distance=clampf(distance*exp(zoom),.67,1.41)
+
+func _pose() -> void:
+    var q:=smoothstep(.0,1.,power)
+    var h:=.6775*q
+    var is_trailer:bool=preview.trailer!=0
+    var center:=.0 if not is_trailer else minf(1.36,-rear*.38)
+    var turn:=PI-.188
+    if mode in [WORK,FLEET,TICKET]:
+        turn=(.93 if mode==WORK else (2.1 if mode==TICKET else -1.051))+yaw
+    var axes:=Basis(Vector3.UP,turn)
+    var offset:=Vector3(.0,.004+h,-center)
+    if is_trailer and mode in [WORK,FLEET,TICKET]:
+        offset=Vector3(0,.004,1.22)-axes.z*(front+rear)*.5
+    vehicle.transform=Transform3D(axes,offset)
+    lift.basis=axes
+    lift.visible=power>.05
+    if lift.visible:
+        var travel:=maxf(-.441,h-.6775)
+        Motion.pose(lift,db.assets[438],"Platform",travel)
+        lift.position.y=minf(.00032,h-.2365)
+    contact.place(.0,h)
+    var vehicle_center:=vehicle.transform*Vector3(0,height*.5,(front+rear)*.5)
+    var aspect:=get_viewport().get_visible_rect().size.aspect()
+    var adjust:=clampf(1.65/aspect,.93,2.39)
+    var comfort:=float(profile.prefs.shake)
+    var pulse:=sin(day*.371)*.026*comfort
+    var huge:=clampf((front-rear-4.9)*.18,.0,1.)
+    match mode:
+        BOARD:
+            eye=Vector3(3.552,2.14,-1.157)
+            target=Vector3(3.995,2.027,-4.39)
+            aperture=41.5
+        BOOK:
+            eye=Vector3(-1.554,2.4,2.192)
+            target=Vector3(-4.906,1.18,-.126)
+            aperture=42.
+        WORK,FLEET,TICKET:
+            var angular:=.196 if mode==WORK else (-.127 if mode==TICKET else .055)
+            var elevation:=.237+pitch+.105*huge
+            var ext:=maxf(4.93,front-rear)
+            var spread:=maxf(2.5,height+.23)
+            var dist:=maxf(ext*.966*adjust,spread*2.1)+1.98+.61*huge
+            var base:=Vector3(sin(angular)*cos(elevation),sin(elevation),cos(angular)*cos(elevation))
+            var right:=Vector3(base.z,0.,-base.x).normalized()
+            var aim:=vehicle_center
+            if mode==WORK:
+                aim.y-=.298+.37*huge+.131*height
+            if mode==FLEET:
+                aim.y-=.538+.25*huge
+            if mode==TICKET:
+                aim-=right*(dist*.287)
+                dist*=1.18
+            target=aim
+            eye=aim+base*dist*distance
+            aperture=41.4 if mode==WORK else (42.6 if mode==FLEET else 40.2)
+        _:
+            var addback:=maxf(.0,(front-rear-4.83)*.449)
+            eye=Vector3(.93+pulse*2.43,2.982+.51*huge+pulse,7.875+addback)
+            target=Vector3(-.44+pulse,1.455+.22*huge,-.713)
+            aperture=43.86+huge*3.2
+    if aspect<1.49:aperture=minf(74.,aperture*pow(1.49/aspect,.671))
+
+func tick(dt:float) -> void:
+    day+=dt
+    arrival+=dt
+    appear+=dt
+    tune=maxf(.0,tune-dt)
+    yard.tick(day)
+    sky.tick(day)
+    power=move_toward(power,_desired(),dt*1.93)
+    _pose()
+    var dt_scale:=1.-exp(-dt*9.8)
+    var aim:=target
+    var from:=eye
+    var angle:=aperture
+    if not snap:
+        from=camera.position.lerp(eye,dt_scale)
+        aim=camera.target.lerp(target,dt_scale)
+        angle=lerpf(camera.fov,aperture,dt_scale)
+    camera.set_shot(from,aim,angle)
+    snap=false
+    if day-last_tick>.035:
+        last_tick=day
+        if trinket: trinket.rotation.y=-.71+sin(day*.711)*.23
+        Motion.pose(clock,db.assets[478],"Pendulum",sin(day*3.)*11.)
+        var swing:=profile.prefs.shake as float
+        for label in ["LampWest","LampEast"]:
+            var item:=Rooms.item(room,label)
+            if item:Motion.pose(item,db.assets[445],"Bell",swing*sin(day*.865+item.position.x)*2.)
+        vehicle.roll(.0,.0,day,sin(appear*17.)*exp(-appear*7.)*.044)
+        vehicle.pose(Vector2.ZERO,Vector2.ZERO,day,.0)
+
+func point(tag:String) -> Vector3:
+    return ICONS.get(tag,Vector3.ZERO)

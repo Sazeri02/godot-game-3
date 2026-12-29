@@ -54,7 +54,10 @@ def test_path(a, key, spec):
     pose = {}
     if spec.get("driver"):
         pose[spec["driver"]] = spec["open"]
-        if not len(hits(a.geom())):
+        # Some gates (e.g. Poppy Keep) ship raised for a clear default route.
+        # Exercise the documented closed position as well as the open one.
+        shut = {spec["driver"]: spec.get("closed", 0)}
+        if not any(len(hits(part)) for part in a.posed_parts(shut).values()):
             print("Missing closed door", a.entry["id"], key)
             ok = False
     for other in spec.get("also_open", []):

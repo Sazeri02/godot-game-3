@@ -103,6 +103,11 @@ var scrape_at := -7.
 var race_mode := false
 var target := 0.
 var safety := 0.
+var induction := false
+var pacer := 1.0
+var overspeed := false
+var hint_limit := 15.
+var _guidance_s := -100.
 var checkpoint_stamp := 0
 var save_slot := -1
 var boost := .0
@@ -167,9 +172,18 @@ func tick(dt: float, gas: float, foot: float, steer: float, grip := false, horn 
     apparent_grip(prior)
     var prior_v := v
     var prior_s := s
-    var prior_x := x
     throttle = clampf(gas,0.,1.)
-    _acceleration(dt,clampf(foot,0.,1.),handbrake)
+    if absf(s-_guidance_s)>.416:
+        _guidance_s=s
+        hint_limit=route.brake_hint(s)
+    overspeed=v>hint_limit+.72 and v>5.
+    var aid := assisted_speed()
+    pacer=lerpf(pacer,clampf(.62+(aid-v)*.66,.0,1.),1.-exp(-9.9*dt))
+    var control := clampf(foot,0.,1.)
+    if aid<80. and throttle>0.:
+        control=maxf(control,clampf((v-aid-.39)*.315,0.,.8))
+        throttle*=pacer
+    _acceleration(dt,control,handbrake)
     _turn(dt,grip)
     if state!=RUNNING: return
     delta_s = s-prior_s
@@ -177,7 +191,7 @@ func tick(dt: float, gas: float, foot: float, steer: float, grip := false, horn 
     trip += v*dt
     longitudinal = lerpf(longitudinal,clampf((v-prior_v)/dt,-9.,9.),1.-exp(-14.*dt))
     _pose(dt,false)
-    _encounters(dt,prior_s,prior_x)
+    _encounters(dt,prior_s)
     if state != RUNNING: return
     var arc := load_state
     var before := arc.health
@@ -204,6 +218,24 @@ func tick(dt: float, gas: float, foot: float, steer: float, grip := false, horn 
             return
         state = ARRIVED
         emit("arrived",result())
+
+## Training limits throttle before sharp corners. The player still chooses
+## their line, brakes for road users and manages a wobbly or fragile load.
+## A first-time courier gets one guided stretch on the introductory road.
+func assisted_speed() -> float:
+    if race_mode or steering_assist==MANUAL: return 99.
+    var early:bool = steering_assist==CLASSIC and induction and job.key==0
+    if steering_assist==CLASSIC and not early: return 99.
+    var recommended := clampf(hint_limit,5.6,14.6)
+    if early:
+        var fraction := smoothstep(86.,148.,s-route.start)
+        recommended=lerpf(minf(11.9,recommended*.91),speed_limit+1.,fraction)
+        return recommended
+    if job.kind in ["bear","live","quiet"]: recommended=minf(recommended,8.98)
+    if job.kind in ["cake","fish","liquid","glass","stack","gust"]: recommended=minf(recommended,11.83)
+    if danger_at<42. and hint.get("kind","") not in ["traffic","wind"]:
+        recommended=minf(recommended,maxf(.0,sqrt(maxf(.0,danger_at-1.86)*7.1)))
+    return minf(recommended,clampf(hint_limit*.91,5.8,14.))
 
 func apparent_grip(part:Dictionary) -> void:
     var base := float(tune.grip)
@@ -249,7 +281,7 @@ func _acceleration(dt:float, stop:float, park:bool) -> void:
         v = move_toward(v,0.,rolling*dt)
     if absf(v)>.22 and not airborne and not park:
         accel -= slope*6.7*float(tune.torque)
-        if offroad: accel -= 4.2*signf(v)
+        if offroad: accel -= minf(2.65,maxf(.0,absf(v)-2.1)*.56)*signf(v)
     if setup.truck==24: accel *= 1.17
     if grip_requested(): accel -= maxf(v-8.9,0.)*.44
     if absf(v)<.16 and not throttle and not stop: v=.0
@@ -415,7 +447,7 @@ func _pose(dt: float, reset: bool) -> void:
         emit("bump",impact)
         scrape_at=time
 
-func _encounters(dt:float, previous:float, previous_x:float) -> void:
+func _encounters(dt:float,previous:float) -> void:
     var head := s+nose
     hint = {}
     danger_at = INF
@@ -560,6 +592,8 @@ func rescue() -> void:
         recovered+=1
         time+=6.0
     state=RUNNING
+    _guidance_s=-100.
+    danger_at=INF
     clean=false
     fell=false
     grace=.85

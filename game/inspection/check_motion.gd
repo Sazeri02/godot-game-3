@@ -2,6 +2,16 @@
 extends SceneTree
 
 const Motion := preload("res://inspection/motion.gd")
+# Cable ends on the hoist frame, in metres from the moving pivot, +Z facing.
+# These dimensions come from the lifting lugs in the four landmark builds.
+const LUGS := {
+    1280: {"Line00":Vector3(-1.014,0,.728), "Line01":Vector3(-1.014,0,-.728),
+        "Line10":Vector3(1.014,0,.728), "Line11":Vector3(1.014,0,-.728)},
+    1290: {"RopeWB":Vector3(-1.239,0,2.411), "RopeWA":Vector3(-1.239,0,-2.411),
+        "RopeEB":Vector3(1.239,0,2.411), "RopeEA":Vector3(1.239,0,-2.411)},
+    1303: {"WireW":Vector3(-1.572,0,.247), "WireE":Vector3(1.572,0,-.247)},
+    1316: {"LineA":Vector3(-.793,2.978,0), "LineB":Vector3(.793,2.978,0)}
+}
 var tested := 0
 var failures: Array[String] = []
 var packed := false
@@ -42,9 +52,15 @@ func check_motion(record: Dictionary) -> void:
                     if not Motion.pose(model, record, key, distance) or node.position.distance_to(rest.origin + rest.basis * axis * float(distance)) > 0.0001:
                         failures.append(record.name + " off axis " + key)
             Motion.reset(model)
+        var driver: String = record.get("counterturn", {}).get(key, key)
+        var before := Motion.transform_in_asset(model, node)
         for amount in limits:
-            if not Motion.pose(model, record, key, amount) or not node.transform.is_finite():
+            if not Motion.pose(model, record, driver, amount) or not node.transform.is_finite():
                 failures.append(record.name + " invalid motion " + key)
+            if driver != key:
+                var after := Motion.transform_in_asset(model, node)
+                if before.origin.distance_to(after.origin) < 1.0 or not before.basis.is_equal_approx(after.basis):
+                    failures.append(record.name + " gondola failed to travel upright " + key)
             var full_turn: bool = spec.action == "rot" and is_zero_approx(fmod(amount, 360.0))
             if not is_zero_approx(amount) and not full_turn and node.transform.is_equal_approx(rest):
                 failures.append(record.name + " ineffective motion " + key)
@@ -94,6 +110,7 @@ func check_motion(record: Dictionary) -> void:
     for fall: Dictionary in record.get("falls", []):
         var cable := model.find_child(fall.cable, true, false) as Node3D
         var hook := model.find_child(fall.driver, true, false) as Node3D
+        var lug: Vector3 = LUGS.get(int(record.id), {}).get(fall.cable, Vector3.UP * float(fall.get("offset",0.0)))
         var rest_cable := cable.transform
         var top := Motion.position_in_asset(model, cable)
         for step in 33:
@@ -103,7 +120,7 @@ func check_motion(record: Dictionary) -> void:
                 failures.append(record.name + " hoist travel")
             var span := Motion.transform_in_asset(model, cable)
             var foot := span * (Vector3.DOWN * float(fall.length))
-            if span.origin.distance_to(top) > 0.0001 or foot.distance_to(Motion.position_in_asset(model, hook) + Vector3.UP * float(fall.get("offset",0.0))) > 0.0001:
+            if span.origin.distance_to(top) > 0.0001 or foot.distance_to(Motion.transform_in_asset(model, hook) * lug) > 0.0001:
                 failures.append(record.name + " rope left the sheave or hook")
         Motion.reset(model)
         if not cable.transform.is_equal_approx(rest_cable):

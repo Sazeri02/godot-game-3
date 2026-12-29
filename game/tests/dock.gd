@@ -1,0 +1,241 @@
+## Full pickup and delivery. Instantiate the destination before departure,
+## seek in both directions and verify the original item and all attachments.
+extends SceneTree
+
+const Lens := preload("res://play/camera.gd")
+const View := preload("res://play/station_view.gd")
+const Rig := preload("res://play/rig.gd")
+const Dock := preload("res://play/dock.gd")
+const Board := preload("res://play/dispatch.gd")
+const Course := preload("res://play/course.gd")
+const Drive := preload("res://play/drive.gd")
+const Depot := preload("res://play/depot.gd")
+const Library := preload("res://inspection/library.gd")
+const Motion := preload("res://inspection/motion.gd")
+
+var camera: Lens
+var view := View.new()
+var db: Library
+var depot: Depot
+var board: Board
+var errors := 0
+var checks := 0
+var routes := 0
+var modes := {}
+var trucks := {}
+var slots := {}
+var verbose := false
+var label := ""
+var dense := false
+var trace: FileAccess
+
+func _init() -> void:
+    _run.call_deferred()
+
+func check(ok: bool, reason: String) -> void:
+    checks += 1
+    if ok:
+        return
+    errors += 1
+    if errors<56:
+        push_error(label+" "+reason)
+
+func _near(a: Transform3D,b: Transform3D) -> bool:
+    return a.origin.distance_to(b.origin)<.0005 and absf(a.basis.x.dot(b.basis.x)-1.)<.001 and absf(a.basis.y.dot(b.basis.y)-1.)<.001
+
+func _run() -> void:
+    var args := OS.get_cmdline_user_args()
+    camera = Lens.new()
+    root.add_child(camera)
+    verbose = args.has("verbose")
+    dense = args.has("dense")
+    db = Library.new(not args.has("raw"))
+    depot = Depot.new(db)
+    board = Board.new(db,depot)
+    var ids: Array[int] = []
+    if args.has("keys"):
+        for id in args[args.find("keys")+1].split(","):
+            ids.append(int(id))
+    if args.has("record"):
+        trace = FileAccess.open(args[args.find("record")+1],FileAccess.WRITE)
+    for job: Dictionary in board.all.values():
+        if ids and not ids.has(job.key):
+            continue
+        if args.has("short") and job.key>=1000:
+            continue
+        _inspect(job,depot.resolve(job,Depot.Factory,true))
+        if routes%7==0:
+            await process_frame
+    if not ids and not args.has("short"):
+        check(routes==board.all.size(),"missing job")
+        check(trucks.size()==Board.STOCK.size(),"missing truck")
+        for ad_hoc in [
+            [0,3,0],[0,140,0],[0,1,84],[8,1,0],[11,13,0],[13,12,0],
+            [4,20,0],[48,11,0],[1200+10,1,83],[1219,1,91],[1235,1,92],
+            [1256,5,0],[1263,8,0],[1273,20,0],[1288,11,0],[1303,14,0],[1314,6,0]
+        ]:
+            var job: Dictionary = board.all[ad_hoc[0]]
+            var proposal := Depot.Factory.duplicate()
+            proposal.truck = ad_hoc[1]
+            proposal.trailer = ad_hoc[2]
+            var tune := depot.resolve(job,proposal)
+            _inspect(job,tune)
+            await process_frame
+    if trace:
+        trace.close()
+    camera.free()
+    print("%d routes / %d vehicle types, %d sites, %d checks, %d errors" % [routes,trucks.size(),slots.size(),checks,errors])
+    print(modes)
+    quit(1 if errors else 0)
+
+func _inspect(job: Dictionary, spec: Dictionary) -> void:
+    var rig := Rig.new()
+    root.add_child(rig)
+    label = "%04d %s | truck %03d bed %03d" % [job.key,job.title,spec.truck,spec.carrier]
+    var ok := rig.build(depot,spec,int(job.cargo),true)
+    check(ok,"build")
+    if not ok:
+        rig.free()
+        return
+    var road := Course.new(db,job,spec)
+    var d := Drive.new(road,depot.tune(job,spec),Drive.CLASSIC,rig)
+    rig.global_transform = d.frame
+    rig.roll(.0,.0,.0)
+    var item := rig.cargo
+    var original := item.get_instance_id()
+    var deck := item.get_parent()
+    var pose := item.global_transform
+    var fish := rig.fish.size()
+    var delivery := Dock.new()
+    var pickup := Dock.new()
+    root.add_child(pickup)
+    root.add_child(delivery)
+    var remote := delivery.begin(d,rig,true)
+    check(remote,"receiver")
+    check(_near(rig.global_transform,d.frame) and _near(item.global_transform,pose) and item.get_parent()==deck,"preload moved cargo")
+    check(delivery.side()==(1. if int(job.key)%2 else -1.),"lane orientation")
+    var loading := pickup.begin(d,rig,false)
+    check(loading,"origin")
+    check(rig.cargo==item and item.get_parent()==deck,"preload detached cargo")
+    if remote and loading:
+        trucks[int(spec.truck)] = true
+        if verbose:
+            print(label," ",pickup.site_id," ",pickup._kind," → ",delivery.site_id," ",delivery._kind)
+        check(pickup.blocks_road()==(pickup.site_id==1488 and rig.vehicle_id==20),"apron")
+        _cycle(pickup,d,rig,item)
+        check(item.get_instance_id()==original and item.get_parent()==deck and rig.cargo==item,"identity after pickup")
+        check(item.transform.is_equal_approx(rig.cargo_home),"pickup transform")
+        check(_near(rig.global_transform,d.frame),"displaced rig")
+        check(rig.fish.size()==fish,"lost passenger")
+        pickup.free()
+        if not is_instance_valid(item):
+            check(false,"item lost with pickup")
+            delivery.free()
+            rig.free()
+            return
+        rig.roll(36.,.41,4.2,.04,.017,-.039,.31)
+        rig.pose(Vector2(.11,.21),Vector2(.24,.44),4.2,.22)
+        d.s = d.route.finish
+        d._pose(1./60.,true)
+        rig.global_transform = d.frame
+        _cycle(delivery,d,rig,item)
+        check(item.get_instance_id()==original and delivery.is_ancestor_of(item),"receiver lost original")
+        check(rig.cargo==null and not rig.is_ancestor_of(item),"truck still loaded")
+        check(_near(rig.global_transform,d.frame),"stopped away from finish")
+        check(rig.fish.is_empty(),"fish remain on truck")
+        if delivery._kind=="fitted":
+            check(item.get_parent()==delivery._slot,"missed fitted slot")
+        if delivery.site_id==1315 and delivery._kind=="fitted":
+            check(is_instance_valid(delivery._glass),"sash")
+        check(d.requests.is_empty() and d.state==Drive.RUNNING and d.time==.0,"changed drive state")
+        routes += 1
+    if is_instance_valid(pickup):
+        pickup.free()
+    delivery.free()
+    rig.free()
+
+func _cycle(dock: Dock, d: Drive, rig: Rig, item: Node3D) -> void:
+    modes[dock._kind] = modes.get(dock._kind,0)+1
+    slots[dock.site_id] = true
+    check(dock.focus().is_finite(),"focus")
+    check(dock.model.is_inside_tree(),"building")
+    check(dock.site_id==int(d.job.end if dock.inbound else d.job.origin),"stop ID")
+    var who := item.get_instance_id()
+    var count := 80 if dense else 16
+    var poses: Array[Transform3D] = []
+    var inv := dock.global_transform.affine_inverse()
+    var peak := .0
+    var saved := []
+    for k in range(count+1):
+        var t := float(k)/count
+        dock.sample(t)
+        if not is_instance_valid(item):
+            check(false,"payload freed mid transfer")
+            return
+        check(item.get_instance_id()==who and rig.cargo==item,"substitution")
+        check(item.is_visible_in_tree(),"hidden cargo")
+        var body := inv*item.global_transform
+        poses.append(body)
+        _framing(dock,d,rig,t,.0)
+        check(body.is_finite() and absf(body.basis.determinant()-1.)<.001,"shape changed")
+        if k:
+            peak = maxf(peak,poses[k-1].origin.distance_to(body.origin))
+        if trace:
+            saved.append([_arr(body),_arr(inv*rig.global_transform)])
+        if k==0:
+            check((rig.is_ancestor_of(item) if dock.inbound else dock.is_ancestor_of(item)),"incorrect initial endpoint")
+        elif k==count:
+            check((dock.is_ancestor_of(item) if dock.inbound else rig.is_ancestor_of(item)),"incorrect final endpoint")
+    if trace:
+        trace.store_line(JSON.stringify({"id":dock.site_id,"truck":rig.vehicle_id,"carrier":rig.carrier_id,
+            "cargo":rig.id,"kind":dock._kind,"model":_arr(dock.model.transform),"way":saved,
+            "job":d.job.key,"arrive":dock.inbound,"slot":dock._slot.name}))
+    check(peak*count<139.,"discontinuous travel %.3f" % peak)
+    for k: int in [3,count-2,1,0,count,8,0]:
+        dock.sample(float(k)/count)
+        check(_near(inv*item.global_transform,poses[k]),"seek drift at %d / %d" % [k,dock.site_id])
+    dock.complete()
+    dock.sample(.3)
+    dock.complete()
+    check(_near(inv*item.global_transform,poses[count]),"fast-forward")
+    if dock.inbound:
+        _framing(dock,d,rig,1.,4.35)
+        _framing(dock,d,rig,1.,22.1)
+        if d.job.key==55:
+            var stack := dock.model.find_child("LaunchStack",true,false) as Node3D
+            check(is_instance_valid(stack),"launch actor")
+            for second in [0.,1.,3.,5.,7.,8.9,11.,27.,1.]:
+                view.aim(camera,dock,d,rig,1.,second,1.)
+                var rise := 42.*smoothstep(3.,11.,second)
+                var original := Library.vector(dock._row.pivots.LaunchStack)
+                check(absf(stack.position.y-original.y-rise)<.002,"lift at %.2f s" % second)
+                if second>=3.:
+                    for y in [1.524,27.976]:
+                        _visible(dock.model.to_global(Vector3(0,y+rise,0)),.41,.95)
+            check(_near(inv*item.global_transform,poses[count]),"launch lost freight")
+
+func _arr(p: Transform3D) -> Array:
+    var a := []
+    for v in [p.basis.x,p.basis.y,p.basis.z,p.origin]:
+        a.append([v.x,v.y,v.z])
+    return a
+
+func _framing(dock: Dock, d: Drive, rig: Rig, t: float, clock: float) -> void:
+    view.aim(camera,dock,d,rig,t,clock,1.)
+    check(camera.transform.is_finite() and camera.fov>=25. and camera.fov<=56.,"lens")
+    check(absf(camera.basis.determinant()-1.)<.001,"camera orientation")
+    if d.job.key==55 and dock.inbound and clock>1.:
+        return
+    var box := view.get_box(dock)
+    for k in 8:
+        _visible(box.get_endpoint(k),.41 if dock.inbound and t==1. else .02,.88 if not dock.inbound else .98)
+
+func _visible(point: Vector3, left: float, bottom: float) -> void:
+    var pos := camera.to_local(point)
+    var lens := -pos.z*tan(deg_to_rad(camera.fov*.5))
+    var size := camera.get_viewport().get_visible_rect().size
+    var aspect := clampf(size.x/maxf(1.,size.y),.9,3.)
+    var x := .5+.5*pos.x/(aspect*lens)
+    var y := .5-.5*pos.y/lens
+    check(pos.z<-.1 and x>=left and x<=.976 and y>=.025 and y<=bottom,
+        "item framing (%.3f, %.3f)" % [x,y])

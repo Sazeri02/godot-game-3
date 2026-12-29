@@ -22,6 +22,7 @@ var owned := [1,25,45,58,68,114]
 var prizes := []
 var scores := {}
 var photos := {}
+var pace := {}
 var keys := {}
 var selected := 0
 var km := .0
@@ -73,6 +74,12 @@ func _load(location: String) -> bool:
         for id in data:
             if id is int and data[id] is Dictionary and data[id].has_all(["stars","time","runs","best","stamps"]):
                 scores[id] = data[id]
+    var trials=cfg.get_value("valley","pace",{})
+    if trials is Dictionary:
+        for k in trials:
+            var track=trials[k]
+            if k is String and track is PackedFloat32Array and track.size()>=2 and track.size()<2400:
+                pace[k]=track
     var snapshots = cfg.get_value("valley","photos",{})
     if snapshots is Dictionary: photos = snapshots
     var controls = cfg.get_value("options","keys",{})
@@ -93,7 +100,7 @@ func save() -> bool:
     if path.is_empty(): return true
     var cfg := ConfigFile.new()
     var saved := {"version":VERSION,"coins":coins,"owned":owned,"prizes":prizes,"selected":selected,
-        "km":km,"scores":scores,"photos":photos,"podium":podium,"chain":best_chain}
+        "km":km,"scores":scores,"pace":pace,"photos":photos,"podium":podium,"chain":best_chain}
     for key in saved: cfg.set_value("valley",key,saved[key])
     for key in prefs: cfg.set_value("options",key,prefs[key])
     for key in build: cfg.set_value("garage",key,build[key])

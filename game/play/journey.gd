@@ -1,0 +1,456 @@
+## A delivery owns the road, cargo, end stops and simulation. It can be built
+## over several frames while the job ticket is on screen. The owner supplies a
+## fixed physics tick, a presentation tick and the persistent mixer/profile.
+extends Node3D
+const Assets:=preload("res://play/assets.gd")
+const Board:=preload("res://play/dispatch.gd")
+const Profile:=preload("res://play/profile.gd")
+const Course:=preload("res://play/course.gd")
+const Drive:=preload("res://play/drive.gd")
+const Rig:=preload("res://play/rig.gd")
+const Weather:=preload("res://play/weather.gd")
+const Track:=preload("res://play/roadside.gd")
+const Valley:=preload("res://play/valley.gd")
+const Dressing:=preload("res://play/dressing.gd")
+const Camera:=preload("res://play/camera.gd")
+const Sound:=preload("res://play/soundtrack.gd")
+const Mixer:=preload("res://audio/mixer.gd")
+const Dock:=preload("res://play/dock.gd")
+const Accident:=preload("res://play/accident.gd")
+const Effects:=preload("res://play/effects.gd")
+const Contact:=preload("res://play/contact.gd")
+const LOADING:=0
+const DRIVING:=1
+const SPILL:=2
+const RECOVER:=3
+const PARK:=4
+const HANDOFF:=5
+const PAID:=6
+const OFF:=7
+const PICKUP_TIME:=2.81
+const DROP_TIME:=2.61
+const CRASH_TIME:=2.12
+const ROLLOUT:=.69
+const SAMPLE_STEP:=3.
+signal event_sent(key:String,data:Variant)
+signal changed(state:int)
+var job:Dictionary
+var spec:Dictionary
+var profile:Profile
+var d:Drive
+var rig:Rig
+var route:Course
+var road:Track
+var sky:Weather
+var earth:Valley
+var houses:Dressing
+var camera:Camera
+var audio:=Sound.new()
+var mixer:Mixer
+var start:Dock
+var end:Dock
+var station
+var contact:Contact
+var crash:Accident
+var effects:Effects
+var phase:=OFF
+var seconds:=.0
+var day:=.0
+var detail:=1
+var started:=false
+var hit:=false
+var moved:=false
+var photo:=false
+var reverse:=false
+var terminal:=false
+var stats:Dictionary={}
+var earnings:Dictionary={}
+var old_time:=INF
+var scored:=false
+var progress:=.0
+var ready_stage:=0
+var drop_from:=Transform3D()
+var path:=PackedFloat32Array()
+var comparison:=PackedFloat32Array()
+var split:=INF
+var best_progress:=.0
+var passed_stamp:=-1
+var camera_home:=Transform3D()
+var look_at_home:=Vector3.ZERO
+var aperture:=.0
+var snapshot_mode:=0
+var _impact:=.0
+var _key:=""
+var _curtain:=.0
+var _idle_time:=.0
+var _spark_stage:=0
+var _pop:=.0
+var _next_notice:=.0
+var _assisted:=false
+var _drove:=false
+var _skipping:=false
+var _rig_update:=false
+var _hold_clock:=.0
+var _wind:=.0
+
+func _attach(item:Node3D) -> Node3D:
+    add_child(item)
+    return item
+
+func ticket(who:Profile,order:Dictionary,parts:Dictionary,sound:Mixer=null) -> void:
+    name="Delivery"
+    profile=who
+    job=order
+    spec=parts.duplicate()
+    detail=int(profile.prefs.graphics)
+    ready_stage=0
+    mixer=sound
+    old_time=float(profile.scores.get(int(job.key),{}).get("time",INF))
+    _key=str(job.key)+"-"+str(parts.truck)+"-"+str(parts.trailer)
+    var record=profile.pace.get(_key,[])
+    if record is PackedFloat32Array: comparison=record
+    path.append(.0)
+
+func prepare() -> bool:
+    var depot:=profile.depot
+    match ready_stage:
+        0:
+            route=Course.new(depot.db,job,spec)
+            sky=_attach(Weather.new())
+            sky.install(job.zone,job.night,job.rain,detail)
+            rig=_attach(Rig.new())
+            if not rig.build(depot,spec,job.cargo,true):
+                push_error("Could not prepare truck for order "+str(job.key))
+                return false
+            d=Drive.new(route,depot.tune(job,spec),profile.prefs.assist,rig)
+            d.induction=profile.medals(0)==0 and job.key==0
+            rig.transform=d.frame
+            rig.night(job.night)
+            camera=_attach(Camera.new())
+            options()
+            camera.current=true
+            camera.chase(d,rig,0.,false,true)
+        1:
+            earth=_attach(Valley.new())
+            earth.prepare(route,sky)
+            earth.paint()
+        2:
+            road=_attach(Track.new())
+            road.install(d,rig,earth)
+        3:
+            houses=_attach(Dressing.new())
+            houses.install(earth)
+        4:
+            start=_attach(Dock.new())
+            end=_attach(Dock.new())
+            if not start.begin(d,rig,false) or not end.begin(d,rig,true):
+                push_error("Missing stop on order "+str(job.key))
+                return false
+            end.visible=not end.blocks_road() and not end.occludes_chase()
+            effects=_attach(Effects.new())
+            effects.install(d,rig,camera,detail)
+            contact=_attach(Contact.new())
+            contact.install(rig,route)
+            if ResourceLoader.exists("res://play/station_view.gd"):
+                station=load("res://play/station_view.gd").new()
+            audio.install(mixer,d)
+            start.sample(.0)
+            _station_view(start,.0)
+            sky.tick(.01)
+            houses.tick(.01,d.frame.origin)
+            contact.place(d.s)
+            _change(LOADING)
+    ready_stage+=1
+    return true
+
+func options() -> void:
+    camera.mode=int(profile.prefs.camera)
+    camera.comfort=float(profile.prefs.shake)
+    sky.configure(profile.prefs.graphics)
+    sky.env.fog_enabled=profile.prefs.mist
+    if d and phase<SPILL: d.steering_assist=profile.prefs.assist
+
+func _change(to:int) -> void:
+    phase=to
+    seconds=.0
+    changed.emit(to)
+
+func skip() -> void:
+    match phase:
+        LOADING:
+            start.complete()
+            start.visible=not start.blocks_road() and not start.occludes_chase()
+            _launch()
+        HANDOFF:
+            _arrive()
+        PARK:
+            _park()
+        SPILL:
+            _fail()
+        _:
+            return
+
+func _launch() -> void:
+    camera.snap=true
+    started=false
+    reverse=false
+    _change(DRIVING)
+    audio.ready()
+    _update_rig()
+    camera.chase(d,rig,0.,false,true)
+    _curtain=.21
+
+func rescue() -> void:
+    if phase not in [RECOVER,SPILL,DRIVING]: return
+    if is_instance_valid(crash):
+        crash.restore()
+        crash.free()
+    d.rescue()
+    _impact=.0
+    effects.reset()
+    road.reset()
+    _rig_update=true
+    _launch()
+    _events()
+
+func _lose() -> void:
+    _update_rig()
+    crash=_attach(Accident.new())
+    crash.begin(d,rig)
+    camera.shake(.57)
+    camera_home=camera.transform
+    look_at_home=camera.target
+    aperture=camera.fov
+    hit=false
+    _change(SPILL)
+
+func _fail() -> void:
+    crash.sample(CRASH_TIME)
+    if mixer: mixer.play(&"flop",-4.)
+    _change(RECOVER)
+
+func _finish() -> void:
+    stats=d.result()
+    _update_rig()
+    drop_from=d.frame
+    if not scored:
+        scored=true
+        if comparison.is_empty() or d.time<comparison[-1]:
+            path.append(d.time)
+            profile.pace[_key]=path
+        earnings=profile.record(job,stats)
+    rig.brake(true)
+    for side in [-1.,1.]:
+        effects.celebrate(route.at(route.finish-3.,side*2.4)+Vector3.UP,1.33,64)
+    _change(PARK)
+
+func _park() -> void:
+    d.frame=route.goal_pose
+    rig.transform=d.frame
+    rig.roll(d.trip,.0,d.time)
+    rig.pose(Vector2.ZERO,Vector2.ZERO,d.time,.0)
+    end.show()
+    end.sample(.0)
+    _change(HANDOFF)
+    _station_view(end,.0)
+    _curtain=.17
+
+func _arrive() -> void:
+    end.complete()
+    _change(PAID)
+    _station_view(end,1.)
+    effects.celebrate(end.focus()+Vector3.UP*1.22,.86,43)
+    if mixer: mixer.play(&"winner",-5.)
+    _spark_stage=0
+
+func toggle_photo() -> void:
+    if photo:
+        photo=false
+        camera.set_shot(camera_home.origin,look_at_home,aperture)
+        camera.transform=camera_home
+        camera.snap=true
+        return
+    if phase not in [DRIVING,RECOVER,PAID,LOADING,HANDOFF]: return
+    photo=true
+    camera_home=camera.transform
+    look_at_home=camera.target
+    aperture=camera.fov
+    var focus:=rig.position+Vector3.UP*rig.height*.48
+    if phase==PAID or phase==HANDOFF: focus=end.focus()
+    if phase==LOADING: focus=start.focus()
+    if phase==RECOVER: focus=crash.focus()
+    camera.swivel(focus,camera.position)
+    camera.orbit(Vector2.ZERO,0.)
+
+func advance(dt:float,gas:=.0,brake:=.0,stick:=.0,grip:=false,horn:=false,handbrake:=false,back:=false) -> void:
+    if phase==OFF or photo: return
+    var last:=seconds
+    day+=dt
+    seconds+=dt
+    _curtain=move_toward(_curtain,.0,dt)
+    match phase:
+        LOADING,HANDOFF:
+            var arrival:=phase==HANDOFF
+            var stop:=end if arrival else start
+            var duration:=DROP_TIME if arrival else PICKUP_TIME
+            var ratio:=seconds/duration
+            for q in [.04,.341,.879]:
+                if last<q*duration and seconds>=q*duration: audio.transfer(q,arrival)
+            stop.sample(ratio)
+            if seconds>=duration: skip()
+        DRIVING:
+            if not started:
+                _idle_time+=dt
+                if gas<.05 and brake<.1 and not horn: return
+                started=true
+            reverse=back or (spec.assist==179 and d.v<-.4)
+            d.tick(dt,gas,brake,stick,grip,horn,handbrake)
+            _rig_update=true
+            progress=d.progress()
+            _trace()
+            _events()
+            if d.state==Drive.FAILED:
+                _lose()
+            elif d.state==Drive.ARRIVED:
+                _finish()
+            elif is_instance_valid(start) and d.s>route.start+47.:
+                start.free()
+        SPILL:
+            crash.sample(seconds)
+            if not hit and seconds>=crash.impact_time:
+                hit=true
+                _impact=.46
+                audio.impact()
+                if not crash.attached: effects.fling(crash.landing.origin,d.job.kind in ["liquid","fish"],23)
+                event_sent.emit("impact",null)
+            if seconds>=CRASH_TIME: _fail()
+        PARK:
+            if seconds>=ROLLOUT: _park()
+        PAID:
+            if seconds>=1.73 and last<1.73 and mixer and (earnings.opened>=0 or earnings.ending):
+                mixer.play(&"unlock",-7.)
+            if end.site_id==1317 and last<3. and seconds>=3.:
+                if mixer: mixer.play(&"airhorn",-7.)
+                effects.celebrate(end.focus(),2.11,92)
+            if seconds>4. and seconds<9. and end.site_id==1317 and _spark_stage<floori((seconds-3.7)*2.):
+                _spark_stage+=1
+                var angle:=_spark_stage*2.4
+                effects.celebrate(end.focus()+Vector3(sin(angle)*6.,5.+_spark_stage*1.3,cos(angle)*4.),1.4,38)
+                if mixer: mixer.varied(&"confetti",-9.,.11)
+
+func _trace() -> void:
+    var along:=clampf(d.s-route.start,0.,route.distance)
+    if along>best_progress:
+        while along>=SAMPLE_STEP*path.size() and SAMPLE_STEP*path.size()<route.distance:
+            path.append(d.time)
+        best_progress=along
+    if not comparison.is_empty():
+        var index:=mini(comparison.size()-2,int(along/SAMPLE_STEP))
+        if index<0: return
+        var span:=route.distance-index*SAMPLE_STEP if index==comparison.size()-2 else SAMPLE_STEP
+        var t:=clampf((along-index*SAMPLE_STEP)/maxf(.01,span),.0,1.)
+        split=d.time-lerpf(comparison[index],comparison[index+1],t)
+
+func _events() -> void:
+    for request in d.requests:
+        var key:String=request[0]
+        var value=request[1]
+        audio.event(key,value)
+        event_sent.emit(key,value)
+        match key:
+            "stamp":
+                var id:=int(value)
+                passed_stamp=id
+                var mark:=route.stamps[id]
+                effects.spark(route.at(mark.s,mark.x)+Vector3.UP*1.29,21 if mark.gold else 13)
+            "land","bump","edge":
+                camera.shake(clampf(float(value)*.57,.02,.66))
+            "collision","gate","near":
+                camera.shake(.57 if key!="near" else .36)
+                if key!="near":
+                    effects.fling(d.frame*Vector3(0,.51,rig.front),false)
+            "splash":
+                effects.fling(d.frame*Vector3(0,.27,rig.front),true,37)
+            "spill":
+                if effects.cooldown<=.0 and is_instance_valid(rig.cargo):
+                    effects.cooldown=.26
+                    effects.fling(rig.cargo.global_position+Vector3.UP*(rig.height*.51),true,7)
+            "magnet":
+                effects.spark(d.frame*Vector3(0,rig.height*.66,rig.rear+.29),7)
+    d.requests.clear()
+
+func _update_rig() -> void:
+    rig.transform=d.frame
+    rig.roll(d.trip,d.steering*2.35,d.time,d.bounce,d.pitch,d.lean,d.tractor_angle,d.trailer_pitch)
+    rig.brake(d.braking)
+    var cargo:=d.load_state
+    rig.pose(cargo.sway,cargo.wave,d.time,cargo.risk,cargo.holding)
+    rig.metal(d.world.metal)
+    _rig_update=false
+
+func _station_view(stop:Dock,fraction:float) -> void:
+    if station:
+        station.aim(camera,stop,d,rig,fraction,seconds,camera.comfort)
+    else:
+        var target:=stop.focus()
+        var delta:=Vector3(stop.side()*6.,3.6,-9.)
+        camera.set_shot(target+d.frame.basis*delta,target,44.)
+
+func _failure_view() -> void:
+    var t:=minf(1.,seconds/1.65) if phase==SPILL else 1.
+    var amt:=smoothstep(.0,.93,t)
+    var destination:=crash.focus()
+    var comfort:=camera.comfort
+    var from:=camera_home.origin
+    var side:=signf((crash.landing.origin-d.frame.origin).dot(d.frame.basis.x))
+    var wing:=Vector3(side*(1.9+rig.width*.63),2.17+rig.height*.36,-maxf(3.45,rig.height*1.06))
+    var final_point:=destination+d.frame.basis*wing
+    var eye:=from.lerp(final_point,amt*(.59+comfort*.27)*(1.-camera.tunnel*.74))
+    eye.y=maxf(eye.y,d.frame.origin.y+1.33)
+    var aim:=look_at_home.lerp(destination,smoothstep(.0,.69,t))
+    aim.y=maxf(aim.y,d.frame.origin.y+.48)
+    var push:=_impact*camera.comfort
+    camera.set_shot(eye+Vector3.UP*push*sin(64.*seconds)*.26,aim,lerpf(aperture,40.,amt),sin(76.*seconds)*push*.044)
+
+## Visual work runs once per presented frame even if the player machine had
+## to run several simulation ticks to catch up.
+func present(dt:float) -> void:
+    if phase==OFF or photo: return
+    _impact=move_toward(_impact,.0,dt*1.6)
+    sky.tick(day)
+    houses.tick(day,rig.position,d.wind)
+    match phase:
+        LOADING,HANDOFF:
+            var pickup:=phase==LOADING
+            _station_view(start if pickup else end,seconds/(PICKUP_TIME if pickup else DROP_TIME))
+        DRIVING:
+            if _rig_update or not started: _update_rig()
+            road.step(dt,d.time)
+            for evt in road.events:
+                audio.event(evt[0],evt[1])
+                event_sent.emit(evt[0],evt[1])
+            road.events.clear()
+            audio.road(dt)
+            camera.chase(d,rig,dt,reverse)
+        SPILL,RECOVER:
+            _failure_view()
+        PARK:
+            var u:=smoothstep(.0,ROLLOUT,seconds)
+            rig.transform=drop_from.interpolate_with(route.goal_pose,u)
+            rig.roll(d.trip,d.steering*(1.-u),d.time+seconds,d.bounce*(1.-u),d.pitch*(1.-u),d.lean*(1.-u),d.tractor_angle*(1.-u))
+            rig.pose(d.load_state.sway*(1.-u),d.load_state.wave*(1.-u),d.time+seconds,.0)
+            camera.chase(d,rig,dt)
+        PAID:
+            _station_view(end,1.)
+    contact.place(d.s,d.lift,not job.night)
+    effects.tick(dt)
+
+func veil() -> float:
+    if phase==OFF: return 1.
+    var q:=smoothstep(.0,.21,_curtain)
+    if phase==LOADING: q=maxf(q,smoothstep(PICKUP_TIME-.159,PICKUP_TIME,seconds))
+    if phase==PARK: q=maxf(q,smoothstep(ROLLOUT-.173,ROLLOUT,seconds))
+    return q
+
+func _exit_tree() -> void:
+    if mixer: mixer.park()

@@ -13,6 +13,13 @@ const Liquid := preload("res://inspection/liquid.gd")
 const Depot := preload("res://play/depot.gd")
 const PAINTS := ["Factory","Tangerine","Spruce","Butter","Bluebird","Raspberry","Plum","Mint"]
 const HUES := [Color.WHITE, Color("e36037"), Color("287767"), Color("efba4c"), Color("378bd2"), Color("b8304f"),Color("795783"), Color("69cabe")]
+# Factory body colours embedded in the speciality vehicles' shared paint
+# surface. Tint only matching hues, preserving tyres, glass and trim.
+const COACHWORK:={1:"3c96c8",2:"db6047",3:"83c797",4:"c93e31",5:"fff0c8",6:"378889",
+    7:"376749",8:"638648",9:"217c7a",10:"f4aa2d",11:"e45d39",12:"b7362e",13:"326aa0",
+    14:"a6dde5",22:"bf4031"}
+const BODY := {15:"21707a",16:"98312a",17:"d95636",18:"70ba90",19:"842f31",20:"ebb02f",
+    21:"60a781",23:"d68f23",24:"334c84",140:"23534c"}
 const STRAP_DYE := {114:Color("f78521"),117:Color("41bbb2"),122:Color("da4956"),120:Color("425681")}
 
 var db: Library
@@ -199,7 +206,7 @@ func _tow_car() -> bool:
     tilt_carriage = Node3D.new()
     var origin := Motion.position_in_asset(vehicle,shoe)
     origin.x = 0.
-    origin.z -= .415
+    origin.z -= .467
     tilt_carriage.position = origin
     vehicle.add_child(tilt_carriage)
     # Tip about the trailing wheels. Keep the rear tyre patches on the road.
@@ -384,19 +391,28 @@ func brake(enabled: bool) -> void:
 
 func paint(index: int) -> void:
     tint = index
-    for shape: MeshInstance3D in vehicle.find_children("*","MeshInstance3D",true,false):
+    var special:bool=BODY.has(vehicle_id)
+    var paint_root:Node3D=chassis.cab if vehicle_id==140 else vehicle
+    for shape: MeshInstance3D in paint_root.find_children("*","MeshInstance3D",true,false):
         if not is_instance_valid(shape.mesh): continue
         if shape.is_in_group("untinted"): continue
         for surface in shape.mesh.get_surface_count():
             var source := shape.mesh.surface_get_material(surface) as BaseMaterial3D
             if not source or not source.vertex_color_use_as_albedo: continue
-            if not source.resource_name.ends_with("Enamel"): continue
+            var finish:="Gouache" if special else "Enamel"
+            if not source.resource_name.ends_with(finish):continue
             if index == 0:
                 shape.set_surface_override_material(surface,null)
                 continue
             var refinish := ShaderMaterial.new()
             refinish.shader = preload("res://play/enamel.gdshader")
             refinish.set_shader_parameter("paint",HUES[index])
+            if special:
+                refinish.set_shader_parameter("original",Color(BODY[vehicle_id]))
+                refinish.set_shader_parameter("preserve_trim",true)
+            else:
+                refinish.set_shader_parameter("original",Color(COACHWORK[vehicle_id]))
+                refinish.set_shader_parameter("coachwork",source.albedo_texture)
             shape.set_surface_override_material(surface,refinish)
 
 func _strap(belt: Node3D, hue: Color) -> void:

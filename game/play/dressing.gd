@@ -197,12 +197,13 @@ func _cull(model:Node3D,reach:float) -> void:
 func _post() -> void:
     # Planning flags, spectators and the final arch sit on both sides of a
     # generous rolling gate. The taller freight gets extra headroom.
-    var last := r.finish
+    var articulated := int(r.config.get("trailer",0))!=0 or int(r.config.truck)==10 or r.wide
+    var last := r.finish-(10.5 if articulated else .0)
     var doorway := maxf(1.,span)
     var arch_pos := r.at(last-8.5)
     var tall := float(db.assets[job.cargo].size[1])
     var scale_arch := maxf(1.,(tall+2.6)/5.3)
-    _stamp(1019,Transform3D(_face(last).scaled_local(Vector3(doorway,scale_arch,1.)),arch_pos),176.)
+    _stamp(1019,Transform3D(_face(last-8.5).scaled_local(Vector3(doorway,scale_arch,1.)),arch_pos),176.)
     for n in [-1.,1.]:
         var side := float(n)
         for j in 3:
@@ -453,7 +454,8 @@ func _forest() -> void:
             var s := float(n)*step+rng.randf_range(-1.8,1.8)
             var index := int(r.road(s).id)
             if index in [694,644,645]: continue
-            if (s<r.start+35. and side>0. and zone==0) or (s>r.finish-24. and s<r.finish+9.): continue
+            if absf(s-r.start)<19. or absf(s-r.finish)<26.: continue
+            if s<r.start+35. and side>0. and zone==0: continue
             for band in repetitions:
                 if rng.randf()>density+.116*band: continue
                 var gap := rng.randf_range(2.12,6.28) if band==0 else rng.randf_range(6.18+band*5.,12.96+band*11.5)
@@ -468,6 +470,7 @@ func _forest() -> void:
                 if zone==3 and gap>9.: id=734
                 if band==0 and zone in [1,3] and n%3==0: id=730 if zone==1 else 734
                 if index in Course.BRIDGES and band==0: continue
+                if p.distance_to(r.start_pose.origin)<17. or p.distance_to(r.goal_pose.origin)<21.: continue
                 if valley.from_path(p)<3.8*span+.7: continue
                 var scale_factor := rng.randf_range(.68,1.14)
                 if band==0 and zone in [5,2]: scale_factor*=.81
@@ -500,6 +503,8 @@ func _grass() -> void:
             var s := (n+rng.randf()*.36)*gap
             var part := r.road(s)
             if part.kind!="lane" or part.id in [694,1238,1269] or s>r.finish+21.: continue
+            # Leave both the soft shoulder and the trailer's transfer arc clear.
+            if absf(s-r.start)<13. or absf(s-r.finish)<17.: continue
             var species: Array= LEAVES[zone]
             var flag := 790 if zone!=3 else 797
             if zone==4: flag=792

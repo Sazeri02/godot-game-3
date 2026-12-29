@@ -1,0 +1,175 @@
+## Seekable hand-off camera. All positions are calculated from the visible
+## cargo and its carrier, including stages, booms, trailers and moving lifts.
+extends RefCounted
+
+const Dock := preload("res://play/dock.gd")
+const Rig := preload("res://play/rig.gd")
+const Drive := preload("res://play/drive.gd")
+const Lens := preload("res://play/camera.gd")
+const Motion := preload("res://inspection/motion.gd")
+
+# Directions in the loading station's own coordinates. Stay on the side
+# opposite winch drums, tall gates, the bear's blanket and the hive cover.
+const LOADING := [
+    Vector3(.94,.36,.55), Vector3(-.88,.31,.64), Vector3(.94,.35,.59),
+    Vector3(-.95,.42,.49), Vector3(.98,.41,.52), Vector3(-1.,.35,.32),
+    Vector3(.94,.36,.61), Vector3(1.,.36,.49), Vector3(-1.,.38,.37),
+    Vector3(-.96,.33,.51), Vector3(.94,.47,.66), Vector3(-.83,.42,.63),
+    Vector3(.96,.44,.58)
+]
+
+func aim(camera: Lens, stop: Dock, d: Drive, rig: Rig, progress: float, time: float, comfort: float) -> void:
+    if not stop or not is_instance_valid(stop.item):
+        return
+    var bounds := get_box(stop)
+    var center := bounds.get_center()
+    var size := bounds.size
+    var t := clampf(progress,.0,1.)
+    var sway := clampf(comfort,.0,1.)
+    var viewport := camera.get_viewport().get_visible_rect().size
+    var aspect := clampf(viewport.x/maxf(1.,viewport.y),.9,3.)
+    var frame := stop.global_basis
+    var phase := (smoothstep(.0,1.,t)-.5)*sway
+    var arrive := stop.inbound
+    var side := stop.side()
+    var focus := stop.focus()
+    var length := size.length()
+    var aperture := 39.
+    var radius := maxf(5.3,3.52+.956*length)
+    var dir := Vector3(.359*side,.415,-.97)
+    var follow := .665
+    if stop._kind=="station":
+        dir = stop.model.basis*LOADING[stop.site_id-1480]
+        dir = dir.rotated(Vector3.UP,-.225*phase)
+        aperture = 35.6
+        radius = maxf(radius,6.47)+.64*phase
+        if rig.vehicle_id in [11,12,20]:
+            radius += 1.86
+        if stop.site_id in [1487,1491]:
+            radius += .94
+        follow = .706-.177*phase
+    elif stop._kind=="recovery":
+        dir = Vector3(.978,.36,.47-.26*phase)
+        radius = 9.28+1.33*phase
+        follow = .871
+    else:
+        # A closed tailgate opens toward this view. Follow the cargo past
+        # the hinges before swinging across the aisle to the customer's side.
+        var transfer := t if arrive else 1.-t
+        var rear := 1.-smoothstep(.273,.568,transfer)
+        var actor := rig.vehicle_id
+        if stop._rear:
+            dir.x *= 1.-.918*rear
+            dir.y *= 1.-.752*rear
+            follow = .792+.196*rear
+        elif stop._kind in ["pasture","garage"]:
+            dir.x = .163*side
+            dir.y = .32
+            radius += 1.02
+            follow = .894
+        elif actor==20:
+            dir.z = .97
+        elif actor in [11,12,22,23] or rig.carrier_id==90:
+            radius += 1.29
+            if arrive and (rig.carrier_id==90 or actor==12):
+                # Look along the bed from the cab side, away from the banner.
+                dir=Vector3(.76*side,.55,.81)
+        else:
+            dir.x += .168*phase*side
+        if not arrive:
+            radius += .76
+            dir.y += .06
+    var target := focus.lerp(center,follow)
+    if not arrive:
+        target.y -= .086
+    var results := smoothstep(.482,.97,t) if arrive else .0
+    var offset := .0
+    if arrive:
+        var drift := time if t>=1. else .0
+        var end := _portrait(stop,drift,sway)
+        dir = dir.normalized().slerp(end.normalized(),results)
+        target = target.lerp(center,results)
+        aperture = lerpf(aperture,42.,results)
+        offset = .407*smoothstep(.618,.983,t)
+        radius = lerpf(radius,1.48,results)
+        if d.job.key==55 and t>=1.:
+            _launch(camera,stop,aspect,center,bounds,dir,time,sway)
+            return
+    var axes := _axes(frame*dir,aperture,aspect,offset)
+    var depth := _distance(axes,bounds,target,aperture,aspect,offset)
+    var back := maxf(radius,depth)
+    _place(camera,axes,target,back,aperture,aspect,offset)
+
+## The turn of the lens is independent of screen size. A horizontal offset
+## of .407 puts the subject 70.35% across the frame, clear of the receipt.
+func _axes(direction: Vector3, aperture: float, aspect: float, offset: float) -> Basis:
+    var x := offset*aspect*tan(deg_to_rad(.5*aperture))
+    var unit := direction.normalized()
+    var y := clampf(unit.y*sqrt(1.+x*x),-.949,.949)
+    var z := sqrt(1.-y*y)
+    var horizontal := Vector3(unit.x,0,unit.z).normalized()
+    var axis := horizontal.rotated(Vector3.UP,atan2(x,z))*z+Vector3.UP*y
+    return Basis.looking_at(-axis,Vector3.UP)
+
+func _place(camera: Lens, axes: Basis, target: Vector3, distance: float, aperture: float, aspect: float, offset: float) -> void:
+    var center := target-axes.x*(distance*offset*aspect*tan(deg_to_rad(.5*aperture)))
+    camera.set_shot(center+axes.z*distance,center,aperture)
+
+func _distance(axes: Basis, bounds: AABB, target: Vector3, aperture: float, aspect: float, offset: float) -> float:
+    # Solve each side of the safe picture for the nearest acceptable lens
+    # distance. Tall and wide loads have different constraints in perspective.
+    var h := tan(deg_to_rad(aperture*.5))
+    var w := h*aspect
+    var left := lerpf(-.884,-.109,offset/.407)
+    var right := .896
+    var bottom := lerpf(.705,.77,offset/.407)
+    var distance := .5
+    for k in 8:
+        var corner := bounds.get_endpoint(k)-target
+        var z := corner.dot(axes.z)
+        var x := corner.dot(axes.x)/w
+        var y := corner.dot(axes.y)/h
+        distance = maxf(distance,(x+right*z)/(right-offset))
+        distance = maxf(distance,(-x-left*z)/(offset-left))
+        distance = maxf(distance,z+y/.769)
+        distance = maxf(distance,z-y/bottom)
+    return distance+.055
+
+func get_box(stop: Dock) -> AABB:
+    var bottom := stop._base-Vector3(stop._size.x,0,stop._size.z)*.5
+    return stop.item.global_transform*AABB(bottom,stop._size)
+
+func _portrait(stop: Dock, time: float, sway: float) -> Vector3:
+    var side := stop.side()
+    var ray := Vector3(side*.839,.519,-.732)
+    if stop._kind=="fitted":
+        ray = Vector3(side,.344,-.53)
+        match stop.site_id:
+            1271: ray = Vector3(side,.113,-.18)
+            1284,1294,1319: ray = Vector3(side,.298,-.275)
+            1280,1286,1287,1293,1302,1306,1312,1313: ray = Vector3(side*.63,.58,-.806)
+            1301: ray = Vector3(side,.202,.097)
+            1303: ray = Vector3(side,.739,-.24)
+            1315: ray = stop.model.basis*Vector3(-1.,.233,.116)
+            1316: ray = Vector3(side,.218,-.06)
+    elif stop._kind=="pasture":
+        ray = Vector3(side,.331,-.756)
+    elif stop._kind=="garage":
+        ray = Vector3(side*.8,.347,.816)
+    return ray.rotated(Vector3.UP,.051*sway*sin(time*.317))
+
+func _launch(camera: Lens, stop: Dock, aspect: float, center: Vector3, bounds: AABB, dir: Vector3, time: float, sway: float) -> void:
+    var cut := smoothstep(1.,3.,time)
+    var rise := 42.*smoothstep(3.,11.,time)
+    Motion.pose(stop.model,stop._row,"LaunchStack",rise)
+    var pad := stop.model.global_transform
+    var rocket := pad*Vector3(0.,14.36+rise,0.)
+    var look := center.lerp(rocket,cut)
+    var start := _axes(stop.global_basis*dir,42.,aspect,.407)
+    var first := _distance(start,bounds,center,42.,aspect,.407)
+    var angle := lerpf(42.,43.8,cut)
+    var side := -.516-.126*rise/42.+.047*sin(time*.37)*sway
+    var ray := pad.basis*Vector3(side,-.098-rise*.009,1.)
+    var final := _axes(ray,angle,aspect,.407)
+    var depth := lerpf(first,45.1+.122*rise,cut)
+    _place(camera,start.slerp(final,cut),look,depth,angle,aspect,.407)
