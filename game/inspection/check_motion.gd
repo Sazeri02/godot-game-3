@@ -32,10 +32,15 @@ func check_motion(record: Dictionary) -> void:
         var limits: Array = [-90, 90] if spec.range == null else spec.range
         if spec.has("axis_vector"):
             var axis := Motion.direction(spec)
-            if not axis.is_normalized() or not spec.action == "rot":
-                failures.append(record.name + " invalid spindle " + key)
-            if not Motion.pose(model, record, key, 47.0) or (node.basis * axis).distance_to(rest.basis * axis) > 0.0001:
-                failures.append(record.name + " axis wobble " + key)
+            if not axis.is_normalized():
+                failures.append(record.name + " invalid direction " + key)
+            if spec.action == "rot":
+                if not Motion.pose(model, record, key, 47.0) or (node.basis * axis).distance_to(rest.basis * axis) > 0.0001:
+                    failures.append(record.name + " axis wobble " + key)
+            elif spec.action == "slide":
+                for distance in limits:
+                    if not Motion.pose(model, record, key, distance) or node.position.distance_to(rest.origin + rest.basis * axis * float(distance)) > 0.0001:
+                        failures.append(record.name + " off axis " + key)
             Motion.reset(model)
         for amount in limits:
             if not Motion.pose(model, record, key, amount) or not node.transform.is_finite():
@@ -110,7 +115,9 @@ func check_motion(record: Dictionary) -> void:
                 var upper := model.find_child("Mount_Cap_"+bar.key,true,false)
                 var a := Motion.position_in_asset(model,lower)
                 var b := Motion.position_in_asset(model,upper)
-                if absf(a.y-0.174)>0.0001 or absf(b.y-1.158-shift)>0.0001 or absf(a.distance_to(b)-float(record.scissor.length))>0.0001:
+                var foot_height := float(record.scissor.get("base",0.174))
+                var cap_height := foot_height + float(record.scissor.gap)
+                if absf(a.y-foot_height)>0.0001 or absf(b.y-cap_height-shift)>0.0001 or absf(a.distance_to(b)-float(record.scissor.length))>0.0001:
                     failures.append("Scissor bars left the track at lift "+str(shift))
         Motion.reset(model)
     if record.has("linkage"):
@@ -158,11 +165,11 @@ func check_sequence(model: Node3D, record: Dictionary) -> void:
             var end := Motion.position_in_asset(model,piston)
             if end.distance_to(Motion.position_in_asset(model,pin)) > 0.0001:
                 failures.append(record.name + " lost ram attachment")
-        if record.has("counterturn"):
-            var part := model.find_child("Crane_Hook",true,false) as Node3D
+        for follower in record.get("counterturn", {}):
+            var part := model.find_child(follower,true,false) as Node3D
             var up := Motion.transform_in_asset(model,part).basis.y
             if up.distance_to(Vector3.UP) > 0.0001:
-                failures.append(record.name + " hook failed to level")
+                failures.append(record.name + " failed to level " + follower)
         if record.has("shutter"):
             var parent := model.find_child(record.shutter.driver,true,false)
             var last: Vector3

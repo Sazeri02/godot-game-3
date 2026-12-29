@@ -64,11 +64,15 @@ def set_load(parent, i, yaw=0, offset=0):
     lo, hi = map(xyz, (items[i]["minimum"], items[i]["maximum"]))
     center = (lo + hi) * 0.5
     center.z = lo.z
-    tops_path=ROOT/"game/inspection/data/deck_tops.json"
-    rise=json.loads(tops_path.read_text()).get(str(parent),{}).get(str(i),0) if tops_path.exists() else 0.
+    tops_path = ROOT / "game/inspection/data/deck_tops.json"
+    rise = (
+        json.loads(tops_path.read_text()).get(str(parent), {}).get(str(i), 0)
+        if tops_path.exists()
+        else 0.0
+    )
     pos = data[parent].matrix_world @ (
         xyz(items[parent]["anchors"]["Deck"])
-        + V((0, -offset, rise+0.00005))
+        + V((0, -offset, rise + 0.00005))
         - M.Rotation(math.radians(yaw), 3, "Z") @ center
     )
     return instance(i, pos, yaw + math.degrees(data[parent].rotation_euler.z))
@@ -83,7 +87,9 @@ def pose(i, key, value):
     if rec["range"] is not None:
         assert rec["range"][0] <= value <= rec["range"][1]
     if rec["action"] == "slide":
-        obj.location += V(axis) * value
+        if "studio_rest" not in obj:
+            obj["studio_rest"] = list(obj.location)
+        obj.location = V(obj["studio_rest"]) + V(axis) * value
     else:
         obj.rotation_mode = "QUATERNION"
         obj.rotation_quaternion = M.Rotation(
@@ -98,6 +104,27 @@ def linked(i, key, q):
     for driven, ratio in rec.get("drive_ratios", {}).get(key, {}).items():
         pose(i, driven, q * ratio)
     nodes = {o.name.split(".")[0]: o for o in data[i].children_recursive}
+    if rec.get("scissor", {}).get("driver") == key:
+        spec = rec["scissor"]
+        step = math.asin((spec["gap"] + q) / spec["length"]) - math.asin(
+            spec["gap"] / spec["length"]
+        )
+        nodes[spec["axle"]].location.z += q * 0.5
+        for bar in spec["bars"]:
+            ob = nodes[bar["key"]]
+            ob.location.z += q * 0.5
+            ob.rotation_mode = "QUATERNION"
+            ob.rotation_quaternion = M.Rotation(
+                step * bar["sign"], 3, "X"
+            ).to_quaternion()
+        bpy.context.view_layer.update()
+    for follower, driver in rec.get("counterturn", {}).items():
+        block = nodes[follower]
+        block.rotation_mode = "QUATERNION"
+        block.rotation_quaternion = (
+            nodes[driver].matrix_local.to_quaternion().inverted()
+        )
+        bpy.context.view_layer.update()
     if rec.get("shutter", {}).get("driver") == key:
         from tambours import panel_transform
 
