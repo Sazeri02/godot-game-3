@@ -1,0 +1,212 @@
+## Save to a sibling file, verify it, then rotate a last-known-good backup.
+## Scores are keyed by permanent numeric order ID. Price and ownership checks
+## live here so a controller shortcut and a click always buy the same thing.
+extends RefCounted
+const Garage := preload("res://play/depot.gd")
+const Board := preload("res://play/dispatch.gd")
+const DEFAULTS := {
+    "Master":.9, "Vehicle":.88,"Music":.79,"Environment":.92,"Effects":.92,"Interface":.81,
+    "guide":true, "assist":1,"shake":.65,"graphics":1,"fullscreen":false,
+    "unit":0, "camera":0,"touch":false, "invert":false, "contrast":false,
+    "mist":true, "swivel":1, "rumble":true, "ghost":true, "captions":false
+}
+const FILE := "user://bluebell.cfg"
+const VERSION := 1
+const BONUS := [1380,1381,1382,1383,1384,1385,1386,1387,1389]
+const NEEDED := [3,8,14,23,36,50,72,96,140]
+
+var prefs := DEFAULTS.duplicate()
+var build := Garage.Factory.duplicate()
+var coins := 560
+var owned := [1,25,45,58,68,114]
+var prizes := []
+var scores := {}
+var photos := {}
+var keys := {}
+var selected := 0
+var km := .0
+var best_chain := 0
+var finished := false
+var podium := 0
+var save_problem := ""
+var path := FILE
+var depot: Garage
+
+func _init(garage: Garage, location := FILE) -> void:
+    depot = garage
+    path = location
+
+func read() -> void:
+    if path.is_empty(): return
+    if _load(path): return
+    if _load(path+".previous"):
+        save_problem = "Recovered the previous save."
+        return
+    if FileAccess.file_exists(path):
+        save_problem = "Couldn’t read the save. A new log has been started."
+
+func _load(location: String) -> bool:
+    if not FileAccess.file_exists(location): return false
+    var cfg := ConfigFile.new()
+    if cfg.load(location) != OK: return false
+    if cfg.get_value("valley","version",0) != VERSION: return false
+    for slot: String in prefs:
+        var value = cfg.get_value("options",slot,prefs[slot])
+        if typeof(value) == typeof(prefs[slot]):
+            prefs[slot] = value
+    for bus in ["Master","Vehicle","Music","Environment","Effects","Interface","shake"]:
+        prefs[bus] = clampf(prefs[bus],0,1)
+    prefs.camera = clampi(prefs.camera,0,2)
+    prefs.assist = clampi(prefs.assist,0,2)
+    prefs.graphics = clampi(prefs.graphics,0,2)
+    coins = maxi(0,int(cfg.get_value("valley","coins",coins)))
+    km = maxf(0.,float(cfg.get_value("valley","km",0.)))
+    best_chain = int(cfg.get_value("valley","chain",0))
+    for k in cfg.get_value("valley","owned",[]):
+        if typeof(k)==TYPE_INT and depot.db.assets.has(k) and not owned.has(k): owned.append(k)
+    for k in cfg.get_value("valley","prizes",[]):
+        if typeof(k)==TYPE_INT and k>=1325 and k<=1389 and k not in prizes: prizes.append(k)
+    var saved: int = cfg.get_value("valley","podium",0)
+    podium = saved if saved in prizes else 0
+    var data = cfg.get_value("valley","scores",{})
+    if data is Dictionary:
+        for id in data:
+            if id is int and data[id] is Dictionary and data[id].has_all(["stars","time","runs","best","stamps"]):
+                scores[id] = data[id]
+    var snapshots = cfg.get_value("valley","photos",{})
+    if snapshots is Dictionary: photos = snapshots
+    var controls = cfg.get_value("options","keys",{})
+    if controls is Dictionary: keys = controls
+    selected = clampi(int(cfg.get_value("valley","selected",0)),0,55)
+    finished = scores.has(55)
+    var cab := int(cfg.get_value("garage","truck",1))
+    if cab in Board.STOCK and cab in owned: build.truck = cab
+    for slot in build:
+        if slot in ["truck","paint"]: continue
+        var id := int(cfg.get_value("garage",slot,build[slot]))
+        if (id == 0 or id in owned or id in prizes) and id in depot.choices(build.truck,slot):
+            build[slot] = id
+    build.paint = clampi(int(cfg.get_value("garage","paint",0)),0,7)
+    return true
+
+func save() -> bool:
+    if path.is_empty(): return true
+    var cfg := ConfigFile.new()
+    var saved := {"version":VERSION,"coins":coins,"owned":owned,"prizes":prizes,"selected":selected,
+        "km":km,"scores":scores,"photos":photos,"podium":podium,"chain":best_chain}
+    for key in saved: cfg.set_value("valley",key,saved[key])
+    for key in prefs: cfg.set_value("options",key,prefs[key])
+    for key in build: cfg.set_value("garage",key,build[key])
+    cfg.set_value("options","keys",keys)
+    var tmp := path+".write"
+    var backup := path+".previous"
+    var checked := ConfigFile.new()
+    if cfg.save(tmp)!=OK or checked.load(tmp)!=OK or checked.get_value("valley","coins",-1) != coins:
+        save_problem = "Couldn’t save. Check free space and folder permissions."
+        return false
+    var dir := DirAccess.open(path.get_base_dir())
+    if dir == null:
+        save_problem = "Couldn’t find the save folder."
+        return false
+    if FileAccess.file_exists(path) and not save_problem.begins_with("Recovered"):
+        if FileAccess.file_exists(backup): dir.remove(backup)
+        if dir.rename(path,backup) != OK:
+            save_problem = "Couldn’t update the save backup."
+            return false
+    if dir.rename(tmp,path) != OK:
+        save_problem = "Couldn’t replace the save."
+        return false
+    save_problem = ""
+    return true
+
+func medals(key: int) -> int:
+    return int(scores.get(key,{}).get("stars",0))
+
+func stars(season_only := true) -> int:
+    var n := 0
+    for key: int in scores:
+        if key < 1000 or not season_only: n += medals(key)
+    return n
+
+func count(zone: int = -1) -> int:
+    var n := 0
+    for id in 56:
+        if (zone<0 or (id >> 3)==zone) and medals(id)>0: n += 1
+    return n
+
+func open(zone: int) -> bool:
+    return zone == 0 or count(zone-1) >= 4
+
+func available(job: Dictionary) -> bool:
+    var id := int(job.key)
+    if id >= 1000:
+        return true
+    if not open(job.zone): return false
+    if id%8 == 7: return count(job.zone) >= 4
+    return true
+
+func next_order(id := -1) -> int:
+    var start := id if id >= 0 and id < 56 else selected-1
+    for j in range(1,57):
+        var key := (start+j)%56
+        if medals(key)>0: continue
+        var district := key >> 3
+        if open(district) and (key%8 != 7 or count(district)>=4):
+            return key
+    return selected
+
+## Never silently replace an owned build if a trial job uses a loaner.
+func purchase(slot: String, id: int) -> bool:
+    if not build.has(slot): return false
+    if slot == "truck":
+        if id not in Board.STOCK: return false
+    elif slot == "paint":
+        if id < 0 or id>7: return false
+        build[slot] = id
+        save()
+        return true
+    elif slot not in depot.categories(build.truck) or id not in depot.choices(build.truck,slot): return false
+    if slot == "charm" and id and id not in prizes: return false
+    if id != 0 and id not in owned and id not in prizes:
+        var cost := depot.price(id)
+        if cost > coins: return false
+        coins -= cost
+        owned.append(id)
+    if slot == "truck" and build.truck != id:
+        build.rim = 0
+    if slot == "trailer" and id: build.rim = 0
+    if slot == "rim" and id: build.trailer = 0
+    build[slot] = id
+    save()
+    return true
+
+func record(job: Dictionary, result: Dictionary) -> Dictionary:
+    var key := int(job.key)
+    var old: Dictionary = scores.get(key,{"stars":0, "time":INF, "runs":0, "best":0., "stamps":0})
+    var before := medals(key)
+    var previous := open(int(job.zone)+1)
+    var first := int(old.runs) == 0
+    var fresh := float(result.time) < float(old.time)
+    var gold := int(result.stars)
+    var reward := int(round(float(job.pay) * (1. if first else .37))) + int(result.picked)*8 + 45*maxi(0,gold-before)
+    var prizes_new := []
+    coins += reward
+    km += float(result.distance) * .001
+    best_chain = maxi(best_chain,int(result.chain))
+    scores[key] = {"stars":maxi(before,gold),"time":minf(float(result.time),old.time),
+        "runs":int(old.runs)+1,"best":maxf(old.best,result.health),"stamps":maxi(old.stamps,result.picked)}
+    if int(job.reward) and job.reward not in prizes:
+        prizes_new.append(int(job.reward))
+    for i in BONUS.size():
+        if stars(false) >= NEEDED[i] and BONUS[i] not in prizes: prizes_new.append(BONUS[i])
+    prizes.append_array(prizes_new)
+    if prizes_new and not podium:
+        podium = prizes_new[0]
+    var region := int(job.zone)+1
+    var opened := region if region<7 and not previous and open(region) else -1
+    var ending := key==55 and not finished
+    if key==55: finished=true
+    if key < 1000:
+        selected = next_order(key)
+    save()
+    return {"cash":reward,"prizes":prizes_new,"opened":opened,"first":first,"best":fresh and not first,"ending":ending}

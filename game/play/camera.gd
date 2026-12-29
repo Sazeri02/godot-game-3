@@ -1,0 +1,157 @@
+## Inertial chase, wider trailer view, look-back and orbit.
+extends Camera3D
+const Drive := preload("res://play/drive.gd")
+const Rig := preload("res://play/rig.gd")
+const Course := preload("res://play/course.gd")
+var target := Vector3.ZERO
+var offset := Vector3.ZERO
+var arm := Vector3.ZERO
+var velocity := Vector3.ZERO
+var facing := Vector3.ZERO
+var ideal := Vector3.ZERO
+var pivot := Vector3.ZERO
+var shift := Vector2.ZERO
+var lens := .0
+var trauma := .0
+var mode := 0
+var roll := .0
+var actor_time := .0
+var view_scale := 1.
+var snap := true
+var orbit_angle := .0
+var orbit_pitch := .0
+var orbit_radius := 1.
+var tripod := Vector3.ZERO
+var base_distance := .0
+var comfort := 1.
+var tunnel := .0
+var glance := .0
+var overtake := .0
+var phase := .0
+
+func _init() -> void:
+    name="Camera"
+    near=.088
+    far=670.
+    keep_aspect=Camera3D.KEEP_HEIGHT
+
+func set_shot(eye:Vector3, aim:Vector3, aperture:float, tilt:=0.) -> void:
+    position=eye
+    lens=aperture
+    fov=aperture
+    target=aim
+    var vec := target-eye
+    if vec.length_squared()<.0001: vec=Vector3.FORWARD
+    var up := Vector3.UP if absf(vec.normalized().y)<.997 else Vector3.BACK
+    basis=Basis.looking_at(vec,up)*Basis(Vector3.BACK,tilt)
+
+func shake(amount:float) -> void:
+    trauma=maxf(amount,trauma)
+
+func chase(d:Drive,rig:Rig,dt:float,reverse:=false,force:=false) -> void:
+    var route := d.route
+    var x := d.x
+    var speed := clampf(absf(d.v)/16.,.0,1.52)
+    var height := maxf(1.99,rig.height)
+    var width := maxf(2.,rig.width)
+    var compact := minf(1.,2.87/height)
+    var length := rig.front-rig.rear
+    var s := d.s
+    var behind := maxf(2.,-rig.rear)
+    var long := clampf((length-5.)/7.,0.,1.)
+    var back := behind+maxf(5.18+width*.174,height*1.92)+.47*speed+1.09*long
+    var elevation := height*.643+.755+.339*speed+1.21*long
+    var aim := height*.481+.117+.066*speed
+    var aperture := 40.4+3.7*speed+long*5.5
+    var side := .97
+    var low := mode==2
+    if mode==1:
+        back*=1.191
+        elevation+=2.43+height*.19
+        aim+=.58
+        aperture+=4.5
+        side=0.
+    if low:
+        back=behind+height*1.91+1.69
+        elevation=height*.53+.379
+        aim=height*.473-.058
+        aperture=31.+speed*2.
+        side=1.084
+    var tight := .0
+    for g in route.stretches:
+        if int(g.id) not in Course.TUNNELS and int(g.id) not in [652,661]: continue
+        var gap := maxf(float(g.a)-s,s-float(g.b)-back)
+        tight=maxf(tight,1.-smoothstep(-.8,6.,gap))
+    for g in route.events:
+        if g.id not in Course.LANES.values(): continue
+        tight=maxf(tight,1.-smoothstep(4.,12.,maxf(float(g.s)-s,s-float(g.s)-back)))
+    tunnel=tight
+    if tight>0.:
+        elevation=lerpf(elevation,minf(3.19,height*.66+1.21),tight)
+        aperture=lerpf(aperture,52.,tight)
+        aim=lerpf(aim,height*.53+.35,tight)
+        side=lerpf(side,.0,tight)
+        back=lerpf(back,behind+maxf(4.7,height*1.37),tight)
+    var f := route.tangent(s+1.,4.1)
+    f.y=0.
+    f=f.normalized()
+    var forward := d.frame.basis.z
+    forward.y=0.
+    forward=forward.normalized()
+    var pull := f.slerp(forward,.29).normalized()
+    var turn := route.bend(s+2.,6.)
+    var rear_pt := route.at(s-back,x*.56)
+    var center := d.frame.origin
+    var center_eye := center -pull*back
+    var follow := center_eye.lerp(rear_pt,.226+.38*long+tight*.3)
+    var right := pull.cross(Vector3.UP).normalized()
+    var lead := route.at(s+6.5,x*.43)
+    var eye_y := maxf(rear_pt.y+elevation*.72,center.y+elevation-route.grade(s)*back*.33)
+    var offset_look := right * (side + clampf(-turn*18.,-1.,1.)*compact)
+    follow+=offset_look
+    follow.y=eye_y
+    var focus := center.lerp(lead,.154)
+    focus.y=center.y+aim+minf(1.2,maxf(-.35,lead.y-center.y)*.31)
+    if long>0.:
+        var hip := rig.cargo.global_position if is_instance_valid(rig.cargo) else route.at(s-behind*.62,x)
+        focus=focus.lerp(Vector3(hip.x,center.y+aim,hip.z),long*.36)
+    if reverse:
+        follow=center+pull*(maxf(2.,rig.front)+maxf(height*1.9,6.))+.54*right
+        follow.y=eye_y
+        focus=center-pull*1.5
+        focus.y+=aim
+        aperture=44.
+    if force or snap or reverse!=(glance>0.):
+        pivot=follow
+        facing=focus
+        lens=aperture
+        roll=.0
+    else:
+        pivot=pivot.lerp(follow,1.-exp(-dt*9.8))
+        facing=facing.lerp(focus,1.-exp(-dt*15.4))
+        lens=lerpf(lens,aperture,1.-exp(-dt*6.))
+    roll=lerpf(roll,clampf(-d.lateral*.0021,-.026,.026)*comfort,1.-exp(-dt*4.2))
+    glance=1. if reverse else .0
+    snap=false
+    trauma=move_toward(trauma,0.,dt*1.94)
+    phase+=dt*72.
+    var shake_amount := comfort*trauma*trauma
+    var bump := Vector3(sin(phase*1.14),cos(phase*.83),sin(phase*.533))*.168*shake_amount
+    set_shot(pivot+bump,facing,lens,roll+sin(phase)*.034*shake_amount)
+
+func swivel(at:Vector3, eye:Vector3) -> void:
+    tripod=at
+    var off := eye-at
+    base_distance=maxf(1.,off.length())
+    orbit_angle=atan2(off.x,off.z)
+    orbit_pitch=asin(clampf(off.y/base_distance,-.97,.97))
+    orbit_radius=1.
+
+func orbit(pan:Vector2, zoom:float, height:=.0) -> void:
+    orbit_angle -= pan.x
+    orbit_pitch=clampf(orbit_pitch+pan.y,-.49,1.48)
+    orbit_radius=clampf(orbit_radius*exp(zoom),.38,4.86)
+    tripod.y+=height
+    var eye := tripod+Vector3(sin(orbit_angle)*cos(orbit_pitch),sin(orbit_pitch),cos(orbit_angle)*cos(orbit_pitch))*base_distance*orbit_radius
+    eye.y=maxf(eye.y,tripod.y-.92)
+    set_shot(eye,tripod,41.)
