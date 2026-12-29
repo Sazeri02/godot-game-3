@@ -21,6 +21,7 @@ SURFACES = {
     "R": ("Soft rubber", 0.88, 0, 1),
     "M": ("Satin metal", 0.34, 0.58, 1),
     "L": ("Warm lamp", 0.32, 0.05, 1),
+    "a": ("Undercoat", 0.957, 0.0, 1),
     "O": ("Cut straw", 0.953, 0.0, 1),
     "K": ("Riven bark", 0.866, 0.0, 1),
     "U": ("Canopy", 0.935, 0.0, 1),

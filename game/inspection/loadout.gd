@@ -26,7 +26,8 @@ func mount(vehicle: Node3D, vehicle_id: int, cargo: Node3D, record: Dictionary) 
         var anchor_node := cargo.find_child("Mount_" + str(spec.cargo), true, false) as Node3D
         if not fixture or not anchor_node:
             return false
-        cargo.transform = Transform3D(Basis.IDENTITY, -Library.vector(record.anchors[spec.cargo]))
+        var turn := Basis(Vector3.UP, deg_to_rad(float(spec.get("turn",0.0))))
+        cargo.transform = Transform3D(turn, -(turn * Library.vector(record.anchors[spec.cargo])))
         fixture.add_child(cargo)
         set_stowed(cargo, spec.stow, true)
         return true

@@ -253,7 +253,33 @@ def straw():
     return png(np.stack([value + 9, value - 3, value - 17], axis=2))
 
 
-TEXTURED = "PBFNSIO" + "".join(FIELD)
+@lru_cache(None)
+def undercoat():
+    """Curved locks, built from finer and coarser strokes on a repeating tile."""
+    n = 256
+    u, v = np.meshgrid(np.arange(n, dtype="f") / n, np.arange(n, dtype="f") / n)
+    warp = field(u, v, 6, 4, 73)
+    t = u + 0.021 * warp + 0.007 * field(u, v, 17, 11, 33)
+    outer = field(t, v, 71, 23, 113)
+    inner = field(t, v, 147, 51, 227)
+    value = 228 + 13 * outer + 12 * inner + 6 * field(t, v, 19, 11, 134)
+    rng = np.random.default_rng(1021)
+    for j in range(2130):
+        x, y = rng.uniform(0, n, 2)
+        length = rng.uniform(4, 13)
+        w = rng.uniform(0.49, 1.28)
+        roll = warp[int(y), int(x)] * 0.42 + rng.normal(0.0, 0.181)
+        sy, sx = np.mgrid[int(y) - 14 : int(y) + 14, int(x) - 10 : int(x) + 11]
+        a = (sy - y) / length
+        b = (sx - x) - roll * (sy - y) - rng.uniform(-1.82, 1.82) * (1 - a * a)
+        stroke = np.clip(0.42 + w * (1 - a * a) - abs(b), 0, 1) * np.clip(
+            3.2 - 3.2 * abs(a), 0, 1
+        )
+        value[sy % n, sx % n] += rng.uniform(-37, 38) * stroke
+    return png(np.stack([value + 4, value + 1, value - 2], axis=2))
+
+
+TEXTURED = "PBFNSIOa" + "".join(FIELD)
 
 
 @lru_cache(maxsize=3)
@@ -312,6 +338,8 @@ def groundcover(key):
 
 
 def map_name(key, ident):
+    if key == "a":
+        return "Undercoat"
     if key == "O":
         return "Cut_straw"
     if key == "I":
@@ -327,6 +355,8 @@ def map_name(key, ident):
 
 @lru_cache(maxsize=32)
 def map_png(key, ident):
+    if key == "a":
+        return undercoat()
     if key == "O":
         return straw()
     if key == "I":
@@ -400,6 +430,9 @@ def project(piece, ident):
                 height += 0.217 * x
             data[start:end, 0] = 0.5 + dist / 7.1
             data[start:end, 1] = height / 3.22
+        elif col[0] == "a":
+            data[start:end, 0] = (x - 0.767 * y + 0.068 * z + 0.156 * x * z) / 0.57
+            data[start:end, 1] = (z + 0.533 * y + 0.163 * x - 0.212 * x * y) / 0.57
         elif col[0] == "O":
             data[start:end, 0] = (x - 0.83 * y + 0.224 * z) / 1.45
             data[start:end, 1] = (z + 0.612 * y + 0.179 * x) / 1.45
