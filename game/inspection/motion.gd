@@ -76,6 +76,7 @@ static func pose(model: Node3D, record: Dictionary, key: String, value: float) -
     # under the roof. The parent records total travel along that path.
     if record.has("shutter") and record.shutter.driver == key:
         var radius: float = record.shutter.radius
+        var inward := float(record.shutter.get("inward", 1.0))
         var offset: float = record.shutter.turn
         for slat in target.get_children():
             if not slat.has_meta("library_rest"):
@@ -86,8 +87,8 @@ static func pose(model: Node3D, record: Dictionary, key: String, value: float) -
             var turn := minf(arc_travel / radius, PI * 0.5)
             var depth := radius * (1.0 - cos(turn)) + maxf(arc_travel - turn * radius, 0.0)
             var y := minf(height, offset) + radius * sin(turn)
-            slat.transform = Transform3D(Basis(Vector3.RIGHT, turn) * slat_home.basis,
-                Vector3(slat_home.origin.x, y - value, slat_home.origin.z + depth))
+            slat.transform = Transform3D(Basis(Vector3.RIGHT, turn * inward) * slat_home.basis,
+                Vector3(slat_home.origin.x, y - value, slat_home.origin.z + depth * inward))
     # Counter-rotate the sheave block locally, before aiming the cable.
     # A horizontal base slew leaves this up direction unchanged.
     for follower in record.get("counterturn", {}):

@@ -49,4 +49,4 @@ Open a category for renders and file links. Select a number under **Reviewed** t
 
 Read [the production guide](authoring/README.md) before changing an asset. Review each model’s [revision record](docs/revisions). Each model has an initial build and three refinement passes. Models marked as reviewed also have a V4 entry describing the later changes in shape, material or assembly. The ledger retains hashes and triangle counts for each step. Only final GLBs are distributed in the game project.
 
-The library contains 12,366,446 triangles in aggregate. Stream only the assets used in a scene. Use Godot's mesh LOD and instancing for repeated world props.
+The library contains 12,366,298 triangles in aggregate. Stream only the assets used in a scene. Use Godot's mesh LOD and instancing for repeated world props.

@@ -36,7 +36,7 @@ Each plate shows the actual GLBs rendered in Blender. Sizes below use Godot X ×
 | 0015 | [Pontoon Amphibian](../../game/art/01_vehicles/specialist/0015_pontoon_amphibian.glb) | Specialist | 2.540 × 3.138 × 4.919 | 31,561 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
 | 0016 | [Alpine Snowcat](../../game/art/01_vehicles/specialist/0016_alpine_snowcat.glb) | Specialist | 3.376 × 3.035 × 5.613 | 28,897 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
 | 0017 | [Dune Buggy](../../game/art/01_vehicles/specialist/0017_dune_buggy.glb) | Specialist | 2.367 × 2.649 × 4.063 | 29,836 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
-| 0018 | [Electric Courier](../../game/art/01_vehicles/specialist/0018_electric_courier.glb) | Specialist | 2.250 × 2.419 × 3.863 | 24,389 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
+| 0018 | [Electric Courier](../../game/art/01_vehicles/specialist/0018_electric_courier.glb) | Specialist | 2.250 × 2.419 × 3.888 | 24,241 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
 | 0019 | [Steam Lorry](../../game/art/01_vehicles/specialist/0019_steam_lorry.glb) | Specialist | 2.312 × 2.982 × 5.381 | 29,084 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
 | 0020 | [Warehouse Forklift](../../game/art/01_vehicles/specialist/0020_warehouse_forklift.glb) | Specialist | 1.597 × 2.547 × 4.271 | 14,712 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |
 | 0021 | [Clubhouse Cart](../../game/art/01_vehicles/specialist/0021_clubhouse_cart.glb) | Specialist | 1.529 × 1.815 × 3.280 | 23,448 | [Blend](../../authoring/blends/01_vehicles/0015_specialist.blend) |

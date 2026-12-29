@@ -74,10 +74,42 @@ def pose(i, key, value):
     bpy.context.view_layer.update()
 
 
+def linked(i, key, q):
+    """Apply the same curved shutter and sliding strut rules as inspection/motion.gd."""
+    rec = items[i]
+    nodes = {o.name.split(".")[0]: o for o in data[i].children_recursive}
+    if rec.get("shutter", {}).get("driver") == key:
+        from tambours import panel_transform
+
+        spec = rec["shutter"]
+        pivot = rec["pivots"][key]
+        for obj in nodes[key].children:
+            pos = rec["pivots"][obj.name.split(".")[0]]
+            rot, shift = panel_transform(spec, pivot, pos, q)
+            obj.location = xyz(pos) - xyz(pivot) + xyz(shift) - V((0, 0, q))
+            obj.rotation_mode = "QUATERNION"
+            obj.rotation_quaternion = M(rot.tolist()).to_quaternion()
+        bpy.context.view_layer.update()
+    for spec in rec.get("rams", []):
+        body = nodes[spec["body"]]
+        rod = nodes[spec["rod"]]
+        pin = nodes["Mount_" + spec["end"]]
+        a = xyz(rec["pivots"][spec["body"]])
+        b = xyz(rec["pivots"][spec["rod"]])
+        tip = body.parent.matrix_world.inverted() @ pin.matrix_world.translation
+        rot = (b - a).rotation_difference(tip - body.location)
+        rod.location = tip
+        for node in (body, rod):
+            node.rotation_mode = "QUATERNION"
+            node.rotation_quaternion = rot
+        bpy.context.view_layer.update()
+
+
 def draw():
     for entry in args.pose:
         num, key, q = entry.split(",")
         pose(int(num), key, float(q))
+        linked(int(num), key, float(q))
     t = math.radians(args.angle)
     h = math.radians(args.elevation)
     q = V(
@@ -229,7 +261,7 @@ if __name__ == "__main__":
         "--pose",
         action="append",
         default=[],
-        help="ID,part,degrees or metres. Independent rigid joints only.",
+        help="ID,part,degrees or metres. Supports independent joints, tracked shutters and telescopic rams.",
     )
     p.add_argument("--lineup", action="append", help="ID,x,y,yaw in Blender space.")
     p.add_argument("--out", default=".scratch/assembly.png")

@@ -342,3 +342,32 @@ def relocate(name, vec):
     for other in list(source.model.parts.values()):
         if other.parent == name:
             relocate(other.name, vec)
+
+
+def tambour_slat(width, depth, pitch, radius, col, inward=1):
+    """Incline the inside shoulders far enough to pass the next slat on the bend.
+
+    The local YZ contour stays just inside the wedge occupied by a slat on
+    the curved rail. Its outer face runs almost the full pitch on the straight.
+    """
+    t = depth * 0.5
+    h = pitch * 0.486
+    inner = h * (1 - t / radius) - pitch * 0.022
+    assert inner > 0
+    with at(rot=SIDE, scale=(1, 1, 1)):
+        with at(scale=(inward, 1, 1)):
+            poly(
+                [
+                    (-t, -inner),
+                    (0, -h),
+                    (0.6 * t, -h),
+                    (t, -h * 0.91),
+                    (t, h * 0.91),
+                    (0.6 * t, h),
+                    (0, h),
+                    (-t, inner),
+                ],
+                0,
+                width,
+                col,
+            )

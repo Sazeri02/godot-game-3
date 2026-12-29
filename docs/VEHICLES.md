@@ -48,9 +48,10 @@ The Blender scripts check the exported GLBs. The Godot tests also run on the imp
 ```sh
 blender -b -t 2 --factory-startup --python-exit-code 1 -P authoring/sweep.py -- --ids "$(seq -s, 1 24)"
 blender -b -t 2 --factory-startup --python-exit-code 1 -P authoring/crossfit.py
+blender -b -t 2 --factory-startup --python-exit-code 1 -P authoring/tambours.py --
 python authoring/loadout.py
 godot --headless --path game -s inspection/check_motion.gd
 godot --headless --path game -s inspection/check_loadout.gd
 ```
 
-The sweep samples 19 poses of each selected member against the fixed body. These 24 vehicles have 135 tested members. The check looks for surface intersections and excludes moving pairs. The separate assembly checks include seven approach positions for each of five pallet loads, three showcase pickup deliveries and the empty pickup on the transporter. The Godot sequence test exercises linked hook, cylinder, shutter, lift and ramp motion. Tire contact, handling, suspension response and cargo behavior still require playtesting with the game's final physical bodies.
+The sweep samples 19 poses of each selected member against the fixed body. These 24 vehicles have 135 tested members. The check looks for surface intersections and excludes moving pairs. The rolling door test checks all ten shutter slats against the housing and one another at 145 positions. The separate assembly checks include seven approach positions for each of five pallet loads, three showcase pickup deliveries and the empty pickup on the transporter. The Godot sequence test exercises linked hook, cylinder, shutter, lift and ramp motion. Tire contact, handling, suspension response and cargo behavior still require playtesting with the game's final physical bodies.

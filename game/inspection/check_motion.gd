@@ -97,7 +97,7 @@ func check_motion(record: Dictionary) -> void:
                 if absf(head.x - float(record.pivots[link.ram][0])) > 0.0001:
                     failures.append("Piston left bore")
         Motion.reset(model)
-    if record.has("counterturn") or record.has("shutter") or record.id in [20,22,23]:
+    if record.has("counterturn") or record.has("shutter") or record.has("rams") or record.id in [20,22,23]:
         check_sequence(model,record)
     model.free()
 
@@ -138,9 +138,12 @@ func check_sequence(model: Node3D, record: Dictionary) -> void:
             for i in parent.get_child_count():
                 var part := parent.get_child(i)
                 var point := Motion.position_in_asset(model,part)
-                if (step == 20 and point.y < 2.11) or point.y > 2.17:
+                var ceiling := float(record.pivots[record.shutter.driver][1]) + float(record.shutter.turn) + float(record.shutter.radius)
+                var pitch := float(record.shutter.get("pitch", 0.118))
+                var stop_height := float(record.shutter.get("stop_y", ceiling - 0.01))
+                if (step == 20 and point.y < stop_height) or point.y > ceiling + 0.001:
                     failures.append(record.name + " panel left the track")
-                if i > 0 and absf(point.distance_to(last) - 0.118) > 0.004:
+                if i > 0 and absf(point.distance_to(last) - pitch) > 0.0339 * pitch:
                     failures.append(record.name + " discontinuity at panel " + str(i))
                 last = point
         if record.id == 20:

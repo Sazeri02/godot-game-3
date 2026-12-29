@@ -41,7 +41,7 @@ The two columns on the left show the first release. The right pair shows the rev
 | ID | Asset | What changed |
 |---|---|---|
 | 0017 | Dune Buggy | Cut away the splash pans to expose the front shocks. Twin bucket seats with harnesses, a marked pennant, high rear fenders, split exhaust and a number board replace the flat bench. |
-| 0018 | Electric Courier | Built an open cargo box with a ten-slat shutter that follows its overhead return in Godot. Recessed the charge contacts and added the local sprouting plug insignia and photovoltaic roof. |
+| 0018 | Electric Courier | Built an open cargo box with a ten-slat shutter with tapered joints that clear its overhead return in Godot. Recessed the charge contacts and added the local sprouting plug insignia and photovoltaic roof. |
 | 0019 | Steam Lorry | Rebuilt the cab with varnished panels and a cambered coach roof. Flared hollow smokestack, steam dome, valve whistles and riveted number plate define the boiler. Raised the tail floor above the whitewall wheels and fitted working hinges and paired rear lanterns. Connected the steering rim with a copper center boss and three spokes. |
 | 0020 | Warehouse Forklift | Replaced the solid roof with a visibility cage. Added a channeled mast, marked carrier, tapered forks, individual tine contacts and a moving pallet mount. Seated both entry steps and rear number board. Set sliding shoes against the two lifting chains. |
 | 0021 | Clubhouse Cart | Set the cart apart with a scalloped sunshade, open-sided cane basket, piped bench, running boards, screened windshield and close-fitting wheel arches. |

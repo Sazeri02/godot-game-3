@@ -612,14 +612,14 @@ def courier():
         for j in range(10):
             p = (0, 1.797, 0.927 + 0.118 * j)
             with part("Panel_%02d" % (j + 1), p), at(p):
-                box(O, (1.446, 0.057, 0.115), ivory if j else teal, 0.014)
+                tambour_slat(1.446, 0.057, 0.118, 0.148, ivory if j else teal)
                 if j == 0:
-                    box((0, 0.029, 0), (0.329, 0.047, 0.074), gun, 0.017)
-                    stick((-0.138, 0.054, 0), (0.138, 0.054, 0), 0.019, steel, n=6)
+                    box((0, 0.027, 0), (0.329, 0.033, 0.074), gun, 0.017)
+                    stick((-0.138, 0.043, 0), (0.138, 0.043, 0), 0.016, steel, n=6)
     motion("RollerDoor", "y", [0, 1.355], "slide")
     note(shutter=dict(driver="RollerDoor", turn=1.124, radius=0.148))
-    box((0, 1.846, 2.141), (1.651, 0.062, 0.182), mint, 0.019)
-    flat_panel((0, 1.89, 2.155), 0.71, 0.069, 0.032, 0.032, cherry, Y)
+    box((0, 1.873, 2.141), (1.651, 0.062, 0.182), mint, 0.019)
+    flat_panel((0, 1.917, 2.155), 0.71, 0.069, 0.032, 0.032, cherry, Y)
     # PV array inset in a continuous channel with three modules.
     flat_panel((0, 0.881, 2.367), 1.449, 1.791, 0.042, 0.069, petrol, Z)
     for x in row(3, 0.461):
@@ -632,7 +632,7 @@ def courier():
     socket("Deck", (0, 0.844, 0.864))
     note(deck_m=[1.466, 1.709], bay_height_m=1.171)
     edit(
-        "Built an open cargo box with a ten-slat shutter that follows its overhead return in Godot. Recessed the charge contacts and added the local sprouting plug insignia and photovoltaic roof"
+        "Built an open cargo box with a ten-slat shutter with tapered joints that clear its overhead return in Godot. Recessed the charge contacts and added the local sprouting plug insignia and photovoltaic roof"
     )
 
 
