@@ -43,6 +43,13 @@ Open a category to browse rendered plates with links to each model. The four-dig
 * **Scale** — One unit is one metre. In Godot Y is up and a vehicle's nose aims along +Z. The pickup's `Mount_Deck` is at the load surface. Search recursively for mounts and hinges to avoid dependence on importer wrapper nodes.
 * **Status** — Models are visual assets. Pivot nodes and attachment markers are provided where applicable. Physics tuning, collision design, character skinning, gameplay, vehicle control and animation clips belong to downstream integration.
 
+## Assembly notes
+
+* [Fit clothing to the cast](docs/CHARACTERS.md)
+* [Pose machinery and bridge spans](docs/MOVING_PARTS.md)
+* [Match intact and broken props](docs/DAMAGE.md)
+* [Place trucks and cargo at stations](docs/STATIONS.md)
+
 ## For artists and future agents
 
 Read [the production guide](authoring/README.md) before changing an asset. Review each model’s [revision record](docs/revisions). Each final mesh has a first build and three refinement passes. The ledger retains hashes and triangle counts for each step. Only final GLBs are distributed in the game project.

@@ -39,6 +39,31 @@ func check_motion(record: Dictionary) -> void:
                 failures.append(record.name + " travel " + key)
             if spec.action == "rot" and not node.position.is_equal_approx(rest.origin):
                 failures.append(record.name + " origin drift " + key)
+            for tether in record.get("tethers", []):
+                var link := model.find_child(tether.part, true, false) as Node3D
+                var end := model.find_child("Mount_" + tether.end, true, false) as Node3D
+                if not link or not end:
+                    failures.append(record.name + " missing attachment " + tether.part)
+                    continue
+                var offset := float(record.anchors[tether.end][1]) - float(record.pivots[tether.part][1])
+                var actual: Vector3 = Motion.transform_in_asset(model, link) * (Vector3.UP * offset)
+                if actual.distance_to(Motion.position_in_asset(model, end)) > 0.0001:
+                    failures.append(record.name + " loose connection " + tether.part)
+            if int(record.id) == 1495:
+                var marker := model.find_child("Mount_Vehicle", true, false) as Node3D
+                var deck_y := Motion.position_in_asset(model, marker).y
+                if (amount < -5 and deck_y < 1.0) or (amount == 0 and absf(deck_y - 0.63) > 0.0001):
+                    failures.append("Tilt bed orientation")
+                var meshes := node.find_children("*", "MeshInstance3D", true, false)
+                if node is MeshInstance3D:
+                    meshes.append(node)
+                for mesh in meshes:
+                    var xf := Motion.transform_in_asset(model, mesh)
+                    for surface in mesh.mesh.get_surface_count():
+                        for vtx in mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+                            if (xf * Vector3(vtx)).y < -0.001:
+                                failures.append("Tilt crossing floor")
+                                break
         Motion.reset(model)
         if not node.transform.is_equal_approx(rest):
             failures.append(record.name + " reset " + key)

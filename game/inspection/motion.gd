@@ -27,16 +27,27 @@ static func pose(model: Node3D, record: Dictionary, key: String, value: float) -
             return false
         if not link.has_meta("library_rest"):
             link.set_meta("library_rest", link.transform)
-        var span: Vector3 = position_in_asset(model, end) - position_in_asset(model, link)
-        link.scale.y = maxf(0.001, span.length() / float(tether.length))
+        # Aim in the link parent's local frame, including when a crane has slewed.
+        var home: Transform3D = link.get_meta("library_rest")
+        var tip := transform_in_asset(model, link.get_parent()).affine_inverse() * position_in_asset(model, end)
+        var span: Vector3 = tip - home.origin
+        if span.length_squared() < 0.00000001:
+            return false
+        var direction := signf(float(record.anchors[tether.end][1]) - float(record.pivots[tether.part][1]))
+        var swing := Basis(Quaternion(Vector3.UP * direction, span.normalized()))
+        var stretch := Basis.from_scale(Vector3(1, span.length() / float(tether.length), 1))
+        link.transform = Transform3D(swing * home.basis * stretch, home.origin)
     return true
 
 static func position_in_asset(root: Node3D, node: Node3D) -> Vector3:
-    var pos := Vector3.ZERO
+    return transform_in_asset(root, node).origin
+
+static func transform_in_asset(root: Node3D, node: Node3D) -> Transform3D:
+    var result := Transform3D.IDENTITY
     while node != root and node:
-        pos = node.transform * pos
+        result = node.transform * result
         node = node.get_parent() as Node3D
-    return pos
+    return result
 
 static func reset(model: Node3D) -> void:
     for node in model.find_children("*", "Node3D", true, false):

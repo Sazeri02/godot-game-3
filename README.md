@@ -1,6 +1,6 @@
 # Don't Drop It! · 3D model library
 
-**1,479 individual models** across **15 collections**. Each entry has a Godot-ready GLB, an editable Blender collection and a reproducible source recipe. The source library contains 184 grouped Blender files. This repository contains the art and inspection tools for a stylized cargo delivery game.
+**1,500 individual models** across **16 collections**. Each entry has a Godot-ready GLB, an editable Blender collection and a reproducible source recipe. The source library contains 187 grouped Blender files. This repository contains the art and inspection tools for a stylized cargo delivery game.
 
 ![Player vehicle selection](docs/sheets/01_vehicles/01.jpg)
 
@@ -25,6 +25,7 @@ Open a category to browse rendered plates with links to each model. The four-dig
 | 1270–1324 | [Landmarks & special locations](docs/books/13_landmarks.md) | 55 | [GLB](game/art/13_landmarks) · [Blender](authoring/blends/13_landmarks) · [Index](game/catalog/13_landmarks.json) |
 | 1325–1389 | [Collectibles & decorations](docs/books/14_keepsakes.md) | 65 | [GLB](game/art/14_keepsakes) · [Blender](authoring/blends/14_keepsakes) · [Index](game/catalog/14_keepsakes.json) |
 | 1390–1479 | [Damage states & debris](docs/books/15_wreckage.md) | 90 | [GLB](game/art/15_wreckage) · [Blender](authoring/blends/15_wreckage) · [Index](game/catalog/15_wreckage.json) |
+| 1480–1500 | [Loading & recovery stations](docs/books/16_logistics.md) | 21 | [GLB](game/art/16_logistics) · [Blender](authoring/blends/16_logistics) · [Index](game/catalog/16_logistics.json) |
 
 ## Get started
 
@@ -33,8 +34,15 @@ Open a category to browse rendered plates with links to each model. The four-dig
 * **Scale** — One unit is one metre. In Godot Y is up and a vehicle's nose aims along +Z. The pickup's `Mount_Deck` is at the load surface. Search recursively for mounts and hinges to avoid dependence on importer wrapper nodes.
 * **Status** — Models are visual assets. Pivot nodes and attachment markers are provided where applicable. Physics tuning, collision design, character skinning, gameplay, vehicle control and animation clips belong to downstream integration.
 
+## Assembly notes
+
+* [Fit clothing to the cast](docs/CHARACTERS.md)
+* [Pose machinery and bridge spans](docs/MOVING_PARTS.md)
+* [Match intact and broken props](docs/DAMAGE.md)
+* [Place trucks and cargo at stations](docs/STATIONS.md)
+
 ## For artists and future agents
 
 Read [the production guide](authoring/README.md) before changing an asset. Review each model’s [revision record](docs/revisions). Each final mesh has a first build and three refinement passes. The ledger retains hashes and triangle counts for each step. Only final GLBs are distributed in the game project.
 
-The library contains 11,602,806 triangles in aggregate. Stream only the assets used in a scene. Use Godot's mesh LOD and instancing for repeated world props.
+The library contains 11,879,460 triangles in aggregate. Stream only the assets used in a scene. Use Godot's mesh LOD and instancing for repeated world props.

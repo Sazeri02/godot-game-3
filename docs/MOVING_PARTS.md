@@ -1,4 +1,4 @@
-# Moving obstacles
+# Moving obstacles and loading equipment
 
 [Visual index](books/12_hazards.md) · [Model and pivot data](../game/catalog/12_hazards.json) · [Godot helper](../game/inspection/motion.gd)
 
@@ -20,7 +20,7 @@ func check_bridge(root: Node3D) -> void:
             return
 ```
 
-Names in `motion` refer to exact descendant names, discoverable with `find_child(name, true, false)`. Search beneath one instance. Name matches across instances are expected. An empty range (`null`) permits continuous rotation. `rot` uses degrees about the named Godot axis. `slide` uses metres along that axis. For the cage cable and launch spring, the helper adjusts the named mesh along its local Y axis to follow its moving attachment.
+Names in `motion` refer to exact descendant names, discoverable with `find_child(name, true, false)`. Search beneath one instance. Name matches across instances are expected. An empty range (`null`) permits continuous rotation. `rot` uses degrees about the named Godot axis. `slide` uses metres along that axis. For cables, the launch spring and the recovery bed hydraulic rods, the helper points the mesh at its moving attachment and adjusts its local Y scale to reach it. The parent can turn with a crane or move on a carriage.
 
 | Models | Placement and articulation |
 |---|---|
@@ -31,6 +31,8 @@ Names in `motion` refer to exact descendant names, discoverable with `find_child
 | 1245–1254 | Place the lock, net, bell buoy and dinghy at water height. Submerged geometry is intentional. The nine ice pieces can be posed separately. |
 | 1255–1264 | Use the cannon muzzle marker, launcher deck and fan outlet for placement. Leave clearance around the rotating sweep and mallet. |
 | 1265–1269 | The mill has an arm and drum. The cover, arrow board and each road plate rotate on their own pivots. |
+
+See [the station guide](STATIONS.md) for the loading points on models 1480 to 1500. Run `python authoring/stations.py` to check dimensions against the actual GLBs. To render the stationary assemblies, run `blender -b -t 3 --factory-startup --python-exit-code 1 -P authoring/dockproof.py -- --samples 16`. Images go to `.scratch/docks`.
 
 Run `godot --headless --path game -s inspection/check_motion.gd` to test the raw files, or append `-- --packed` after editor import. This exercises travel limits, finite transforms, rest poses, track spacing metadata, coupler height and road datums. It does not simulate contact.
 
