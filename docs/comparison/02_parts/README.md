@@ -10,14 +10,14 @@ The two columns on the left show the first release. The right pair shows the rev
 
 | ID | Asset | What changed |
 |---|---|---|
-| 0025 | Road Radial | Dished stamped steel center, separate beauty ring, paired drainage channels and staggered shoulder tread for the starter truck. |
-| 0026 | Bakery Whitewall | Two-step white sidewall, spun moon cap, lipstick rim and three wheat grains on the bakery button. |
-| 0027 | Alpine Chain | Linked the snow chains over the crown to inner and outer hoops. Six red tension straps now meet a separate retaining ring. |
-| 0028 | Rally Spokes | Open five-way split spokes, drilled rotor and separate fixed caliper so the brake stays still as the rim turns. |
-| 0029 | Orchard Paddle | Deep V-shaped field lugs, lock pin and agricultural hub. |
-| 0030 | Hub Motor | Recessed the angled cooling fins into a sealed hub motor with an insulating band and a lightning mark. |
-| 0031 | Dune Balloon | Low-pressure balloon casing and curved transverse paddles that roll over the outer shoulder. |
-| 0032 | Race Slick | Squared slick shoulders, twin wear grooves, gold tire chalk, three-ear center lock and open seven-spoke wheel. |
+| 0025 | Road Radial | Extended the axle sleeve from the retaining collar into the wheel center. Dished stamped steel center, separate beauty ring, paired drainage channels and staggered shoulder tread for the starter truck. |
+| 0026 | Bakery Whitewall | Extended the axle sleeve from the retaining collar into the wheel center. Two-step white sidewall, spun moon cap, lipstick rim and three wheat grains on the bakery button. |
+| 0027 | Alpine Chain | Extended the axle sleeve from the retaining collar into the wheel center. Linked the snow chains over the crown to inner and outer hoops. Six red tension straps now meet a separate retaining ring. |
+| 0028 | Rally Spokes | Extended the axle sleeve from the retaining collar into the wheel center. Open five-way split spokes, drilled rotor and separate fixed caliper so the brake stays still as the rim turns. |
+| 0029 | Orchard Paddle | Extended the axle sleeve from the retaining collar into the wheel center. Deep V-shaped field lugs, lock pin and agricultural hub. |
+| 0030 | Hub Motor | Extended the axle sleeve from the retaining collar into the wheel center. Recessed the angled cooling fins into a sealed hub motor with an insulating band and a lightning mark. |
+| 0031 | Dune Balloon | Extended the axle sleeve from the retaining collar into the wheel center. Low-pressure balloon casing and curved transverse paddles that roll over the outer shoulder. |
+| 0032 | Race Slick | Extended the axle sleeve from the retaining collar into the wheel center. Squared slick shoulders, twin wear grooves, gold tire chalk, three-ear center lock and open seven-spoke wheel. |
 
 ## 0033–0040
 
@@ -25,14 +25,14 @@ The two columns on the left show the first release. The right pair shows the rev
 
 | ID | Asset | What changed |
 |---|---|---|
-| 0033 | Dual Freight | Centered the shared axle between the twins and turned both hub faces out. Spaced the casings with a ribbed hub sleeve. |
-| 0034 | Log Spikes | Staggered two rows of carbide points in steel sockets and tapered the timber guard around a copper-bolted cap. |
+| 0033 | Dual Freight | Extended the axle sleeve from the retaining collar into the wheel center. Centered the shared axle between the twins and turned both hub faces out. Spaced the casings with a ribbed hub sleeve. |
+| 0034 | Log Spikes | Extended the axle sleeve from the retaining collar into the wheel center. Staggered two rows of carbide points in steel sockets and tapered the timber guard around a copper-bolted cap. |
 | 0035 | Antique Cart | Six curved felloes, alternating timber grain and ferrules at the spoke roots. Bound the nave with bronze bands beneath the iron tire. |
 | 0036 | Dock Caster | Offset the swivel behind the axle. Bolted mounting plate, parking pedal, fork-shaped yoke and rolling core now turn on separate axes. |
 | 0037 | Mine Steel | Tapered rail-running surface and deep inboard flange. Recessed the web and added seven cast ribs, a stepped bearing retainer and an inboard axle socket. |
-| 0038 | Run Flat | Recessed the open wheel behind a ring of twelve stepped, removable run-flat shoes with visible retaining screws. |
-| 0039 | River Paddle | Changed flat bars to eight cupped water scoops with return cheeks, a bronze center and open drainage around the axle. |
-| 0040 | Formula Fan | Added a shrouded centrifugal impeller, swept cross-drilled alloy center and offset outer rain grooves. |
+| 0038 | Run Flat | Extended the axle sleeve from the retaining collar into the wheel center. Recessed the open wheel behind a ring of twelve stepped, removable run-flat shoes with visible retaining screws. |
+| 0039 | River Paddle | Extended the axle sleeve from the retaining collar into the wheel center. Changed flat bars to eight cupped water scoops with return cheeks, a bronze center and open drainage around the axle. |
+| 0040 | Formula Fan | Extended the axle sleeve from the retaining collar into the wheel center. Added a shrouded centrifugal impeller, swept cross-drilled alloy center and offset outer rain grooves. |
 
 ## 0041–0048
 
@@ -40,8 +40,8 @@ The two columns on the left show the first release. The right pair shows the rev
 
 | ID | Asset | What changed |
 |---|---|---|
-| 0041 | Beadlock Mud | Exposed the split five-spoke casting inside an offset red beadlock ring and tucked alternating mud bars over the shoulder. |
-| 0042 | Snow Drum | Wide snow drum with staggered split ice knives, narrow wear tips and a reinforcing web between the two shoulders. |
+| 0041 | Beadlock Mud | Extended the axle sleeve from the retaining collar into the wheel center. Exposed the split five-spoke casting inside an offset red beadlock ring and tucked alternating mud bars over the shoulder. |
+| 0042 | Snow Drum | Extended the axle sleeve from the retaining collar into the wheel center. Wide snow drum with staggered split ice knives, narrow wear tips and a reinforcing web between the two shoulders. |
 | 0043 | Moon Mesh | Wove opposite helical wire paths over seven spring hoops. Radial spokes now connect to two braced end plates, with no solid tire core. |
 | 0044 | Halftrack Conversion | Redesigned the rail as a rocking bogie with separate front and rear sprockets, a central drive adapter, lower rollers and chevron grouser shoes. |
 | 0045 | Coilover Standard | Bored bronze-adjusted shock with dust gaiter, rubber eye inserts and a red coil that compresses with the cap. |
@@ -116,12 +116,12 @@ The two columns on the left show the first release. The right pair shows the rev
 | ID | Asset | What changed |
 |---|---|---|
 | 0081 | Turntable Bed | Shifted the stops outside the slew, attached the index marks to the platter and inset an antislip rubber disc over a circular bearing. |
-| 0082 | Garden Cart | Built a loaded-side garden trailer with green tongue-and-groove boards, a folding gate with brass grab handle, front tie rings and a winding stand. |
+| 0082 | Garden Cart | Built a loaded-side garden trailer with green tongue-and-groove boards, a folding gate with brass grab handle, front tie rings and a winding stand. Mounted the tailgate barrels between two cheeks on the garden wagon. |
 | 0083 | Enclosed Box | Cut out the filled box, hung two opening doors on the rear posts and fitted a wood floor, inside stringers and signwritten sun roundels. |
 | 0084 | Tilting Bed | Moved the pivot above the tandem carriage and shortened the fixed rails. The wood deck and two open runways tilt as a single carrier. |
-| 0085 | Caravan | Rounded two-tone touring shell with an opening porthole door, fold-out step, timber galley, bunk cushions, curtains and collared gas cylinders. |
-| 0086 | Horse Float | Hollow horse float with padded kick panels, barred vents, leather tack trunks, gilt horseshoes and a full-height rear panel that doubles as a ribbed entry ramp. |
-| 0087 | Sailboat Bunk | Opened the keel channel, pitched the two carpeted bunks inward and added six guide rollers, a bow support and a rotating winch handle. |
+| 0085 | Caravan | Rounded two-tone touring shell with an opening porthole door, fold-out step, timber galley, bunk cushions, curtains and collared gas cylinders. Welded stands for the bottle guards and bedded the tail lamps in metal cups. |
+| 0086 | Horse Float | Hollow horse float with padded kick panels, barred vents, leather tack trunks, gilt horseshoes and a full-height rear panel that doubles as a ribbed entry ramp. Supported the ramp pivots on return brackets at the two rear corners. |
+| 0087 | Sailboat Bunk | Opened the keel channel, pitched the two carpeted bunks inward and added six guide rollers, a bow support and a rotating winch handle. Tied the side guide posts and intermediate keel rollers into the trailer rails with dropped crossmembers. |
 | 0088 | Logging Dolly | Built two rubber-topped transverse sleepers with removable barred stakes, top hooks, twin strap reels and narrow cream bands visible above a log load. |
 
 ## 0089–0096
@@ -133,7 +133,7 @@ The two columns on the left show the first release. The right pair shows the rev
 | 0089 | Tanker Trailer | Formed a tank with domed ends on saddles, circumferential hoops, water-drop medallions, clipped hoses, handwheel and a bent return ladder. |
 | 0090 | Flat Rack | Built an articulated 10 m transporter on four twin-wheel axles with gooseneck, kingpin, landing legs, 26 lashing eyes, corner flags and two detachable supported side decks for the farmhouse move. |
 | 0091 | Refrigerated Pod | Cut a real insulated bay with twin rear locking bars, two moving condenser fans, refrigerant returns and a cold-store temperature display. |
-| 0092 | Double Axle Dump | Separated the entire tipping skip and its top-hung gate, added orange flanges and a lifting ram that follows the underside during travel. Seated the tipping body above a tandem wagon chassis with electrical controls and matching service hoses ahead of the lift. |
+| 0092 | Double Axle Dump | Separated the entire tipping skip and its top-hung gate, added orange flanges and a lifting ram that follows the underside during travel. Seated the tipping body above a tandem wagon chassis with electrical controls and matching service hoses ahead of the lift. Seated the six side reflectors in brackets on the tipper. |
 | 0093 | Folding Camper | Lifting hard top with a compressible canvas bellows, rolled window flaps, external luggage rails and two strapped chests on the drawbar. |
 | 0094 | Cable Reel | Loaded the empty supports with a wood-flanged rotating spool, twenty concentric turns of service cable and a fixed payoff roller. |
 | 0095 | Trailer Ski | Bent laminated ski tips into steel-edged runners, replaced the reel stand with a low violet rescue sled, continuous rails, rope loops and an open tail. |
@@ -152,7 +152,7 @@ The two columns on the left show the first release. The right pair shows the rev
 | 0101 | Bale Spear | Forged a long central tine and shorter stabilising pair, each tapering from a bolted replaceable socket. Added the standard four-pin carriage. |
 | 0102 | Scissor Table | Cut complementary scissor arms at two offsets with a shared mid-pin. A fixed-length linkage tracks the moving work surface and foot rails. |
 | 0103 | Gantry Hook | Replaced the unsupported rail with a gusseted gantry. The wheeled trolley carries twin moving lines and a vertically adjustable, latched hook. |
-| 0104 | Bucket Loader | Reshaped the bucket into a bent sheet with worn side cheeks, seven bolt-on teeth, outer ribs and a live curl pivot at the mounting tube. |
+| 0104 | Bucket Loader | Reshaped the bucket into a bent sheet with worn side cheeks, seven bolt-on teeth, outer ribs and a live curl pivot at the mounting tube. Mounted the bucket ears on paired reinforcement pads. |
 
 ## 0105–0112
 
@@ -269,7 +269,7 @@ The two columns on the left show the first release. The right pair shows the rev
 | 0162 | Vintage Bumper | Bent a chrome bar around the pickup nose with vertical rubber buffers and a rolled-edge 1954 plate. |
 | 0163 | Rally Bar | Set two wide amber lamps outside a white driving pair, each with a rear pigtail and wired socket on the tubular hoop. |
 | 0164 | Bull Guard | Wrapped twin brush hoops around the lamp corners with central rubber pads, amber markers and a lower sump hoop. |
-| 0165 | Plow Blade | Bent the plow face around five back ribs with a replaceable bolted edge, two sight poles and lift guides for 272 mm of clearance. |
+| 0165 | Plow Blade | Bent the plow face around five back ribs with a replaceable bolted edge, two sight poles and lift guides for 272 mm of clearance. Lined both plow slides with thin runner plates. |
 | 0166 | Radiator Mesh | Clipped the diamond wire to a chromed grille surround with a little enamel badge and standoff brackets. |
 | 0167 | Side Rails | Raised the pickup box with two clamped timber rails, round corner tubes, four upper tie rings and orange front reflectors. |
 | 0168 | Cabin Guard | Separated the lower kick rails from an open diamond window guard and fitted the base gussets to the pickup floor. |
@@ -325,7 +325,7 @@ The two columns on the left show the first release. The right pair shows the rev
 
 | ID | Asset | What changed |
 |---|---|---|
-| 0193 | Pusher Prop | Twisted the five fan blades through cambered sections, isolated the rotor behind two guards and built a trussed load bed mount. |
+| 0193 | Pusher Prop | Twisted the five fan blades through cambered sections, isolated the rotor behind two guards and built a trussed load bed mount. Fitted a stub shaft between the pusher propeller and its guard bearing. |
 | 0194 | Deploy Ramp | Lengthened a folding ramp to reach the road from truck 0006 with side rollers, return hinge and transverse anti-slip treads. |
 | 0195 | Sheep Badge | Sculpted a sheep badge in shallow relief with two-tone ears, a clipped wool curl, split lip and threaded brass backing. |
 | 0196 | Star Cap | Embossed ten separate facets into a five-point hub star with an inset enamel border and five silver rivets. |

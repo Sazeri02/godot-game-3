@@ -1,6 +1,7 @@
 """Garage driving views, attachment points, motion and silhouette changes."""
 
 from specialist import *
+from rig_seats import truck_seats
 
 
 def build(ident, family, index, name, fn):
@@ -35,6 +36,7 @@ def build(ident, family, index, name, fn):
 
 
 def finish(ident, family, index, name):
+    truck_seats(ident)
     if ident >= 15:
         clear_moving(
             (

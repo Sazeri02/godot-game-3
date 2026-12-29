@@ -203,7 +203,9 @@ def outer_rim(seat, c, lugs, spoke=False, flange=steel):
         cyl((0.509, 0, 0.141), 0.037, 0.13, iron, X, 0, 6)
         cyl((0.58, 0, 0.141), 0.025, 0.056, flange, X, 0, 6)
     cyl((0.54, 0, 0), 0.096, 0.131, flange, X, 0.019, n=12)
+    cyl((-0.291, 0, 0), 0.141, 0.292, gun, X, 0.009, n=14)
     cyl((-0.397, 0, 0), 0.169, 0.088, gun, X, 0.011, n=14)
+    edit("Extended the axle sleeve from the retaining collar into the wheel center")
     cyl((-0.445, 0, 0), 0.079, 0.018, ink, X, 0, n=12)
 
 

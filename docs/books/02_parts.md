@@ -12,24 +12,24 @@ Each plate shows the actual GLBs rendered in Blender. Sizes below use Godot X ×
 
 | ID | Model · GLB | Family | Size (m) | Triangles | Source |
 |---|---|---|---|---:|---|
-| 0025 | [Road Radial](../../game/art/02_parts/wheels/0025_road_radial.glb) | Wheels | 0.291 × 0.757 × 0.757 | 5,104 | [Blend](../../authoring/blends/02_parts/0025_wheels.blend) |
-| 0026 | [Bakery Whitewall](../../game/art/02_parts/wheels/0026_bakery_whitewall.glb) | Wheels | 0.266 × 0.748 × 0.748 | 5,500 | [Blend](../../authoring/blends/02_parts/0025_wheels.blend) |
-| 0027 | [Alpine Chain](../../game/art/02_parts/wheels/0027_alpine_chain.glb) | Wheels | 0.340 × 0.808 × 0.808 | 11,052 | [Blend](../../authoring/blends/02_parts/0025_wheels.blend) |
-| 0028 | [Rally Spokes](../../game/art/02_parts/wheels/0028_rally_spokes.glb) | Wheels | 0.269 × 0.754 × 0.754 | 5,645 | [Blend](../../authoring/blends/02_parts/0025_wheels.blend) |
-| 0029 | [Orchard Paddle](../../game/art/02_parts/wheels/0029_orchard_paddle.glb) | Wheels | 0.528 × 1.445 × 1.471 | 4,926 | [Blend](../../authoring/blends/02_parts/0025_wheels.blend) |
-| 0030 | [Hub Motor](../../game/art/02_parts/wheels/0030_hub_motor.glb) | Wheels | 0.297 × 0.701 × 0.702 | 5,928 | [Blend](../../authoring/blends/02_parts/0025_wheels.blend) |
-| 0031 | [Dune Balloon](../../game/art/02_parts/wheels/0031_dune_balloon.glb) | Wheels | 0.621 × 1.149 × 1.149 | 5,350 | [Blend](../../authoring/blends/02_parts/0025_wheels.blend) |
-| 0032 | [Race Slick](../../game/art/02_parts/wheels/0032_race_slick.glb) | Wheels | 0.407 × 0.754 × 0.754 | 5,368 | [Blend](../../authoring/blends/02_parts/0025_wheels.blend) |
+| 0025 | [Road Radial](../../game/art/02_parts/wheels/0025_road_radial.glb) | Wheels | 0.291 × 0.757 × 0.757 | 5,132 | [Blend](../../authoring/blends/02_parts/0025_wheels.blend) |
+| 0026 | [Bakery Whitewall](../../game/art/02_parts/wheels/0026_bakery_whitewall.glb) | Wheels | 0.266 × 0.748 × 0.748 | 5,528 | [Blend](../../authoring/blends/02_parts/0025_wheels.blend) |
+| 0027 | [Alpine Chain](../../game/art/02_parts/wheels/0027_alpine_chain.glb) | Wheels | 0.340 × 0.808 × 0.808 | 11,120 | [Blend](../../authoring/blends/02_parts/0025_wheels.blend) |
+| 0028 | [Rally Spokes](../../game/art/02_parts/wheels/0028_rally_spokes.glb) | Wheels | 0.269 × 0.754 × 0.754 | 5,665 | [Blend](../../authoring/blends/02_parts/0025_wheels.blend) |
+| 0029 | [Orchard Paddle](../../game/art/02_parts/wheels/0029_orchard_paddle.glb) | Wheels | 0.528 × 1.445 × 1.471 | 4,994 | [Blend](../../authoring/blends/02_parts/0025_wheels.blend) |
+| 0030 | [Hub Motor](../../game/art/02_parts/wheels/0030_hub_motor.glb) | Wheels | 0.297 × 0.701 × 0.702 | 5,956 | [Blend](../../authoring/blends/02_parts/0025_wheels.blend) |
+| 0031 | [Dune Balloon](../../game/art/02_parts/wheels/0031_dune_balloon.glb) | Wheels | 0.621 × 1.149 × 1.149 | 5,418 | [Blend](../../authoring/blends/02_parts/0025_wheels.blend) |
+| 0032 | [Race Slick](../../game/art/02_parts/wheels/0032_race_slick.glb) | Wheels | 0.407 × 0.754 × 0.754 | 5,388 | [Blend](../../authoring/blends/02_parts/0025_wheels.blend) |
 | 0033 | [Dual Freight](../../game/art/02_parts/wheels/0033_dual_freight.glb) | Wheels | 0.723 × 1.016 × 1.016 | 10,226 | [Blend](../../authoring/blends/02_parts/0025_wheels.blend) |
-| 0034 | [Log Spikes](../../game/art/02_parts/wheels/0034_log_spikes.glb) | Wheels | 0.508 × 1.341 × 1.341 | 7,462 | [Blend](../../authoring/blends/02_parts/0025_wheels.blend) |
+| 0034 | [Log Spikes](../../game/art/02_parts/wheels/0034_log_spikes.glb) | Wheels | 0.508 × 1.341 × 1.341 | 7,530 | [Blend](../../authoring/blends/02_parts/0025_wheels.blend) |
 | 0035 | [Antique Cart](../../game/art/02_parts/wheels/0035_antique_cart.glb) | Wheels | 0.197 × 1.068 × 1.068 | 2,620 | [Blend](../../authoring/blends/02_parts/0035_wheels.blend) |
 | 0036 | [Dock Caster](../../game/art/02_parts/wheels/0036_dock_caster.glb) | Wheels | 0.271 × 0.531 × 0.441 | 1,868 | [Blend](../../authoring/blends/02_parts/0035_wheels.blend) |
 | 0037 | [Mine Steel](../../game/art/02_parts/wheels/0037_mine_steel.glb) | Wheels | 0.186 × 0.784 × 0.784 | 2,700 | [Blend](../../authoring/blends/02_parts/0035_wheels.blend) |
-| 0038 | [Run Flat](../../game/art/02_parts/wheels/0038_run_flat.glb) | Wheels | 0.343 × 0.825 × 0.825 | 5,858 | [Blend](../../authoring/blends/02_parts/0035_wheels.blend) |
-| 0039 | [River Paddle](../../game/art/02_parts/wheels/0039_river_paddle.glb) | Wheels | 0.437 × 1.204 × 1.204 | 5,114 | [Blend](../../authoring/blends/02_parts/0035_wheels.blend) |
-| 0040 | [Formula Fan](../../game/art/02_parts/wheels/0040_formula_fan.glb) | Wheels | 0.330 × 0.759 × 0.760 | 6,748 | [Blend](../../authoring/blends/02_parts/0035_wheels.blend) |
-| 0041 | [Beadlock Mud](../../game/art/02_parts/wheels/0041_beadlock_mud.glb) | Wheels | 0.446 × 1.080 × 1.104 | 5,887 | [Blend](../../authoring/blends/02_parts/0035_wheels.blend) |
-| 0042 | [Snow Drum](../../game/art/02_parts/wheels/0042_snow_drum.glb) | Wheels | 0.498 × 1.191 × 1.191 | 5,718 | [Blend](../../authoring/blends/02_parts/0035_wheels.blend) |
+| 0038 | [Run Flat](../../game/art/02_parts/wheels/0038_run_flat.glb) | Wheels | 0.343 × 0.825 × 0.825 | 5,886 | [Blend](../../authoring/blends/02_parts/0035_wheels.blend) |
+| 0039 | [River Paddle](../../game/art/02_parts/wheels/0039_river_paddle.glb) | Wheels | 0.437 × 1.204 × 1.204 | 5,170 | [Blend](../../authoring/blends/02_parts/0035_wheels.blend) |
+| 0040 | [Formula Fan](../../game/art/02_parts/wheels/0040_formula_fan.glb) | Wheels | 0.330 × 0.759 × 0.760 | 6,768 | [Blend](../../authoring/blends/02_parts/0035_wheels.blend) |
+| 0041 | [Beadlock Mud](../../game/art/02_parts/wheels/0041_beadlock_mud.glb) | Wheels | 0.446 × 1.080 × 1.104 | 5,943 | [Blend](../../authoring/blends/02_parts/0035_wheels.blend) |
+| 0042 | [Snow Drum](../../game/art/02_parts/wheels/0042_snow_drum.glb) | Wheels | 0.498 × 1.191 × 1.191 | 5,786 | [Blend](../../authoring/blends/02_parts/0035_wheels.blend) |
 | 0043 | [Moon Mesh](../../game/art/02_parts/wheels/0043_moon_mesh.glb) | Wheels | 0.424 × 1.149 × 1.145 | 7,040 | [Blend](../../authoring/blends/02_parts/0035_wheels.blend) |
 
 ## 0044–0062
@@ -90,17 +90,17 @@ Each plate shows the actual GLBs rendered in Blender. Sizes below use Godot X ×
 
 | ID | Model · GLB | Family | Size (m) | Triangles | Source |
 |---|---|---|---|---:|---|
-| 0082 | [Garden Cart](../../game/art/02_parts/trailers/0082_garden_cart.glb) | Trailers | 1.979 × 1.026 × 2.849 | 9,705 | [Blend](../../authoring/blends/02_parts/0082_trailers.blend) |
+| 0082 | [Garden Cart](../../game/art/02_parts/trailers/0082_garden_cart.glb) | Trailers | 1.979 × 1.026 × 2.849 | 9,961 | [Blend](../../authoring/blends/02_parts/0082_trailers.blend) |
 | 0083 | [Enclosed Box](../../game/art/02_parts/trailers/0083_enclosed_box.glb) | Trailers | 2.418 × 2.322 × 3.982 | 12,189 | [Blend](../../authoring/blends/02_parts/0082_trailers.blend) |
 | 0084 | [Tilting Bed](../../game/art/02_parts/trailers/0084_tilting_bed.glb) | Trailers | 2.522 × 1.094 × 5.795 | 14,952 | [Blend](../../authoring/blends/02_parts/0082_trailers.blend) |
-| 0085 | [Caravan](../../game/art/02_parts/trailers/0085_caravan.glb) | Trailers | 2.561 × 2.620 × 4.972 | 18,303 | [Blend](../../authoring/blends/02_parts/0082_trailers.blend) |
-| 0086 | [Horse Float](../../game/art/02_parts/trailers/0086_horse_float.glb) | Trailers | 2.454 × 3.022 × 4.533 | 16,670 | [Blend](../../authoring/blends/02_parts/0082_trailers.blend) |
-| 0087 | [Sailboat Bunk](../../game/art/02_parts/trailers/0087_sailboat_bunk.glb) | Trailers | 2.395 × 1.540 × 4.972 | 13,085 | [Blend](../../authoring/blends/02_parts/0082_trailers.blend) |
+| 0085 | [Caravan](../../game/art/02_parts/trailers/0085_caravan.glb) | Trailers | 2.561 × 2.620 × 4.972 | 18,535 | [Blend](../../authoring/blends/02_parts/0082_trailers.blend) |
+| 0086 | [Horse Float](../../game/art/02_parts/trailers/0086_horse_float.glb) | Trailers | 2.454 × 3.022 × 4.533 | 16,906 | [Blend](../../authoring/blends/02_parts/0082_trailers.blend) |
+| 0087 | [Sailboat Bunk](../../game/art/02_parts/trailers/0087_sailboat_bunk.glb) | Trailers | 2.395 × 1.540 × 4.972 | 13,199 | [Blend](../../authoring/blends/02_parts/0082_trailers.blend) |
 | 0088 | [Logging Dolly](../../game/art/02_parts/trailers/0088_logging_dolly.glb) | Trailers | 2.586 × 2.430 × 3.530 | 14,894 | [Blend](../../authoring/blends/02_parts/0082_trailers.blend) |
 | 0089 | [Tanker Trailer](../../game/art/02_parts/trailers/0089_tanker_trailer.glb) | Trailers | 2.603 × 2.553 × 5.417 | 18,085 | [Blend](../../authoring/blends/02_parts/0082_trailers.blend) |
 | 0090 | [Flat Rack](../../game/art/02_parts/trailers/0090_flat_rack.glb) | Trailers | 7.113 × 1.698 × 13.473 | 29,428 | [Blend](../../authoring/blends/02_parts/0082_trailers.blend) |
 | 0091 | [Refrigerated Pod](../../game/art/02_parts/trailers/0091_refrigerated_pod.glb) | Trailers | 2.582 × 2.617 × 4.369 | 18,510 | [Blend](../../authoring/blends/02_parts/0082_trailers.blend) |
-| 0092 | [Double Axle Dump](../../game/art/02_parts/trailers/0092_double_axle_dump.glb) | Trailers | 2.712 × 1.872 × 4.379 | 16,827 | [Blend](../../authoring/blends/02_parts/0092_trailers.blend) |
+| 0092 | [Double Axle Dump](../../game/art/02_parts/trailers/0092_double_axle_dump.glb) | Trailers | 2.712 × 1.872 × 4.379 | 17,067 | [Blend](../../authoring/blends/02_parts/0092_trailers.blend) |
 | 0093 | [Folding Camper](../../game/art/02_parts/trailers/0093_folding_camper.glb) | Trailers | 2.433 × 2.546 × 3.471 | 11,183 | [Blend](../../authoring/blends/02_parts/0092_trailers.blend) |
 | 0094 | [Cable Reel](../../game/art/02_parts/trailers/0094_cable_reel.glb) | Trailers | 2.566 × 2.105 × 3.756 | 19,729 | [Blend](../../authoring/blends/02_parts/0092_trailers.blend) |
 | 0095 | [Trailer Ski](../../game/art/02_parts/trailers/0095_trailer_ski.glb) | Trailers | 1.566 × 1.296 × 3.982 | 6,173 | [Blend](../../authoring/blends/02_parts/0092_trailers.blend) |
@@ -119,7 +119,7 @@ Each plate shows the actual GLBs rendered in Blender. Sizes below use Godot X ×
 | 0101 | [Bale Spear](../../game/art/02_parts/lifting/0101_bale_spear.glb) | Lifting | 1.610 × 0.623 × 1.887 | 1,921 | [Blend](../../authoring/blends/02_parts/0096_lifting.blend) |
 | 0102 | [Scissor Table](../../game/art/02_parts/lifting/0102_scissor_table.glb) | Lifting | 1.574 × 1.337 × 1.951 | 2,256 | [Blend](../../authoring/blends/02_parts/0096_lifting.blend) |
 | 0103 | [Gantry Hook](../../game/art/02_parts/lifting/0103_gantry_hook.glb) | Lifting | 2.543 × 2.334 × 1.092 | 2,507 | [Blend](../../authoring/blends/02_parts/0096_lifting.blend) |
-| 0104 | [Bucket Loader](../../game/art/02_parts/lifting/0104_bucket_loader.glb) | Lifting | 1.879 × 1.022 × 1.730 | 1,838 | [Blend](../../authoring/blends/02_parts/0096_lifting.blend) |
+| 0104 | [Bucket Loader](../../game/art/02_parts/lifting/0104_bucket_loader.glb) | Lifting | 1.879 × 1.022 × 1.730 | 1,926 | [Blend](../../authoring/blends/02_parts/0096_lifting.blend) |
 | 0105 | [Log Grapple](../../game/art/02_parts/lifting/0105_log_grapple.glb) | Lifting | 1.800 × 1.611 × 1.394 | 1,764 | [Blend](../../authoring/blends/02_parts/0096_lifting.blend) |
 | 0106 | [Hand Crank](../../game/art/02_parts/rigging/0106_hand_crank.glb) | Rigging | 0.730 × 0.414 × 0.376 | 3,044 | [Blend](../../authoring/blends/02_parts/0106_rigging.blend) |
 | 0107 | [Hydraulic Drum](../../game/art/02_parts/rigging/0107_hydraulic_drum.glb) | Rigging | 1.231 × 0.485 × 0.458 | 5,450 | [Blend](../../authoring/blends/02_parts/0106_rigging.blend) |
@@ -201,7 +201,7 @@ Each plate shows the actual GLBs rendered in Blender. Sizes below use Godot X ×
 | 0162 | [Vintage Bumper](../../game/art/02_parts/armor/0162_vintage_bumper.glb) | Armor | 2.275 × 0.394 × 0.369 | 2,702 | [Blend](../../authoring/blends/02_parts/0162_armor.blend) |
 | 0163 | [Rally Bar](../../game/art/02_parts/armor/0163_rally_bar.glb) | Armor | 1.449 × 0.635 × 0.362 | 3,928 | [Blend](../../authoring/blends/02_parts/0162_armor.blend) |
 | 0164 | [Bull Guard](../../game/art/02_parts/armor/0164_bull_guard.glb) | Armor | 2.179 × 0.986 × 0.301 | 1,585 | [Blend](../../authoring/blends/02_parts/0162_armor.blend) |
-| 0165 | [Plow Blade](../../game/art/02_parts/armor/0165_plow_blade.glb) | Armor | 2.546 × 1.113 × 0.797 | 1,583 | [Blend](../../authoring/blends/02_parts/0162_armor.blend) |
+| 0165 | [Plow Blade](../../game/art/02_parts/armor/0165_plow_blade.glb) | Armor | 2.546 × 1.113 × 0.797 | 1,671 | [Blend](../../authoring/blends/02_parts/0162_armor.blend) |
 | 0166 | [Radiator Mesh](../../game/art/02_parts/armor/0166_radiator_mesh.glb) | Armor | 1.166 × 0.849 × 0.212 | 1,722 | [Blend](../../authoring/blends/02_parts/0162_armor.blend) |
 | 0167 | [Side Rails](../../game/art/02_parts/armor/0167_side_rails.glb) | Armor | 1.867 × 0.618 × 1.549 | 2,680 | [Blend](../../authoring/blends/02_parts/0162_armor.blend) |
 | 0168 | [Cabin Guard](../../game/art/02_parts/armor/0168_cabin_guard.glb) | Armor | 1.437 × 1.191 × 0.308 | 1,180 | [Blend](../../authoring/blends/02_parts/0162_armor.blend) |
@@ -236,7 +236,7 @@ Each plate shows the actual GLBs rendered in Blender. Sizes below use Godot X ×
 | 0190 | [Spin Deck](../../game/art/02_parts/experimental/0190_spin_deck.glb) | Experimental | 1.490 × 0.239 × 1.490 | 3,212 | [Blend](../../authoring/blends/02_parts/0190_experimental.blend) |
 | 0191 | [Air Cushion](../../game/art/02_parts/experimental/0191_air_cushion.glb) | Experimental | 1.317 × 0.784 × 1.419 | 4,384 | [Blend](../../authoring/blends/02_parts/0190_experimental.blend) |
 | 0192 | [Ground Anchor](../../game/art/02_parts/experimental/0192_ground_anchor.glb) | Experimental | 0.708 × 1.121 × 0.312 | 1,990 | [Blend](../../authoring/blends/02_parts/0190_experimental.blend) |
-| 0193 | [Pusher Prop](../../game/art/02_parts/experimental/0193_pusher_prop.glb) | Experimental | 1.428 × 1.577 × 0.865 | 4,563 | [Blend](../../authoring/blends/02_parts/0190_experimental.blend) |
+| 0193 | [Pusher Prop](../../game/art/02_parts/experimental/0193_pusher_prop.glb) | Experimental | 1.428 × 1.577 × 0.865 | 4,631 | [Blend](../../authoring/blends/02_parts/0190_experimental.blend) |
 | 0194 | [Deploy Ramp](../../game/art/02_parts/experimental/0194_deploy_ramp.glb) | Experimental | 1.408 × 0.989 × 2.957 | 3,020 | [Blend](../../authoring/blends/02_parts/0190_experimental.blend) |
 | 0195 | [Sheep Badge](../../game/art/02_parts/trim/0195_sheep_badge.glb) | Trim | 0.378 × 0.324 × 0.297 | 3,042 | [Blend](../../authoring/blends/02_parts/0195_trim.blend) |
 

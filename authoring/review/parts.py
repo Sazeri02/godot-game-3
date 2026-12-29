@@ -1,6 +1,7 @@
 """Fitting the garage components to their attachment points."""
 
 from running_gear import *
+from rig_seats import trailer_seats
 from engines import block, alternate
 from decks import make_bed
 from towing import towable
@@ -52,6 +53,7 @@ def build(ident, family, index, name, fn):
 
 
 def finish(ident, family, index, name):
+    trailer_seats(ident)
     if family == "wheels":
         if index == 3:
             focus("Brake", "Fixed red caliper. Spin the rim and rotor together.")
