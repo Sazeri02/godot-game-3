@@ -86,3 +86,15 @@ python authoring/trailer.py edit build/first.avi build/take2.mp4 --replace build
 ```
 
 The contact sheet requires Pillow. The edit uses FFmpeg with libx264 and the built-in AAC encoder. Capture can run far below real time with a software renderer. The output is 1280 × 720 with a 48 kHz stereo track.
+
+## GitHub playtest archive
+
+The `windows-playtest` branch contains only the Windows build pieces and launch instructions. Its GitHub ZIP avoids the full asset history. The ordinary Windows export ZIP from [package.py](../authoring/package.py) already has the two final files.
+
+To reproduce the download folder from a verified package, supply a fresh target directory.
+
+```sh
+python authoring/windows_download.py build/dist/Dont-Drop-It-Windows-x86_64.zip build/download
+```
+
+The [splitter](../authoring/windows_download.py) writes consecutive binary pieces, a short guide, the original SHA-256 values and an ASCII command file with an explicit list for Windows `copy /b`. The command file checks both assembled sizes, leaves existing builds alone and does not launch the game. After unpacking on Windows run `Assemble.cmd`, compare the results to `SHA256.txt` and open the EXE.
