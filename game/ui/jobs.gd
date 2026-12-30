@@ -83,6 +83,7 @@ func _garage() -> void:
     round_button("collection",Vector2(59,h-60),"cube","Model gallery",32.)
     round_button("shelf",Vector2(140,h-60),"cup","Trophy shelf",32.)
     round_button("fleet",Vector2(221,h-60),"truck","Vehicle shed",32.)
+    round_button("album",Vector2(302,h-60),"camera","Postcard album",32.)
     var area:=Rect2(w-381.,h-103,351.,73.)
     var hovered:=register("ticket",area.grow(3.))
     if hovered:selected(area,20.)

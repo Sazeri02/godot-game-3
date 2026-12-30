@@ -311,3 +311,87 @@ func _confirm() -> void:
     chip("cancel",p+Vector2(-145.,75.),Vector2(235.,59.),"Go back","back",PAGE,COCOA,26)
     var label:="Leave" if leaving else ("Retry" if retry else "Quit")
     chip("confirm",p+Vector2(145.,75.),Vector2(235.,59.),label,"check",YOLK,COCOA,26)
+
+const Prints:=preload("res://play/postcards.gd")
+
+func _print_photo(pic:Texture2D,frame:Rect2,crop:=true) -> void:
+    if not pic:return
+    var size:=pic.get_size()
+    var f:=frame.size/size
+    if crop:
+        var region:=frame.size/maxf(f.x,f.y)
+        draw_texture_rect_region(pic,frame,Rect2((size-region)*.5,region))
+    else:
+        size*=minf(f.x,f.y)
+        draw_texture_rect(pic,Rect2(frame.get_center()-size*.5,size),false)
+
+func _album() -> void:
+    var book:Prints=host.album
+    shade(.52,COCOA)
+    section("Postcard album","%d favourites"%book.entries.size() if book.favorites_only else "Your pictures from the road and the model gallery")
+    back("Garage")
+    chip("folder",Vector2(w-137.,54.),Vector2(218.,56.),"Open folder","mail",PAGE,COCOA,24)
+    if not book.entries:
+        var empty:=Rect2(home-Vector2(316.,189.),Vector2(632.,378.))
+        board(empty,16.,PAGE)
+        inset(empty.grow(-22.),11.,FOAM)
+        symbol("camera",home-Vector2(0.,116.),36.,RUST,FOAM)
+        text_at("Send yourself a postcard",home-Vector2(0.,52.),38,COCOA)
+        paragraph("During a delivery or in the model gallery, pick the camera to save a picture. Your postcards will appear here.",home+Vector2(0.,15.),534.,24,UMBER,.5)
+        chip("collection",home+Vector2(0.,117.),Vector2(275.,58.),"Model gallery","cube",YOLK)
+        return
+    var width:=minf(415.,(w-110.)/3.)
+    var height:=minf(286.,(h-228.)*.5)
+    var dim:=Vector2(width,height)
+    for i in range(book.first,mini(book.first+book.PER_PAGE,book.entries.size())):
+        var card:Dictionary=book.entries[i]
+        var rel:=i-book.first
+        var tag:="enlarge."+str(i)
+        var pos:=home+Vector2((rel%3-1)*(width+24.),(floorf(rel/3.)-.5)*(height+23.)+9.)
+        var rect:=Rect2(pos-dim*.5,dim)
+        var hover_print:=register(tag,rect,card.title)
+        if hover_print:rect.position.y-=5.
+        board(rect,9.,SUN if hover_print else FOAM,COCOA,4.)
+        if hover_print:selected(rect,10.)
+        var inset_pic:=Rect2(rect.position+Vector2(11.,11.),dim-Vector2(22.,65.))
+        draw_rect(inset_pic,COCOA)
+        var tex:Texture2D=book.thumbs.get(i)
+        if tex:_print_photo(tex,inset_pic)
+        elif book.thumbs.has(i):text_at("Picture unavailable",inset_pic.get_center(),25,FOAM)
+        else:symbol("camera",inset_pic.get_center(),24.,PAGE,COCOA)
+        var footer:=Vector2(rect.position.x+16.,rect.end.y-27.)
+        text_at(card.title,footer,25,COCOA,.0,width-157.)
+        text_at(card.date,footer+Vector2(width-31.,1.),19,UMBER,1.,113.,true)
+        button_pin(Vector2(pos.x,rect.position.y+4.),8.,[RUST,BLUE,PINE][i%3])
+        if host.profile.photos.get(card.name,false)==true:
+            star(inset_pic.position+Vector2(24.,24.),18.,SUN,COCOA)
+    page_controls(Vector2(mid,h-52.),236.,floori(book.first/float(book.PER_PAGE)),book.pages(),"album_page")
+    chip("favorites",Vector2(147.,h-52.),Vector2(233.,55.),"Show all" if book.favorites_only else "Favourites","star",YOLK if book.favorites_only else FOAM,COCOA,24)
+    badge(Vector2(w-134.,h-52.),"%d pictures"%book.total if book.total!=1 else "1 picture","camera",220.,COCOA,FOAM,22)
+
+func _enlargement() -> void:
+    var book:Prints=host.album
+    var i:=book.selected
+    if i<0:return
+    var card:Dictionary=book.entries[i]
+    shade(1.,BLACK)
+    if book.full:
+        _print_photo(book.full,Rect2(Vector2.ZERO,Vector2(w,h)),false)
+    else:text_at("Picture unavailable",home,38,FOAM)
+    if host.hide_ui:return
+    fade(true,.23,.68)
+    fade(false,.21,.69)
+    back("Album")
+    text_at(card.title,Vector2(mid,41.),37,IVORY,.5,w-599.,false,5,BLACK)
+    text_at(card.date+"    "+card.time,Vector2(mid,80.),21,FOAM,.5,420.,true,3,BLACK)
+    var pinned:bool=host.profile.photos.get(card.name,false)==true
+    round_button("keep",Vector2(w-142.,53.),"star","Remove from favourites" if pinned else "Add to favourites",31.,YOLK if pinned else FOAM,COCOA)
+    round_button("hide",Vector2(w-57.,53.),"eye","Hide controls",31.)
+    if book.entries.size()>1:
+        round_button("postcard-1",Vector2(54.,cy),"prev","Previous picture",30.)
+        round_button("postcard+1",Vector2(w-54.,cy),"next","Next picture",30.)
+        badge(Vector2(mid,h-48.),"%d / %d"%[i+1,book.entries.size()],"",164.,COCOA,FOAM,23)
+    chip("folder",Vector2(147.,h-52.),Vector2(230.,56.),"Open folder","mail",PAGE,COCOA,24)
+    if card.known:
+        var target:=Vector2(w-161.,h-52.)
+        chip("subject",target,Vector2(264.,57.),"See model" if card.model else "View delivery","cube" if card.model else "road",YOLK,COCOA,25)

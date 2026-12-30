@@ -111,6 +111,8 @@ func _draw() -> void:
         "shelf":_shelf()
         "collection":_catalog()
         "studio":_studio()
+        "album":_album()
+        "print":_enlargement()
         "settings":_options()
         "help":_help()
         "packing":_packing()

@@ -46,6 +46,19 @@ func go_back() -> void:
         "garage","opening":confirm("quit")
         "jobs","collection","shelf","paid","crash":home()
         "studio":catalogue("collection",true)
+        "album":
+            home()
+            ui.wants="album"
+        "print":
+            var old:=album.selected
+            if album.favorites_only:
+                var keep:=str(album.entries[old].name)
+                album.scan(board,db,profile.photos,keep)
+                old=clampi(album.selected if album.selected>=0 else old,0,maxi(0,album.entries.size()-1))
+                album.first=old-old%album.PER_PAGE
+            album.full=null
+            album.selected=-1
+            screen("album","enlarge."+str(old))
         "drive","loading":pause_game()
         "pause":resume()
         "photo":
@@ -86,7 +99,7 @@ func toggle_photo() -> void:
 
 func shutter_release() -> void:
     if shutter or DisplayServer.get_name()=="headless":return
-    var directory:="user://postcards/"
+    var directory:=album.directory
     if DirAccess.make_dir_recursive_absolute(directory)!=OK:
         deny("Couldn’t make a postcards folder.")
         return
@@ -109,8 +122,32 @@ func shutter_release() -> void:
         postcard_path=ProjectSettings.globalize_path(filename)
         mix.play(&"snap",-3.)
         ui.flash=1.
-        ui.notice("Saved in "+ProjectSettings.globalize_path(directory),Paper.PINE,4.2)
+        ui.notice("Picture saved   •   Open the album in your garage",Paper.PINE,3.2)
     else:deny("Couldn’t save the picture.")
+
+func open_album(favorites:=false) ->void:
+    album.favorites_only=favorites
+    album.scan(board,db,profile.photos)
+    if view!="album":barn.goto(Room.BOOK)
+    screen("album","enlarge.0" if album.entries else "back")
+    if favorites and not album.favorites_only:
+        ui.notice("Use the star on a postcard to keep a favourite.")
+    mix.varied(&"page",-9.)
+
+func open_print(index:int) -> void:
+    if album.select(index):
+        if view!="print":screen("print","keep")
+        mix.varied(&"swipe",-10.)
+        ui.toast=""
+
+func return_to_subject() -> void:
+    if album.selected<0:return
+    var entry:Dictionary=album.entries[album.selected]
+    if not entry.known:return
+    if entry.model:
+        catalogue("collection")
+        exhibit(entry.id)
+    else:activate_order(entry.id,"garage")
 
 func adjust(key:String,delta:int) -> void:
     if not profile.prefs.has(key):return
@@ -150,6 +187,13 @@ func center_camera() -> void:
 func flip(tag:String,delta:int) -> void:
     match tag:
         "zone":change_district(zone+delta)
+        "album_page":
+            album.page_step(delta)
+            ui.wants="enlarge."+str(album.first)
+            if ui.via_keys:ui.focus_item(ui.wants)
+            mix.varied(&"page",-9.)
+        "postcard":
+            if album.entries:open_print(posmod(album.selected+delta,album.entries.size()))
         "page":turn_page(delta)
         "lesson":lesson=posmod(lesson+delta,3)
         "license":license_page=posmod(license_page+delta,licenses.size())
@@ -164,7 +208,8 @@ func flip(tag:String,delta:int) -> void:
 
 func navigate_book(delta:int) -> void:
     var pages:={"jobs":"zone","help":"lesson","shelf":"page","collection":"page","freight":"page",
-        "studio":"exhibit","shop":"tools","fleet":"tools","settings":"tab","credits":"song","licenses":"license"}
+        "studio":"exhibit","shop":"tools","fleet":"tools","settings":"tab","credits":"song","licenses":"license",
+        "album":"album_page","print":"postcard"}
     if view in pages:flip(pages[view],delta)
 
 func command(tag:String) -> void:
@@ -245,6 +290,20 @@ func command(tag:String) -> void:
             license_page=0
             popup("licenses","license+1")
         "photo":toggle_photo()
+        "album":open_album()
+        "enlarge":open_print(id)
+        "favorites":open_album(not album.favorites_only)
+        "keep":
+            if album.selected<0:return
+            var kept:=album.pin()
+            profile.save()
+            mix.varied(&"latch" if kept else &"back",-10.)
+        "subject":return_to_subject()
+        "folder":
+            var folder:=ProjectSettings.globalize_path(album.directory)
+            if qa:return
+            if DirAccess.make_dir_recursive_absolute(folder)!=OK or OS.shell_show_in_file_manager(folder,false)!=OK:
+                ui.notice("Saved in "+folder,Paper.SEA,6.)
         "snap":shutter_release()
         "hide":
             ui.toast=""

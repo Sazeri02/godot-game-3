@@ -177,6 +177,10 @@ func _key(event:InputEventKey) -> void:
         navigate_book(-1 if code in [KEY_PAGEUP,KEY_BRACKETLEFT] else 1)
     elif view in ORBIT_SCREENS and code in [KEY_PLUS,KEY_EQUAL,KEY_MINUS,KEY_KP_ADD,KEY_KP_SUBTRACT]:
         command("minus" if code in [KEY_MINUS,KEY_KP_SUBTRACT] else "plus")
+    elif view=="print" and code in [KEY_LEFT,KEY_RIGHT]:
+        navigate_book(-1 if code==KEY_LEFT else 1)
+    elif view=="print" and code==KEY_F:
+        command("hide")
     elif view=="photo" and code in Bindings.MENU:return
     elif view in ORBIT_SCREENS and event.shift_pressed and code in Bindings.MENU:
         orbit(Bindings.MENU[code]*.19,.0)

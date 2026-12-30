@@ -81,6 +81,7 @@ var confirm_for:=""
 var resume_screen:=""
 var hide_ui:=false
 var shutter:=false
+var album:=preload("res://play/postcards.gd").new()
 var radio_last:=&"first_light"
 var license_page:=0
 var licenses:Array=[]
@@ -92,6 +93,7 @@ var real_time:=.0
 
 func _ready() -> void:
     qa="--qa" in OS.get_cmdline_user_args()
+    if qa:album.directory="user://qa-%d/postcards/"%OS.get_process_id()
     Engine.max_fps=90
     name="DontDropIt"
     add_child(mix)
@@ -213,6 +215,7 @@ func problem(message:String) -> void:
 
 func screen(key:String,primary:="") -> void:
     var prev:=view
+    if prev in ["album","print"] and key not in ["album","print"]:album.release()
     view=key
     ui.new_sheet(key,primary)
     ui.signal_time=.0 if key!="drive" else ui.signal_time
@@ -506,6 +509,7 @@ func _process(dt:float) -> void:
             barn.tick(cap)
             if view=="opening" or (stack and stack[0][0]=="opening"):_opening_camera()
         if gallery and view=="studio":gallery.tick(cap)
+        if view=="album":album.fill_page()
         if journey and view in PLAYING:_flight(dt)
         if bindings and not typing and not capture_key:
             var motion_axis:=Vector2(bindings.axis(JOY_AXIS_RIGHT_X),bindings.axis(JOY_AXIS_RIGHT_Y))
