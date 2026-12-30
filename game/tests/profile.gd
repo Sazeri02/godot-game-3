@@ -1,5 +1,6 @@
 extends SceneTree
 const Depot := preload("res://play/depot.gd")
+const Bindings := preload("res://play/bindings.gd")
 const Orders := preload("res://play/dispatch.gd")
 const Profile := preload("res://play/profile.gd")
 const Library := preload("res://inspection/library.gd")
@@ -53,6 +54,33 @@ func _init() -> void:
             damage.close()
         else:
             verify(another.save_problem.begins_with("Recovered"), "Backup on disk")
+    # Even a syntactically valid partial save (version and coins only) must
+    # not replace the intact backup following another interrupted write.
+    var partial:=ConfigFile.new()
+    partial.set_value("valley","version",Profile.VERSION)
+    partial.set_value("valley","coins",1)
+    partial.save(temp)
+    var recovered:=Profile.new(garage,temp)
+    recovered.read()
+    verify(recovered.save_problem.begins_with("Recovered"),"partial file")
+    verify(recovered.scores==profile.scores and recovered.coins==profile.coins,"fallback progress")
+    recovered.prefs.unit=-14
+    recovered.prefs.swivel=738
+    recovered.keys={"gas":KEY_D,"horn":[]}
+    recovered.pace={"broken":PackedFloat32Array([.0,3.,1.]),"ok":PackedFloat32Array([.0,.2,1.])}
+    verify(recovered.save(),"save over recovered progress")
+    var clean:=Profile.new(garage,temp)
+    clean.read()
+    var map:=Bindings.new(clean)
+    verify(clean.prefs.unit==0 and clean.prefs.swivel==2,"options range")
+    verify(clean.pace.keys()==["ok"],"ignore broken split")
+    verify(map.assigned==Bindings.DEFAULT,"damaged controls reset")
+    verify(map.remap("brake",KEY_W) and map.assigned.gas==KEY_S,"exchange keys")
+    verify(not map.remap("pause",KEY_S),"preserve escape")
+    var again:=Profile.new(garage,temp)
+    again.read()
+    verify(Bindings.new(again).assigned==map.assigned,"custom controls retained")
+    verify(again.scores==profile.scores and again.build==profile.build,"preserve progress after invalid options")
     for suffix in ["", ".previous"]:
         DirAccess.remove_absolute(ProjectSettings.globalize_path(temp+suffix))
     print("Route and save checks ",checks,". Errors ",errors)

@@ -114,7 +114,7 @@ func _boot_options() -> void:
     if qa or prefs.load(Profile.FILE)!=OK:return
     for bus:StringName in Mixer.FADERS:
         var level=prefs.get_value("options",bus,1.)
-        if level is float:mix.volume(bus,level)
+        if level is float and is_finite(level):mix.volume(bus,level)
     if prefs.get_value("options","fullscreen",false) and DisplayServer.get_name()!="headless":
         get_window().mode=Window.MODE_FULLSCREEN
 

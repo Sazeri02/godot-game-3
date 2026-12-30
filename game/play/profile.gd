@@ -46,14 +46,55 @@ func read() -> void:
     if FileAccess.file_exists(path):
         save_problem = "Couldn’t read the save. A new log has been started."
 
+func _number(v) -> bool:
+    return (v is int or v is float) and is_finite(float(v))
+
+func _valid_score(v) -> bool:
+    if not (v is Dictionary):return false
+    for field in ["stars","runs","stamps"]:
+        var count=v.get(field)
+        if not count is int or count<0:return false
+    if not _number(v.get("time")) or not _number(v.get("best")):return false
+    return v.stars in [1,2,3] and v.runs>0 and v.time>0 and v.best>=0
+
+func _valid_times(values) -> bool:
+    if not values is PackedFloat32Array or values.size()<2 or values.size()>2400:return false
+    var last:=.0
+    for t in values:
+        if not is_finite(t) or t<last:return false
+        last=t
+    return last>.0
+
+## Verify the progress block before touching any live fields. ConfigFile
+## accepts files truncated between keys, so a good version alone isn't enough.
 func _load(location: String) -> bool:
     if not FileAccess.file_exists(location): return false
     var cfg := ConfigFile.new()
     if cfg.load(location) != OK: return false
     if cfg.get_value("valley","version",0) != VERSION: return false
+    for section in ["coins","owned","prizes","scores"]:
+        if not cfg.has_section_key("valley",section):return false
+    var saved_coins=cfg.get_value("valley","coins")
+    var inventory=cfg.get_value("valley","owned")
+    var awards=cfg.get_value("valley","prizes")
+    var data=cfg.get_value("valley","scores")
+    if not (saved_coins is int and inventory is Array and awards is Array and data is Dictionary):
+        return false
+    for id in data:
+        if not id is int or not _valid_score(data[id]):return false
+    if not (cfg.get_value("garage","truck",null) is int):return false
+    scores=data
+    coins=maxi(saved_coins,0)
+    prefs=DEFAULTS.duplicate()
+    build=Garage.Factory.duplicate()
+    owned=[1,25,45,58,68,114]
+    prizes=[]
+    photos={}
+    pace={}
+    keys={}
     for slot: String in prefs:
         var value = cfg.get_value("options",slot,prefs[slot])
-        if typeof(value) == typeof(prefs[slot]):
+        if typeof(value) == typeof(prefs[slot]) and (not value is float or is_finite(value)):
             prefs[slot] = value
     for bus in ["Master","Vehicle","Music","Environment","Effects","Interface","shake"]:
         prefs[bus] = clampf(prefs[bus],0,1)
@@ -62,40 +103,40 @@ func _load(location: String) -> bool:
     prefs.graphics = clampi(prefs.graphics,0,2)
     prefs.unit = clampi(prefs.unit,0,1)
     prefs.swivel = clampi(prefs.swivel,0,2)
-    coins = maxi(0,int(cfg.get_value("valley","coins",coins)))
-    km = maxf(0.,float(cfg.get_value("valley","km",0.)))
-    best_chain = int(cfg.get_value("valley","chain",0))
-    for k in cfg.get_value("valley","owned",[]):
+    var odometer=cfg.get_value("valley","km",0.)
+    km = maxf(0.,odometer) if _number(odometer) else 0.
+    var chain=cfg.get_value("valley","chain",0)
+    best_chain = maxi(0,chain) if chain is int else 0
+    for k in inventory:
         if typeof(k)==TYPE_INT and depot.db.assets.has(k) and not owned.has(k): owned.append(k)
-    for k in cfg.get_value("valley","prizes",[]):
+    for k in awards:
         if typeof(k)==TYPE_INT and k>=1325 and k<=1389 and k not in prizes: prizes.append(k)
-    var saved: int = cfg.get_value("valley","podium",0)
-    podium = saved if saved in prizes else 0
-    var data = cfg.get_value("valley","scores",{})
-    if data is Dictionary:
-        for id in data:
-            if id is int and data[id] is Dictionary and data[id].has_all(["stars","time","runs","best","stamps"]):
-                scores[id] = data[id]
+    var saved = cfg.get_value("valley","podium",0)
+    podium = saved if saved is int and saved in prizes else 0
     var trials=cfg.get_value("valley","pace",{})
     if trials is Dictionary:
         for k in trials:
             var track=trials[k]
-            if k is String and track is PackedFloat32Array and track.size()>=2 and track.size()<2400:
+            if k is String and _valid_times(track):
                 pace[k]=track
     var snapshots = cfg.get_value("valley","photos",{})
     if snapshots is Dictionary: photos = snapshots
     var controls = cfg.get_value("options","keys",{})
     if controls is Dictionary: keys = controls
-    selected = clampi(int(cfg.get_value("valley","selected",0)),0,55)
+    var id_hint = cfg.get_value("valley","selected",0)
+    selected = clampi(id_hint,0,55) if id_hint is int else 0
     finished = scores.has(55)
     var cab := int(cfg.get_value("garage","truck",1))
     if cab in Board.STOCK and cab in owned: build.truck = cab
     for slot in build:
         if slot in ["truck","paint"]: continue
-        var id := int(cfg.get_value("garage",slot,build[slot]))
+        var id = cfg.get_value("garage",slot,build[slot])
+        if not id is int:continue
         if (id == 0 or id in owned or id in prizes) and id in depot.choices(build.truck,slot):
             build[slot] = id
-    build.paint = clampi(int(cfg.get_value("garage","paint",0)),0,7)
+    var paint=cfg.get_value("garage","paint",0)
+    build.paint = clampi(paint,0,7) if paint is int else 0
+    if build.rim and build.trailer: build.rim=0
     return true
 
 func save() -> bool:

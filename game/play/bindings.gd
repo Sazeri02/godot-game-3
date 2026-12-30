@@ -28,7 +28,21 @@ func _init(profile:Profile) -> void:
     save=profile
     var devices:=Input.get_connected_joypads()
     if devices:last_device=int(devices[0])
+    # A hand-edited or interrupted key swap must not strand a driving action.
+    # Invalid mappings roll back as a set, keeping the rest of the profile.
+    var used:={}
+    for action:String in DEFAULT:
+        var key=save.keys.get(action,DEFAULT[action])
+        if not key is int or not valid(action,key) or used.has(key):
+            save.keys.clear()
+            break
+        used[key]=true
     _map()
+
+static func valid(key:String,code:int) -> bool:
+    if not DEFAULT.has(key) or code<=KEY_NONE or code>=KEY_UNKNOWN:return false
+    if code in [KEY_F1,KEY_F3,KEY_F11,KEY_F12,KEY_TAB]:return false
+    return code!=KEY_ESCAPE or key=="pause"
 
 func _map() -> void:
     assigned.clear()
@@ -41,10 +55,11 @@ func _map() -> void:
         if not actions.has(ARROWS[tag]):actions[ARROWS[tag]]=tag
 
 func remap(key:String,code:int) -> bool:
-    if not DEFAULT.has(key) or code==KEY_NONE or code==KEY_UNKNOWN:return false
-    if code in [KEY_F1,KEY_F3,KEY_F11,KEY_F12,KEY_TAB] or (code==KEY_ESCAPE and key!="pause"):return false
+    if not valid(key,code):return false
     var other:=str(actions.get(code,""))
-    if other and assigned[other]==code:save.keys[other]=assigned[key]
+    if other and assigned[other]==code:
+        if not valid(other,assigned[key]):return false
+        save.keys[other]=assigned[key]
     save.keys[key]=code
     _map()
     save.save()
