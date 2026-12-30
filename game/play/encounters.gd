@@ -4,7 +4,15 @@ extends RefCounted
 const Course := preload("res://play/course.gd")
 const ANIMALS := {"flock":[1020,1020,1020],"goat":[1025,1025],"stag":[1031]}
 const ROLLING := {"rock":1235,"dust":1244,"snow":1252,"donut":1259,"bale":1241}
-const TRAFFIC := [[1150,1151,1156,1157],[1158,1151,1150],[1152,1156,1157,1154],[1158,1154,1150],[1150,1158,1153],[1154,1157,1155,1150],[1150,1153,1157]]
+const TRAFFIC := [
+    [1150,1151,1156,1157,1161,1162,1180],
+    [1158,1151,1150,1163,1180],
+    [1152,1156,1157,1154,1162,1165,1161],
+    [1158,1154,1150,1160,1163],
+    [1150,1158,1153,1163,1160],
+    [1154,1157,1155,1150,1161,1162,1160,1165],
+    [1150,1153,1157,1160,1165,1155]
+]
 const METAL := [417,418,422,423,425,432,465,471,470,930,1192,1193]
 const JUNK := [860,880,890,894,900,902,912,916,932,946,974,1008]
 var run: Course
@@ -67,7 +75,7 @@ func _init(course: Course) -> void:
                 add(1247,"park",s,4.16,1.21,1.11)
             "tram":
                 # The service lane widens with the road for oversized freight.
-                add(1154,"traffic",s+10.,-1.65*run.span,1.04,1.81,-4.48)
+                _oncoming(1154,s+10.,-4.48)
     if run.job.cargo == 314:
         var j := 0
         for n in range(8,run.stretches.size()-4):
@@ -124,9 +132,27 @@ func _roadside() -> void:
             if not clear: continue
             var values: Array = TRAFFIC[run.job.zone]
             var ident := int(values[rng.randi_range(0,values.size()-1)])
-            add(ident,"traffic",float(entry.x)+10.,-1.63,.97,1.85,-6.25)
+            # Leave room for mirrors on narrower routes, and avoid sending
+            # a high shuttle round a tight bend beside a loading platform.
+            var approach:=float(entry.x)+10.
+            if ident>=1160:
+                var body:Dictionary=run.db.assets[ident]
+                for m in range(-49,5,2):
+                    var curve:=approach+float(m)
+                    if run.width(curve)<float(body.size[0])+.18 or absf(run.bend(curve))>.082:
+                        ident=1150
+                        break
+            _oncoming(ident,approach,-5.48 if ident>=1160 else -6.25)
             gap = float(entry.x)+86.
             break
+
+func _oncoming(id:int,s:float,v:float) -> Dictionary:
+    var row:Dictionary=run.db.assets[id]
+    # The V4 widths include the wing mirrors. Keep them forgiving while
+    # matching the body and bumper lengths of the individual vehicles.
+    var body:=float(row.size[0])*.441
+    var end:=maxf(-float(row.minimum[2]),float(row.maximum[2]))-.083
+    return add(id,"traffic",s,-1.66*run.span,body,end,v)
 
 func add(id: int, type: String, s: float,x: float,w: float,l: float, v:=.0) -> Dictionary:
     var e := {"id":id, "type":type, "s":s, "x":x, "s0":s, "x0":x, "w":w, "l":l, "speed":v, "hit":false,

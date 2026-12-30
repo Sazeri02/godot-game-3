@@ -239,6 +239,7 @@ func record(job: Dictionary, result: Dictionary) -> Dictionary:
     var fresh := float(result.time) < float(old.time)
     var gold := int(result.stars)
     var reward := int(round(float(job.pay) * (1. if first else .37))) + int(result.picked)*8 + 45*maxi(0,gold-before)
+    reward+=int(result.get("greeting",0))
     var prizes_new := []
     coins += reward
     km += float(result.distance) * .001

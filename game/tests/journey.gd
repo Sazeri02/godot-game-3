@@ -191,13 +191,39 @@ func test_one(id:int) -> void:
     var step:=0
     var resumed:=false
     var crossings:Dictionary={}
+    var crew:=sim.earth.turnout
+    var stopped_at:=[22.,13.,6.,1.]
+    var honked:=0
+    var before_cash:=prefs.coins
+    if "crew" in args and crew.id:
+        print("Turnout ",id," vehicle ",crew.id," with ",crew.crew.name," station ",crew.station," side ",crew.side," greet ",crew.allowed)
+        if crew.id==1176:expect(crew.passenger!=null,"livestock")
+        if crew.id in [1170,1177]:expect(crew.rider!=null,"platform operator")
+        expect(not crew.credit(crew.station-34.,.0),"no tips from across town")
     for tick in 12400:
         if tick%5==0:pilot.read(d)
-        sim.advance(dt,pilot.gas,pilot.brake,pilot.steer,pilot.grip,pilot.horn)
+        var greet:=false
+        if "crew" in args and crew.id and crew.station-d.s<16. and d.s<crew.station and crew.allowed:
+            greet=true
+            honked+=1
+        sim.advance(dt,pilot.gas,pilot.brake,pilot.steer,pilot.grip,pilot.horn or greet)
         step+=1
         if step%12==0 or full and step%3==0 or sim.phase!=Journey.DRIVING:
             mix._process(dt*3.)
             sim.present(dt*3.)
+        if "crew" in args and crew.id and stopped_at and crew.station-d.s<stopped_at[0] and step%3==0:
+            var gap:=float(stopped_at.pop_front())
+            await capture("crew%d"%int(gap))
+            if gap==6. and "near" in args:
+                var restore:=sim.camera.transform
+                var lens:=sim.camera.fov
+                var pos:=crew.center+crew.frame.x*10.4-crew.frame.z*crew.side*6.8
+                var look:=crew.center+Vector3.UP*1.57
+                sim.camera.set_shot(pos+Vector3.UP*3.66,look,41.)
+                sim.houses.scenery.focus(sim.camera.position)
+                await capture("staff")
+                sim.camera.transform=restore
+                sim.camera.fov=lens
         if "flight" in args and step%12==0:
             if skyline.lifts:
                 if gondola_marks and skyline.station-d.s<gondola_marks[0]:
@@ -265,6 +291,10 @@ func test_one(id:int) -> void:
         if tick%4==0:sim.present(dt*4.)
         if full and tick==124: await capture("transfer")
     expect(sim.phase==Journey.PAID,"Payday")
+    if "crew" in args and crew.id:
+        expect(crew.score==(crew.TIP if honked else 0),"horn payout")
+        expect(not crew.credit(crew.station,sim.day),"cannot farm tips")
+        expect(sim.stats.greeting==crew.score and prefs.coins==before_cash+int(sim.earnings.cash),"payment includes tip")
     expect(sim.end.item==item and not sim.rig.cargo and sim.end.is_ancestor_of(item),"Delivered original item")
     expect(sim.camera.transform.is_finite(),"Camera transform")
     expect(prefs.scores.has(id) and prefs.scores[id].runs==1,"Payment once")

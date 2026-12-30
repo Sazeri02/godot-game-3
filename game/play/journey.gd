@@ -243,6 +243,7 @@ func _fail() -> void:
 
 func _finish() -> void:
     stats=d.result()
+    stats["greeting"]=earth.turnout.score
     _update_rig()
     drop_from=d.frame
     if not scored:
@@ -381,6 +382,13 @@ func _events() -> void:
         audio.event(key,value)
         event_sent.emit(key,value)
         match key:
+            "horn":
+                if earth.turnout.credit(d.s,day):
+                    var spot:=earth.turnout.mark
+                    effects.celebrate(spot,.73,26)
+                    effects.spark(spot,12)
+                    audio.event("greeting",spot)
+                    event_sent.emit("greeting",earth.turnout.score)
             "stamp":
                 var id:=int(value)
                 passed_stamp=id

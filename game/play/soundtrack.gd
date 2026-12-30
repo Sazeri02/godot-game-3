@@ -119,6 +119,9 @@ func event(key:String,data) -> void:
     if not bus: return
     var kind:String=d.job.kind
     match key:
+        "greeting":
+            bus.spatial(&"cheer",data,-6.)
+            say("Crew cheering",2,1.5)
         "horn":
             var cue:=&"airhorn" if heavy else (&"beep" if d.setup.truck in [2,20,21] else &"horn")
             bus.varied(cue,-6.)

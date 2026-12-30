@@ -26,6 +26,7 @@ var river := {}
 var platforms: Array[Dictionary] = []
 var horizon := Node3D.new()
 var waters: Array[Dictionary] = []
+var turnout:=preload("res://play/turnout.gd").new()
 var q := 2
 var chunks: Array = []
 var knots := PackedVector3Array()
@@ -77,6 +78,7 @@ func prepare(road:Course, sky_light:Weather) -> void:
                 stream["across"]=dir.cross(Vector3.UP)
             river[g.index]=stream
             waters.append(stream)
+    turnout.plan(r,waters)
     _survey()
     add_child(horizon)
     horizon.name="HighCountry"
@@ -236,6 +238,8 @@ func _vertex(point:Vector2i,index:int) -> void:
         tint=maxf(tint,blend*.93)
     var dark := .996 - .119*(1.-smoothstep(.1,1.21,edge))
     tint=maxf(tint,smoothstep(14.,21.,absf(h)-crown*7.))
+    if turnout.id and d>2.96*span and absf(s-turnout.station)<18.:
+        h=turnout.level(p,d,h,span)
     floor_value[index]=h
     colors[index]=Color(tint,1.-smoothstep(-.02,1.27,verge),dark)
 

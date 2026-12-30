@@ -277,10 +277,16 @@ func complete(id:int) -> void:
     expect(j.d.time==0.,"stopped clock")
     game.pilot=Pilot.new()
     var points:=[.03,.16,.34,.54,.75,.92]
+    var marks:=[22.,13.,7.,1.]
+    var crew:=j.earth.turnout
     var runs:=int(game.profile.scores.get(id,{}).get("runs",0))
     await capture(key_tag+"-ready")
     for n in ceili(175./interval):
+        if "crew" in args and crew.nearby(j.d.s) and j.d.s>crew.station-15.:
+            game.pilot.horn=true
         game._process(interval)
+        if "crew" in args and marks and crew.id and j.d.s>crew.station-marks[0]:
+            await capture(key_tag+"-crew"+str(int(marks.pop_front())))
         if renderer and points and j.d.progress()>points[0]:
             var mark:=float(points.pop_front())
             await capture(key_tag+"-road%02d"%roundi(mark*100.))

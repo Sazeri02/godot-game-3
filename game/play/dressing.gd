@@ -40,7 +40,7 @@ const VILLAGE := [
     [521,522,523,524,526,504,555,556,557,561,562,559,593,592,594,590,547,561,564],
     [529,551,583,584,585,586,587,588,552,540,542]
 ]
-const HIGH := [[1270,1273,1274,1276,1277],[1281,1284,1279,1280,577],[1286,1287,1292,1293],[1294,1295,1297,1299],[1303,1304,1307,1306],[1314,1316,1310,1312],[1319,1321,1323,1324]]
+const HIGH := [[1270,1273,1274,1276,1277],[1281,1284,1279,1280,577,1283,1285],[1286,1287,1292,1293],[1294,1295,1297,1299,1296],[1303,1304,1307,1306,1308],[1314,1316,1310,1312],[1319,1321,1323,1324]]
 const PROPS := [
     [912,932,940,943,944,945,948,950,951,953,949,955],
     [980,981,982,983,985,987,989,832,837,815,988,990],
@@ -117,6 +117,7 @@ func install(floor_field:Valley) -> void:
     _falls()
     add_child(overhead)
     overhead.build(valley,self)
+    valley.turnout.install(self)
     _town()
     _encounters()
     _wildlife()
@@ -179,7 +180,7 @@ func used(point:Vector3,radius:float) -> void:
     radii.append(radius)
 
 func space(point:Vector3,radius:float,buffer:float=.0) -> bool:
-    if point.y<-50. or overhead.corridor(point,radius): return false
+    if point.y<-50. or valley.turnout.inside(point,radius) or overhead.corridor(point,radius): return false
     if valley.from_path(point)<(3.17*span+radius+buffer): return false
     for k in reserved.size():
         var p := reserved[k]
@@ -538,7 +539,7 @@ func _fence(id:int,s:float,x:float) -> void:
     if not space(p,.19): return
     var a := valley.ground(s-2.98*span,x)
     var b := valley.ground(s+2.98*span,x)
-    if minf(a.y,b.y)<p.y-.68: return
+    if minf(a.y,b.y)<p.y-.68 or valley.turnout.inside(a,.43) or valley.turnout.inside(b,.43): return
     var tr := Basis.looking_at((b-a).normalized()).scaled_local(Vector3(1.,.88 if id==680 else 1.,span))
     _stamp(id,Transform3D(tr,p),86.,.19)
 
@@ -619,6 +620,7 @@ func _grass() -> void:
             var p := valley.ground(s,x)
             var d := r.at(s).y
             if p.y<d-1. or p.y>d+.78 or valley.from_path(p)<3.21*span: continue
+            if valley.turnout.inside(p,.4):continue
             var posture := Basis(Vector3.UP,angle)
             var scale_factor := rng.randf_range(.69,1.21)
             if zone==0 and n%3==1: flag=791
@@ -636,6 +638,7 @@ func _grass() -> void:
                     var pos := valley.ground(sx,dx)
                     if pos.y<d-1.13 or pos.y>d+1.72 or valley.from_path(pos)<3.32*span: continue
                     if id in [746,732] and absf(dx)<4.63: continue
+                    if valley.turnout.inside(pos,.68):continue
                     var tint := rng.randf_range(.45,1.07) * (.68 if id in [746,732,848,849,765] else 1.)
                     var tr := Basis(Vector3.UP,rng.randf()*TAU).scaled_local(Vector3.ONE*tint)
                     _stamp(id,Transform3D(tr,pos-Vector3.UP*.029),45. if id<800 else 62.)
@@ -751,6 +754,7 @@ func tick(seconds:float,origin:Vector3,gust:float=.0) -> void:
             else:wildlife.flight(bird,.92,seconds*2.415+entry[2])
     if absf(seconds-last_tick)<.041: return
     last_tick=seconds
+    valley.turnout.animate(self,seconds,origin)
     for entry in animated:
         if entry[0].visible and origin.distance_squared_to(entry[1])<7600.: villages.animate(entry[0],seconds)
     for a in clients:

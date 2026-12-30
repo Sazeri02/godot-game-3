@@ -75,6 +75,8 @@ func _payment() -> void:
     coin(pos+Vector2(61.,421.),25.)
     var shown:=roundi(award*smoothstep(.52,1.19,age))
     text_at("+"+number(shown),pos+Vector2(98.,417.),39,COCOA,.0,155.)
+    if result.get("greeting",0):
+        text_at("Includes crew tip   +%d"%result.greeting,pos+Vector2(96.,449.),17,PINE,.0,161.,true)
     text_at("Total",pos+Vector2(267.,404.),18,UMBER,.0,103.,true)
     text_at(number(host.profile.coins),pos+Vector2(268.,431.),26,COCOA,.0,145.)
     var hi:=pos+Vector2(225.,505.)
