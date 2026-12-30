@@ -1,0 +1,30 @@
+DON'T DROP IT!
+The valley delivery service
+Windows    bb98b750cbf2f0d5f802b2eb676ca9ed770056ef
+
+Extract the whole ZIP, run Assemble.cmd once and open DontDropIt.exe.
+Keep DontDropIt.pck next to it. This is an unsigned development build.
+
+Open the garage and pick Hit the road for a first delivery.
+Tap Enter to confirm, Esc to go back. You can click the signs too.
+
+W / Up       Accelerate                Space   Brace the load
+S / Down     Brake                     Shift   Handbrake
+A, D         Steer (or Left, Right)    H       Horn
+C            Switch camera             B       Look back
+P            Photo mode                R       Recover
+Esc          Pause
+
+Slow down before the bend. Aim for the little gold mark on the dial.
+Brace in short bursts and let go so the strap can recharge. Try Training
+in Settings > Driving for some help with speed and steering.
+
+Complete four jobs to open the next district. On the job board choose
+Freight board to try all the cargo immediately. Borrowing a vehicle is
+free. Your own build stays in the garage.
+
+The game saves progress locally. Find the controls, sound levels,
+display options and credits in the game. Engine and third-party
+licences are available in the credits.
+
+https://github.com/Sazeri02/godot-game-3
