@@ -61,6 +61,20 @@ func gauges(dt:float) -> void:
     for key in ["incident","signal_time","stamp_time","camera_time"]:
         set(key,maxf(0.,float(get(key))-dt))
 
+const DIALS:=preload("res://lettering/instruments.png")
+func decal(at:Vector2,strip:Rect2) -> void:
+    draw_texture_rect_region(DIALS,Rect2(at,strip.size),Rect2(strip.position*3.,strip.size*3.))
+
+func _corner(tag:String,at:Vector2,i:int) -> void:
+    var icon:=str(["pause","eye","photo"][i])
+    var radius:=30. if i==0 else 26.
+    if hot(tag) or down==tag:
+        round_button(tag,at,icon,"",radius)
+        return
+    var edge:=Vector2.ONE*(radius+4.)
+    register(tag,Rect2(at-edge,edge*2.))
+    decal(at-Vector2(37,36),Rect2(462.,i*80.,74.,80.))
+
 func _dial(d:Drive) -> void:
     var cargo:=d.load_state
     var danger:=clampf(cargo.risk,.0,1.)
@@ -72,36 +86,12 @@ func _dial(d:Drive) -> void:
     var radius:=246.
     var arc_span:=.541
     var needle:=-TURN+ratio*arc_span
-    var from:=-TURN-arc_span
-    var to:=-TURN+arc_span
     var boost:=float(host.profile.prefs.shake)
     var jiggle:=maxf(0.,danger-.7)*sin(pulse*36.)*2.*boost
     center.y+=jiggle
-    arc(center+Vector2(1.,3.),radius,from,to,SHADE,33.,true)
-    arc(center,radius,from,to,COCOA,29.,true)
-    arc(center,radius,from,to,IVORY,25.,true)
-    arc(center,radius,from,to,Color("762f28"),21.,true)
-    var colors:=[Color("f4554d"),Color("ffb932"),Color("7ac64b"),Color("ffb932"),Color("f4554d")]
-    var zones:=[-1.,-.69,-.324,.324,.69,1.]
-    if host.profile.prefs.contrast:
-        colors=[Color("e63b27"),SUN,Color("40cadd"),SUN,Color("e63b27")]
-    if d.job.kind in ["bear","quiet","live","hot","cold"]:
-        colors=[colors[2],colors[2],colors[2],colors[3],colors[4]]
-    for n in 5:
-        var a:float=-TURN+float(zones[n])*arc_span
-        var b:float=-TURN+float(zones[n+1])*arc_span
-        var color:Color=colors[n]
-        if n==0 or n==4:
-            var angle:=a if n==0 else b
-            dot(center+Vector2.from_angle(angle)*radius,9.4,color)
-        arc(center,radius,a+.001,b-.001,color,18.25)
-        arc(center,radius+6.,a+.003,b-.003,color.lightened(.27),2.13)
-        if n:
-            var vec:=Vector2.from_angle(a)
-            line(center+vec*(radius-9.3),center+vec*(radius+9.3),COCOA,1.29)
-    for k in 17:
-        var axis:=Vector2.from_angle(lerpf(from,to,k/16.))
-        line(center+axis*(radius+10.),center+axis*(radius+6.1),IVORY,1.8)
+    var alarm:bool=d.job.kind in ["bear","quiet","live","hot","cold"]
+    var row:=int(alarm)+int(host.profile.prefs.contrast)*2
+    decal(center-Vector2(150.,275.),Rect2(0.,row*80.,300.,80.))
     var dir:=Vector2.from_angle(needle)
     var perp:=dir.orthogonal()
     var tip:=center+dir*(radius-7.1)
@@ -153,24 +143,9 @@ func _speed(d:Drive,anchor:Vector2) -> void:
     var scale_factor:=2.23694 if mph else 3.6
     var velocity:=absf(d.v)*scale_factor
     var max_speed:=50. if mph else 80.
-    var radius:=69.
     var start:=PI*.753
     var sweep:=PI*1.494
-    dot(anchor+Vector2(.0,4.),radius+5.,SHADE)
-    dot(anchor,radius+3.5,COCOA)
-    dot(anchor,radius+1.6,IVORY)
-    dot(anchor,radius-3.,STEEL)
-    dot(anchor,radius-5.9,Color("242b36"))
-    arc(anchor,radius-5.,-PI+.2,-.2,Color("4b5f6e"),2.5,true)
-    var steps:=5 if mph else 8
-    for i in steps*4+1:
-        var dir:=Vector2.from_angle(start+sweep*i/(steps*4.))
-        var large:=i%4==0
-        var risk:=i>=steps*3.38
-        var color:=FLAME if risk else IVORY
-        line(anchor+dir*60.,anchor+dir*(53. if large else 57.),color,2.3 if large else 1.4)
-        if large:
-            text_at(str(roundi(i*2.5)),anchor+dir*44.,13,IVORY)
+    decal(anchor-Vector2(80,78),Rect2(301,160*int(mph),160,160))
     var v:=minf(1.,velocity/max_speed)
     var ray:=Vector2.from_angle(start+sweep*v)
     var normal:=ray.orthogonal()
@@ -184,7 +159,7 @@ func _speed(d:Drive,anchor:Vector2) -> void:
     dot(anchor,6.43,RED)
     dot(anchor-Vector2(1,2),2.6,FLAME)
     text_at("R" if d.v<-.1 else str(roundi(velocity)),anchor+Vector2(.0,26.),21,YOLK if d.v<-.1 else FOAM)
-    text_at("mph" if mph else "km/h",anchor+Vector2(0,46.),14,IVORY,.5,55.,true)
+
 
 func _race(d:Drive,at:Vector2) -> void:
     var j:Journey=host.journey
@@ -338,7 +313,7 @@ func _control_hints(d:Drive) -> void:
         var face:=SKY if l.holding else FOAM
         var rect:=Rect2(pos-Vector2(112.,32.),Vector2(224.,64.))
         soft(rect,19.,trim(BLACK,.72))
-        symbol("shield",pos+Vector2(-85.,-5.),18.,face,INK)
+        decal(pos+Vector2(-109.,-29.),Rect2(537.,48.*int(l.holding),48.,48.))
         text_at("Bracing" if l.holding else "Brace",pos+Vector2(-61.,-8.),21,face,.0,88.)
         var hint:String=host.key_name("brace")
         pill(pos+Vector2(62.,-8.),Vector2(76.,25.),8.,face)
@@ -360,10 +335,10 @@ func _driving() -> void:
     _speed(d,Vector2(w-107.,h-101.) if not handheld else Vector2(w-120.,h-319.))
     if not low or d.time_left()<12. or d.load_state.health<.92 or stamp_time>.0 or d.progress()<.047:
         _race(d,Vector2(24.,24.))
-    round_button("pause",Vector2(w-56.,57.),"pause","",30.)
+    _corner("pause",Vector2(w-56.,57.),0)
     if not low or handheld:
-        round_button("view",Vector2(w-128.,57.),"eye","",26.)
-        round_button("photo",Vector2(w-196.,57.),"photo","",26.)
+        _corner("view",Vector2(w-128.,57.),1)
+        _corner("photo",Vector2(w-196.,57.),2)
     _control_hints(d)
     _hint(d)
 
