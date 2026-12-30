@@ -78,6 +78,7 @@ var comparison:=PackedFloat32Array()
 var split:=INF
 var best_progress:=.0
 var passed_stamp:=-1
+var training:=false
 var camera_home:=Transform3D()
 var look_at_home:=Vector3.ZERO
 var aperture:=.0
@@ -173,7 +174,7 @@ func options() -> void:
     camera.comfort=float(profile.prefs.shake)
     sky.configure(profile.prefs.graphics)
     sky.env.fog_enabled=profile.prefs.mist
-    if d and phase<SPILL: d.steering_assist=profile.prefs.assist
+    if d and phase<PARK and not training:d.steering_assist=profile.prefs.assist
 
 func _change(to:int) -> void:
     phase=to
@@ -204,6 +205,12 @@ func _launch() -> void:
     _update_rig()
     camera.chase(d,rig,0.,false,true)
     _curtain=.21
+
+func guided_recovery() -> void:
+    if phase!=RECOVER:return
+    training=true
+    d.steering_assist=Drive.TRAINING
+    rescue()
 
 func rescue() -> void:
     if phase not in [RECOVER,SPILL,DRIVING]: return

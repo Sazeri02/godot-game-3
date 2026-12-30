@@ -114,6 +114,9 @@ func shutter_release() -> void:
 
 func adjust(key:String,delta:int) -> void:
     if not profile.prefs.has(key):return
+    if key=="assist" and journey:
+        if journey.training:profile.prefs.assist=journey.d.steering_assist
+        journey.training=false
     var before=profile.prefs[key]
     if before is bool:profile.prefs[key]=not before
     if before is int:profile.prefs[key]=posmod(int(before)+delta,Paper.LABELS[key].size())
@@ -258,6 +261,13 @@ func command(tag:String) -> void:
             if view=="pause":confirm("retry")
             else:start_route()
         "rescue":rescue()
+        "guidance":
+            if view!="crash" or journey.phase!=Journey.RECOVER:return
+            stack.clear()
+            mix.paused=false
+            journey.guided_recovery()
+            bindings.stop()
+            ui.notice("Training for this delivery",Paper.SEA)
         "confirm":
             match confirm_for:
                 "home":home()

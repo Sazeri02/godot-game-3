@@ -84,7 +84,10 @@ var saved_thermal := 0.
 var last_touch := -4.
 var lost_at := 0.
 var last_honk := -4.
-var steering_assist := CLASSIC
+var steering_assist := CLASSIC:
+    set(value):
+        steering_assist=clampi(value,TRAINING,MANUAL)
+        if load_state:load_state.assist=steering_assist
 var requests: Array = []
 var hint: Dictionary = {}
 var axles := Vector3(1.304, -1.256,.821)
@@ -119,7 +122,7 @@ func _init(course: Course, stats: Dictionary, ease := CLASSIC, vehicle: Node3D =
     tune = stats
     steering_assist = ease
     world = Encounter.new(route)
-    load_state = Balance.new(job,tune,route.par,ease)
+    load_state = Balance.new(job,tune,route.par,steering_assist)
     speed_limit = tune.speed
     width = tune.width
     nose = float(tune.long)*.49

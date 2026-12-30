@@ -120,7 +120,10 @@ func _crash() -> void:
     var free:=d.used<int(d.tune.recoveries)
     var what:="Free recovery" if free else "Recover  +6 s"
     var p:=Vector2(mid,h-102.)
-    if d.first_checkpoint:hint_line("Restart at the last checkpoint",p-Vector2(0.,78.))
+    if d.first_checkpoint:hint_line("Restart at the last checkpoint",p-Vector2(0.,79.))
+    if d.steering_assist!=Drive.TRAINING:
+        var offer:="Recover in Training" if free else "Recover in Training   +6 s"
+        chip("guidance",p-Vector2(.0,145. if d.first_checkpoint else 91.),Vector2(368.,54.),offer,"shield",SEA,IVORY,23,"Slower turns and steadier cargo on this run")
     chip("rescue",p,Vector2(291.,74.),what,"work",YOLK,COCOA,30)
     chip("retry",p-Vector2(283,0),Vector2(224.,64.),"Retry","again",FOAM,COCOA,26)
     chip("home",p+Vector2(285,0),Vector2(223.,64.),"Garage","home",FOAM,COCOA,26)
@@ -152,6 +155,10 @@ func _options() -> void:
     section("Options")
     var tab:int=host.settings_tab
     var prefs:Dictionary=host.profile.prefs
+    var guided:bool=is_instance_valid(host.journey) and host.journey.training
+    if guided:
+        prefs=prefs.duplicate()
+        prefs.assist=Drive.TRAINING
     var p:=home+Vector2(.0,31.)
     board(Rect2(p-Vector2(439.,304.),Vector2(878.,608.)),26.,FOAM)
     for i in TITLES.size():
@@ -185,6 +192,7 @@ func _options() -> void:
                     dot(Vector2(rect.position.x+float(value)*rect.size.x,center.y),9.,YOLK)
         var note:String=[DRIVING[prefs.assist],"Volume changes apply immediately. Set any channel to zero to mute it.",
             "Lower detail shortens shadow range and reduces scenery."][tab]
+        if tab==0 and guided:note="Training is active until you finish this run or change steering."
         text_at(note,p+Vector2(.0,245.),20,UMBER,.5,789.,true)
     if not is_instance_valid(host.journey):
         chip("credits",p+Vector2(-321.,353.),Vector2(211.,51.),"Credits","star",FOAM,COCOA,23)
