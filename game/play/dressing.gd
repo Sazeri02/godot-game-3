@@ -152,6 +152,10 @@ func _hill(s:float,x:float,weight:=1.) -> Basis:
     return Basis.looking_at((a-b).normalized(),y)
 
 func _reserve() -> void:
+    if job.has("custom"):
+        for prop:Dictionary in job.custom.places:
+            used(prop.pivot.origin,prop.radius+.95)
+            used(prop.pivot.origin+Vector3.UP*3.,prop.radius+.78)
     for rec in r.stretches:
         if rec.id==694:
             for axis in range(-5,6):

@@ -29,6 +29,7 @@ var pool_material:ShaderMaterial
 var platforms: Array[Dictionary] = []
 var horizon := Node3D.new()
 var waters: Array[Dictionary] = []
+var displays:={}
 var turnout:=preload("res://play/turnout.gd").new()
 var q := 2
 var chunks: Array = []
@@ -81,7 +82,18 @@ func prepare(road:Course, sky_light:Weather) -> void:
                 stream["across"]=dir.cross(Vector3.UP)
             river[g.index]=stream
             waters.append(stream)
-    turnout.plan(r,waters)
+    if r.job.has("custom"):
+        # Keep a small local index. Work per terrain vertex stays independent
+        # of the number of scenery models along the whole route.
+        for item:Dictionary in r.job.custom.places:
+            var pos:Vector3=item.pivot.origin
+            var cell:=Vector2i(floori(pos.x/12.),floori(pos.z/12.))
+            for dx in range(-1,2):
+                for dz in range(-1,2):
+                    var near:=cell+Vector2i(dx,dz)
+                    if not displays.has(near):displays[near]=[]
+                    displays[near].append(item)
+    else:turnout.plan(r,waters)
     _survey()
     add_child(horizon)
     horizon.name="HighCountry"
@@ -243,6 +255,15 @@ func _vertex(point:Vector2i,index:int) -> void:
     tint=maxf(tint,smoothstep(14.,21.,absf(h)-crown*7.))
     if turnout.id and d>2.96*span and absf(s-turnout.station)<18.:
         h=turnout.level(p,d,h,span)
+    if displays and d>3.*span:
+        var cell:=Vector2i(floori(p.x/12.),floori(p.z/12.))
+        if displays.has(cell):
+            for item:Dictionary in displays[cell]:
+                var offset:Vector3=p-item.pivot.origin
+                var length:float=Vector2(offset.x,offset.z).length()-item.radius
+                if length>3.4:continue
+                var weight:=(1.-smoothstep(.85,3.4,length))*smoothstep(3.*span,3.86*span,d)
+                h=lerpf(h,item.pivot.origin.y,weight)
     floor_value[index]=h
     colors[index]=Color(tint,1.-smoothstep(-.02,1.27,verge),dark)
 

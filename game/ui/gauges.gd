@@ -37,6 +37,7 @@ func delivery_notice(what:String,details) -> void:
                 say("Stamp goal met",PINE,1.12)
             elif mark.gold:
                 say("Gold stamp",GOLD,.67)
+        "salute":say("Parade   %d / %d"%[details[0],details[1]],PINE,1.16)
         "greeting":say("Crew tip   +%d"%int(details),PINE,1.59)
         "miss":pass
         "checkpoint":say("Checkpoint",SEA,1.5)
@@ -251,6 +252,13 @@ func _hint(d:Drive) -> void:
         t=pass_message
         icon="check" if pass_color!=RUST and pass_color!=RED else "warning"
         tone=pass_color
+        low=true
+    elif j.parade and j.parade.next(d.s):
+        var button:="brace" if j.parade.quiet else "horn"
+        t=("Brace" if j.parade.quiet else "Honk")+" for the parade"
+        if not host.touch():t+="   •   "+host.key_name(button)
+        icon="shield" if j.parade.quiet else "sound"
+        tone=SEA
         low=true
     elif j.earth.turnout.nearby(d.s):
         t="Say hello   •   "+host.key_name("horn") if not host.touch() else "Say hello with the horn"

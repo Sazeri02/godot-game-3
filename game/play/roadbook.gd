@@ -74,6 +74,7 @@ const RUNS := {
 }
 
 static func route(job: Dictionary, specs: Dictionary) -> Array:
+    if job.has("custom"):return job.custom.sequence.duplicate()
     var b := int(BASE[job.zone])
     var route_parts := [b,b,b]
     var road: Array

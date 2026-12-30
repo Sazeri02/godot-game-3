@@ -21,6 +21,7 @@ const Pad:=preload("res://play/launch_pad.gd")
 const Launch:=preload("res://play/liftoff.gd")
 const Effects:=preload("res://play/effects.gd")
 const Contact:=preload("res://play/contact.gd")
+const Parade:=preload("res://play/parade.gd")
 const LOADING:=0
 const DRIVING:=1
 const SPILL:=2
@@ -79,6 +80,7 @@ var split:=INF
 var best_progress:=.0
 var passed_stamp:=-1
 var training:=false
+var parade:Parade
 var camera_home:=Transform3D()
 var look_at_home:=Vector3.ZERO
 var aperture:=.0
@@ -110,6 +112,7 @@ func ticket(who:Profile,order:Dictionary,parts:Dictionary,sound:Mixer=null) -> v
     ready_stage=0
     mixer=sound
     old_time=float(profile.scores.get(int(job.key),{}).get("time",INF))
+    if job.has("custom") and job.custom.record>.0:old_time=job.custom.record
     _key=str(job.key)+"-"+str(parts.truck)+"-"+str(parts.trailer)
     var record=profile.pace.get(_key,[])
     if record is PackedFloat32Array: comparison=record
@@ -144,6 +147,10 @@ func prepare() -> bool:
         3:
             houses=_attach(Dressing.new())
             houses.install(earth)
+            if job.has("custom"):
+                parade=_attach(Parade.new())
+                if not parade.install(route,detail):return false
+                parade.tick(d.s,.0)
         4:
             start=_attach(Dock.new())
             end=_attach(Dock.new())
@@ -248,10 +255,15 @@ func _finish() -> void:
     drop_from=d.frame
     if not scored:
         scored=true
-        if comparison.is_empty() or d.time<comparison[-1]:
-            path.append(d.time)
-            profile.pace[_key]=path
-        earnings=profile.record(job,stats)
+        if job.has("custom"):
+            stats["salutes"]=parade.hits
+            earnings={"cash":0,"prizes":[],"opened":-1,"first":old_time==INF,
+                "best":d.time<old_time and old_time!=INF,"ending":false}
+        else:
+            if comparison.is_empty() or d.time<comparison[-1]:
+                path.append(d.time)
+                profile.pace[_key]=path
+            earnings=profile.record(job,stats)
     rig.brake(true)
     for side in [-1.,1.]:
         effects.celebrate(route.at(route.finish-3.,side*2.4)+Vector3.UP,1.33,64)
@@ -322,6 +334,7 @@ func advance(dt:float,gas:=.0,brake:=.0,stick:=.0,grip:=false,horn:=false,handbr
                 started=true
             reverse=back or (spec.assist==179 and d.v<-.4)
             d.tick(dt,gas,brake,stick,grip,horn,handbrake)
+            if parade and parade.quiet and d.load_state.holding:_salute()
             _rig_update=true
             progress=d.progress()
             _trace()
@@ -375,6 +388,15 @@ func _trace() -> void:
         var t:=clampf((along-index*SAMPLE_STEP)/maxf(.01,span),.0,1.)
         split=d.time-lerpf(comparison[index],comparison[index+1],t)
 
+func _salute()->void:
+    var targets:=parade.salute(d.s,day)
+    if targets.is_empty():return
+    for point in targets:
+        effects.celebrate(point,.75,21)
+        effects.spark(point,12)
+    if mixer:mixer.play(&"ping3",-9.,.86+minf(.54,.052*parade.hits))
+    event_sent.emit("salute",[parade.hits,parade.stands.size()])
+
 func _events() -> void:
     for request in d.requests:
         var key:String=request[0]
@@ -383,6 +405,7 @@ func _events() -> void:
         event_sent.emit(key,value)
         match key:
             "horn":
+                if parade and not parade.quiet:_salute()
                 if earth.turnout.credit(d.s,day):
                     var spot:=earth.turnout.mark
                     effects.celebrate(spot,.73,26)
@@ -450,6 +473,7 @@ func present(dt:float) -> void:
     _impact=move_toward(_impact,.0,dt*1.6)
     sky.tick(day)
     houses.tick(day,rig.position,d.wind)
+    if parade:parade.tick(d.s,day)
     houses.overhead.update(day,d.s)
     camera.overhead=houses.overhead.lift_view(d.s)
     for cue in houses.overhead.sounds:

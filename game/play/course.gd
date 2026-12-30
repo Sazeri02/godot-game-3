@@ -233,3 +233,12 @@ func brake_hint(s: float) -> float:
         var side := absf(bend(s+n,4.4))
         top = minf(top,sqrt(6.35/maxf(side,.004))+.116*n)
     return top
+
+## Sparse transform-independent samples for the editor's clearance tests.
+var _map_points:=PackedVector3Array()
+
+func knots_for_map()->PackedVector3Array:
+    if _map_points.is_empty():
+        for j in ceili(total/1.4)+1:
+            _map_points.append(at(minf(total,j*1.4)))
+    return _map_points
