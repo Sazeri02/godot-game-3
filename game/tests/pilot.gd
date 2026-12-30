@@ -11,6 +11,10 @@ var steer := 0.
 var grip := false
 var horn := false
 var careful := false
+var precise := false
+var pace := 1.
+var gather := .74
+var clearance := .34
 
 func read(d: Drive) -> void:
     var v := maxf(d.v,0.)
@@ -32,7 +36,12 @@ func read(d: Drive) -> void:
             if stamp.s-d.s<maxf(35.,v*3.65):aim=stamp.x*.93
         elif stamp.s - d.s < maxf(18.,v*1.72): aim=stamp.x*.58
         break
+    if precise and not d.route.wide:
+        aim*=gather/.58
+        speed_goal*=pace*(1.075 if cautious else 1.)
+        if d.setup.truck==22:speed_goal*=1.09
     var blocker := false
+    var traffic := false
     var braking_dist := 100.
     for g in d.world.gates:
         if g.value > .998: continue
@@ -42,11 +51,19 @@ func read(d: Drive) -> void:
     for obstacle in d.world.obstacles:
         if obstacle.hit or obstacle.done or obstacle.type=="break": continue
         var gap: float = obstacle.s-d.s-d.nose
-        if gap < d.tail-5. or gap>35.: continue
+        if gap < d.tail-5. or gap>(39. if precise else 35.): continue
         var from_side := signf(obstacle.x)
         match obstacle.type:
             "traffic","park":
-                if gap>minf(-8.,d.tail-d.nose-2.):
+                if precise and not d.route.wide and gap>minf(-7.,d.tail-d.nose-1.):
+                    var evade:=float(obstacle.w)+d.width*.43+clearance
+                    var edge:=absf(float(obstacle.x))-evade
+                    var lane_limit:=minf(1.24,d.right_bound*.8)
+                    aim=-from_side*clampf(-edge,.48,lane_limit)
+                    if gap<24.:speed_goal=minf(speed_goal,10.75)
+                    traffic=true
+                    blocker=true
+                elif gap>minf(-8.,d.tail-d.nose-2.):
                     aim=-from_side*minf(1.37*d.route.span,d.right_bound*.83)
                     if gap<16.: speed_goal=minf(speed_goal,8.4)
                     blocker = true
@@ -69,7 +86,8 @@ func read(d: Drive) -> void:
         if sample<10.:
             var track := d.route.road(d.s+sample)
             if int(track.id) in [1238,1242,1254,641,642,639,643]:
-                limit=minf(limit,6.9+.24*sample)
+                var crossing:=7.65 if precise and not cautious else 6.9
+                limit=minf(limit,crossing+.24*sample)
                 action=1.2
             if int(track.id) in [651,653,654,657,660] and cautious:
                 limit=minf(limit,6.+.15*sample)
@@ -77,6 +95,7 @@ func read(d: Drive) -> void:
     var braking_force := clampf(d.tire_slip*4.8,2.7,6.)
     if braking_dist < 50.:
         speed_goal = minf(speed_goal,sqrt(2.*braking_force*maxf(0.,braking_dist)))
+    if precise and d.setup.truck==22 and not cautious and braking_dist>21.:speed_goal=maxf(speed_goal,minf(d.speed_limit,8.24))
     if careful: speed_goal *= .82
     if d.route.finish-d.s<10.: speed_goal=minf(speed_goal,8.2)
     if d.load_state.risk>.74: speed_goal=minf(speed_goal,6.5)
@@ -88,18 +107,19 @@ func read(d: Drive) -> void:
     var curvature := (1.-assist)*atan(curve*wb)
     var movement := clampf(1.24*aim_angle + curvature - d.side_speed*.083 + assist*d.x*.085,-1.,1.)
     steer = clampf(movement*1.48,-1.,1.)
-    if d.route.wide:
-        # The low loader needs more lock and an earlier turn-in.
-        var pace:=maxf(.31,5.4/(v+1.))
-        var angle:=clampf((aim-d.x)*.097,-.27,.27)
+    # Compensate for the centring assist and steer early with a long wheelbase.
+    if d.route.wide or (precise and d.steering_assist!=2):
+        var steering_gain:=maxf(.31,5.4/(v+1.))
+        var angle:=clampf((aim-d.x)*(.097 if d.route.wide else (.153 if traffic else .124)),-.27,.27)
         var requested:=atan(wb*curve)*(1.-assist)+1.13*(angle-d.yaw)
-        requested+=assist*pace*(.18*d.x+.97*d.yaw)
+        if not d.route.wide:requested-=d.side_speed*.082
+        requested+=assist*steering_gain*(.18*d.x+.97*d.yaw)
         var scale:=float([.53*.86,.75,1.][d.steering_assist])*minf(.46,clampf(.52-v*.019,.225,.52)*2.66/wb)
         steer=clampf(requested/maxf(scale,.04),-1.,1.)
     elif d.steering_assist == 2: steer = clampf((aim_angle*1.5+curvature)*2.63,-1.,1.)
     lane=aim
     speed=speed_goal
-    gas=clampf((speed_goal-v)*.61+.18,0.,1.)
+    gas=clampf((speed_goal-v)*.61+(.29 if precise else .18),0.,1.)
     brake=clampf((v-speed_goal-.2)*.63,0.,1.)
     if v<.28 and speed_goal<.14:
         gas=0.

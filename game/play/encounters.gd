@@ -66,7 +66,8 @@ func _init(course: Course) -> void:
             "net":
                 add(1247,"park",s,4.16,1.21,1.11)
             "tram":
-                add(1154,"traffic",s+10.,-1.65,1.04,1.81,-4.48)
+                # The service lane widens with the road for oversized freight.
+                add(1154,"traffic",s+10.,-1.65*run.span,1.04,1.81,-4.48)
     if run.job.cargo == 314:
         var j := 0
         for n in range(8,run.stretches.size()-4):

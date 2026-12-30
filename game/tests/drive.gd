@@ -5,6 +5,7 @@ const Depot := preload("res://play/depot.gd")
 const Course := preload("res://play/course.gd")
 const Drive := preload("res://play/drive.gd")
 const Pilot := preload("res://tests/pilot.gd")
+const Rig:=preload("res://play/rig.gd")
 
 var errors := 0
 var runs := 0
@@ -27,15 +28,33 @@ func _init() -> void:
     if args.size()>1 and args[1].is_valid_int(): maximum=int(args[1])
     for job in board.all.values():
         if job.key<skip or job.key>=skip+maximum: continue
+        if args.has("ids") and str(job.key) not in args[args.find("ids")+1].split(","):continue
         var spec := depot.resolve(job,Depot.Factory,not args.has("own"))
         var road := Course.new(db,job,spec)
-        var d := Drive.new(road,depot.tune(job,spec),mode)
+        var car:Rig
+        if args.has("rig"):
+            car=Rig.new()
+            if not car.build(depot,spec,int(job.cargo)):
+                push_error("Cannot fit "+job.title)
+                car.free()
+                errors+=1
+                continue
+        var d := Drive.new(road,depot.tune(job,spec),mode,car)
+        if car:car.free()
         var pilot := Pilot.new()
+        if args.has("profile"):
+            print("Driver ",job.key," ",job.kind," ",d.setup.truck,"+",d.setup.trailer," width ",d.width," allowed ",road.width(road.start)," top ",d.speed_limit)
+            for e in d.world.obstacles:
+                if e.type!="break":print(e.type," ",e.id," s=",roundi(e.s)," x=",e.x," w=",e.w)
         var records := []
         var active := 0
         var over := float(road.par)*2.9+21.
         var trace := args.has("trace")
         pilot.careful = args.has("careful")
+        pilot.precise=args.has("precise")
+        if args.has("clearance"):pilot.clearance=float(args[args.find("clearance")+1])
+        if args.has("pace"):pilot.pace=float(args[args.find("pace")+1])
+        if args.has("gather"):pilot.gather=float(args[args.find("gather")+1])
         while d.state==Drive.RUNNING and d.time<over:
             if args.has("crash"): d.tick(1./60.,1.,0.,.92)
             else: pilot.step(d,1./60.)
