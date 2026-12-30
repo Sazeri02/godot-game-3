@@ -23,6 +23,7 @@ var splash:=.0
 var heavy:=false
 var first:=true
 var shore:=false
+var waterfall:=-9999.
 var caption:=""
 var ttl:=.0
 var severity:=0
@@ -89,10 +90,11 @@ func road(dt:float) -> void:
     if l.kind=="bear": bus.sustain(&"snore",.41*(1.-l.heat*.64),.92+l.heat*.32)
     if l.kind=="fish": bus.sustain(&"bubbles",.216+l.risk*.127,1.+l.risk*.22)
     if l.kind=="magnet": bus.sustain(&"magnet",.21+l.heat*.25,.76+l.heat*.64)
-    if d.route.is_bridge(d.s):
-        if not shore:
-            shore=true
-            bus.sustain(&"stream",.39,1.,1.5)
+    var falls:=1.-smoothstep(5.,48.,absf(d.s-waterfall))
+    if d.route.is_bridge(d.s) or falls>.03:
+        shore=true
+        var foam:=maxf(.39 if d.route.is_bridge(d.s) else .0,falls*.68)
+        bus.sustain(&"stream",foam,1.-.12*falls,2.6)
     elif shore:
         shore=false
         bus.release(&"stream",1.2)

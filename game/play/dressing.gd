@@ -3,6 +3,11 @@
 extends Node3D
 const Scenery := preload("res://play/scenery.gd")
 var scenery:Scenery
+const Cascade:=preload("res://play/cascade.gd")
+var springs:Array[Cascade]=[]
+var stonework:=ShaderMaterial.new()
+const RETAINING:=preload("res://play/masonry.gdshader")
+const FACINGS:=["ae8d72","93816d","cfb596","9f9cb1","bd785b","ba8d76","8b8895"]
 const Valley := preload("res://play/valley.gd")
 const Course := preload("res://play/course.gd")
 const Library := preload("res://inspection/library.gd")
@@ -91,6 +96,11 @@ func install(floor_field:Valley) -> void:
     span=r.span
     quality=valley.q
     scenery=Scenery.new(db,quality)
+    stonework.shader=RETAINING
+    stonework.set_shader_parameter("face",Color(FACINGS[zone]))
+    stonework.set_shader_parameter("cover",.0 if zone in [3,4,6] else .51)
+    if zone in [3,4,6]:
+        stonework.set_shader_parameter("vine",Color(["fff2ce","e8b185","8c878a"][[3,4,6].find(zone)]))
     rng.seed=int(job.seed)+145
     wildlife=Animals.new(db)
     citizens=Cast.new(db)
@@ -102,6 +112,7 @@ func install(floor_field:Valley) -> void:
     sky.setup(zone,job.night,rng.seed,r.at(r.start))
     _reserve()
     _post()
+    _falls()
     _town()
     _encounters()
     _wildlife()
@@ -274,12 +285,10 @@ func _house(id:int,s:float,x:float,size:float,constrained:=true) -> bool:
     if gap>.035:
         var foundation := MeshInstance3D.new()
         var mesh := BoxMesh.new()
-        mesh.size=Vector3(extent.x*size*.867,center.y-bottom+.29,extent.z*size*.823)
-        var material := StandardMaterial3D.new()
-        material.albedo_color=Color("9d8067") if zone!=3 else Color("8490ab")
-        mesh.material=material
+        mesh.size=Vector3(extent.x*size*.904,center.y-bottom+.79,extent.z*size*.86)
+        mesh.material=stonework
         foundation.mesh=mesh
-        foundation.position=center-Vector3.UP*(mesh.size.y*.5-.017)
+        foundation.position=center+Vector3.UP*(.014-.5*mesh.size.y)
         foundation.basis=dir
         foundation.visibility_range_end=175.
         add_child(foundation)
@@ -288,6 +297,23 @@ func _house(id:int,s:float,x:float,size:float,constrained:=true) -> bool:
     scenery.watch(id,building,64. if id>=1270 else 45.,184.)
     used(center,radius+.54)
     return true
+
+func _falls() -> void:
+    if zone not in [0,1,2]:return
+    if job.event not in ["vows","reef","nap"]:return
+    for w in valley.waters:
+        if w.id not in [650,651]:continue
+        var spring:=Cascade.new()
+        var level:=maxf(w.level,valley.lake_height)
+        spring.build(w,level,zone,quality,job.seed,span)
+        add_child(spring)
+        springs.append(spring)
+        used(spring.position,12.5)
+        used(spring.transform*Vector3(0.,5.,-4.),14.)
+        for n in spring.sprouts.size():
+            var id:=int([750,751,750][n%3]) if zone==2 else int([730,732,733,732][n%4])
+            _stamp(id,spring.transform*spring.sprouts[n],138.)
+        break
 
 func _town() -> void:
     var stride := 13. if zone in [2,5] or job.cargo==314 else (19. if zone in [0,6] else 32.)
@@ -489,6 +515,10 @@ func _forest() -> void:
                 var taper := rng.randf_range(.86,1.13)
                 posture=posture.scaled_local(Vector3(taper,rng.randf_range(.95,1.17),taper)*scale_factor)
                 p.y-=minf(.26,radius*.094)
+                # Keep an open sightline from the approaching bend to the water.
+                if side>0. and springs and depth>springs[0].station-42. and depth<springs[0].station+5.:
+                    used(p,radius)
+                    continue
                 _stamp(id,Transform3D(posture,p),154.,radius)
             if rng.randf()<.83:
                 var x := side*(rng.randf_range(4.65,8.84)+3.*(span-1.))
@@ -639,6 +669,7 @@ func _moving(m:MeshInstance3D,pose:Transform3D,id:int) -> ArrayMesh:
 
 func tick(seconds:float,origin:Vector3,gust:float=.0) -> void:
     sky.follow(origin)
+    for spring in springs:spring.tick(seconds)
     var gusts := Vector3(.24+gust*.24,seconds*2.3,.17)
     for material in breeze: material.set_shader_parameter("wind",gusts)
     for entry in birds:

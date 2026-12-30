@@ -60,6 +60,9 @@ func chase(d:Drive,rig:Rig,dt:float,reverse:=false,force:=false) -> void:
     var behind := maxf(2.,-rig.rear)
     var long := clampf((length-5.)/7.,0.,1.)
     var back := behind+maxf(5.18+width*.174,height*1.92)+.47*speed+1.09*long
+    # Frame short beds a little closer without hiding a long trailer.
+    if mode==0:
+        back-=.709*(1.-long)*compact
     var elevation := height*.643+.755+.339*speed+1.21*long
     var aim := height*.481+.117+.066*speed
     var aperture := 40.4+3.7*speed+long*5.5

@@ -157,6 +157,7 @@ func prepare() -> bool:
             if ResourceLoader.exists("res://play/station_view.gd"):
                 station=load("res://play/station_view.gd").new()
             audio.install(mixer,d)
+            if houses.springs:audio.waterfall=houses.springs[0].station
             start.sample(.0)
             _station_view(start,.0)
             sky.tick(.01)
