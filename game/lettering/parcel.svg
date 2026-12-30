@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<rect x="3" y="3" width="250" height="250" rx="62" fill="#493025"/>
+<rect x="10" y="9" width="236" height="231" rx="55" fill="#198374"/>
+<rect x="16" y="15" width="224" height="218" rx="50" fill="none" stroke="#51b399" stroke-width="4"/>
+<g stroke-linejoin="round" stroke-linecap="round" transform="rotate(-9 127 132)">
+<path d="M30 161L30 81L125 43L222 80L222 179L126 220L30 179Z" fill="#603424" stroke="#482319" stroke-width="12"/>
+<path d="M30 81L125 43L222 80L126 119Z" fill="#ffde82" stroke="#49231b" stroke-width="6"/>
+<path d="M30 81L126 119L126 220L30 179Z" fill="#fca735" stroke="#49231b" stroke-width="6"/>
+<path d="M126 119L222 80L222 179L126 220Z" fill="#d56b34" stroke="#49231b" stroke-width="6"/>
+<path d="M69 66L92 56L189 93L189 134L177 131L166 143L166 103Z" fill="#fff4d0" stroke="#49231b" stroke-width="4"/>
+<path d="M61 119L58 149M46 127L60 113L71 136M97 133L94 164M82 141L97 126L108 151M43 158L108 185" fill="none" stroke="#693424" stroke-width="9"/>
+<path d="M81 23L90 35M125 13L124 27M167 23L158 36" fill="none" stroke="#fff0c4" stroke-width="9"/>
+</g></svg>

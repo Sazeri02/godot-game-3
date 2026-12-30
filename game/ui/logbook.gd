@@ -1,0 +1,301 @@
+## Run reports, driver settings, help and credits.
+extends "res://ui/gauges.gd"
+const SETTINGS:=[
+    [["assist","Steering"],["guide","Driving tips"],["camera","Camera"],["unit","Speedometer"],
+        ["touch","On-screen pedals"],["ghost","Best time split"],["rumble","Controller rumble"],["invert","Invert orbit"]],
+    [["Master","Overall volume"],["Music","Music"],["Vehicle","Vehicle"],["Effects","Cargo & effects"],
+        ["Environment","Environment"],["Interface","Menu sounds"],["captions","Sound captions"]],
+    [["graphics","Detail"],["fullscreen","Full screen"],["shake","Camera motion"],["mist","Valley haze"],
+        ["contrast","High contrast"],["swivel","Orbit speed"]]
+]
+const TITLES:=["Driving","Sound","Display","Controls"]
+const LABELS:={
+    "graphics":["Low","Standard","High"],"assist":["Training","Classic","Manual"],"camera":["Chase","High","Cargo"],
+    "unit":["km/h","mph"],"swivel":["Slow","Normal","Fast"]}
+const DRIVING:=[
+    "Training slows for tight turns. You still steer and brake for traffic.",
+    "Classic helps you follow bends. Brake early and steer towards stamps.",
+    "Manual leaves every turn to you. Small steering inputs work best."]
+const COURSE_NOTES:=[
+    ["Corners","Slow down before the turn, then accelerate as the road straightens. The tiny gold mark on your speedometer is a suggested pace for the road ahead."],
+    ["Control the load","Keep the needle in the green. A short brace pulls the load upright and softens impacts. Let go between corners so the strap can recharge."],
+    ["Watch the road","Brake at barriers, railway crossings and bridges. Leave space for animals. A closed gate opens after a short wait."],
+    ["Three stars","Finish for the first star. Keep 84% condition and avoid a penalized rescue for the second. Beat the par time and meet the stamp goal for the third."],
+    ["A truck that fits","Try parts on the lift before buying. If a job needs a different truck, you can borrow one for free. Your own build stays in the garage."],
+    ["Find more work","Finish four jobs in a district to unlock the next one. The freight board lets you drive any cargo right away, including the bear, fish and magnet."]]
+
+func _payment() -> void:
+    var j:Journey=host.journey
+    var result:=j.stats
+    var cash_in:=j.earnings
+    var pos:=Vector2(maxf(w*.052,46.),cy-329.)
+    var rect:=Rect2(pos,Vector2(451.,657.))
+    var center:=pos+Vector2(rect.size.x*.5,0.)
+    fade(true,.132,.32)
+    fade(false,.168,.47)
+    var rematch:=bool(cash_in.best)
+    var launch:=int(j.job.key)==55
+    var peak:=float(host.profile.prefs.shake)
+    var s:=smoothstep(.0,.364,age)
+    rect.position.x-=((1.-s)*117.*peak)
+    pos=rect.position
+    center.x=rect.get_center().x
+    board(rect,25.,FOAM,CRUST,7.)
+    ribbon(center+Vector2(0,24.),402.,"Delivered!",PINE,36)
+    text_at(j.job.title,center+Vector2(0,83.),32,COCOA,.5,406.)
+    for i in 3:
+        var glow:=i<int(result.stars)
+        var u:=clampf((age-.19-.202*i)/.25,.0,1.)
+        var p:=center+Vector2((i-1)*99.,169. if i!=1 else 155.)
+        var radius:=43. if i!=1 else 50.
+        star(p,radius,BISCUIT,CRUST,.091)
+        if glow and u>.001:
+            radius*=smoothstep(.0,.48,u)*(1.+.18*sin(u*PI)*peak)
+            star(p+Vector2(.0,4.),radius,GOLD,UMBER,.074)
+            star(p,radius,SUN,Color("e08a21"),.063)
+            line(p+Vector2(-.17,-.326)*radius,p+Vector2(-.033,-.689)*radius,IVORY,4.*u,true)
+            if u<1.:
+                for n in 7:
+                    var spot:=p+Vector2.from_angle(n*.897+4.)*(radius+u*37.)
+                    dot(spot,(1.-u)*8.,YOLK)
+    var target:=("%d tools  •  goal %d"%[result.tools,result.needed] if j.job.cargo==314 else "%d stamps  •  goal %d"%[result.picked,result.goal])
+    var rows:=[["clock","Time",timer(result.time,true)+"  /  "+timer(j.route.par),result.fast],
+        ["cube","Condition","%d%%"%roundi(float(result.health)*100.),result.safe],
+        ["mail","Collected",target,result.enough]]
+    for i in rows.size():
+        var at:=pos+Vector2(50.,253.+43.*i)
+        var row:Array=rows[i]
+        var tint:=PINE if row[3] else RUST
+        symbol(row[0],at,16.,tint,FOAM)
+        text_at(row[1],at+Vector2(30.,.0),21,UMBER,.0,119.,true)
+        text_at(row[2],at+Vector2(359.,.0),23,tint,1.,195.)
+    var award:int=cash_in.cash
+    dash(pos+Vector2(27,374),pos+Vector2(424,374),CRUST,2.,7.)
+    coin(pos+Vector2(61.,421.),25.)
+    var shown:=roundi(award*smoothstep(.52,1.19,age))
+    text_at("+"+number(shown),pos+Vector2(98.,417.),39,COCOA,.0,155.)
+    text_at("Total",pos+Vector2(267.,404.),18,UMBER,.0,103.,true)
+    text_at(number(host.profile.coins),pos+Vector2(268.,431.),26,COCOA,.0,145.)
+    var hi:=pos+Vector2(225.,505.)
+    var badges:Array=cash_in.prizes
+    if not badges.is_empty():
+        var idx:=floori(age/2.37)%badges.size()
+        var prize:=int(badges[idx])
+        inset(Rect2(hi-Vector2(196.,38.),Vector2(392.,76.)),15.,Color("f5d9a6"))
+        stamp(prize,hi-Vector2(149.,2.),Vector2(84,79))
+        text_at("New keepsake",hi-Vector2(90.,14.),18,UMBER,.0,235.,true)
+        text_at(host.board.label(prize),hi-Vector2(90.,-13.),24,COCOA,.0,252.)
+        register("prize."+str(prize),Rect2(hi-Vector2(196.,38.),Vector2(392.,76.)),"Display in the garage")
+    elif rematch:badge(hi,"Personal best","clock",267.,PINE)
+    elif result.rescues:badge(hi,"%d recoveries"%result.rescues if result.rescues>1 else "One recovery","work",262.,NUT)
+    else:badge(hi,"Chain of %d"%result.chain,"mail",242.,SEA)
+    round_button("retry",pos+Vector2(65.,597.),"again","Try again")
+    round_button("home",pos+Vector2(140.,597.),"home","Return to the garage")
+    var text:="Credits" if launch else ("More freight" if j.job.key>=1000 else "Next job")
+    chip("next",pos+Vector2(302.,595.),Vector2(228.,65.),text,"right",YOLK,COCOA,28)
+    var focus:=Vector2(w*.714,66.)
+    if cash_in.opened>=0:
+        badge(focus,"Unlocked   "+Board.REGIONS[cash_in.opened],"star",402.,PINE,IVORY,25)
+    elif launch:
+        badge(focus,"Lift-off!" if age>=3. else "T − %d"%ceili(3.-age),"star",190.,SEA,IVORY,28)
+    else:
+        var dest:=host.board.label(j.job.end) as String
+        text_at(dest,focus,34,IVORY,.5,w*.372,false,6,COCOA)
+    round_button("photo",Vector2(w-57.,59.),"photo","Photo mode")
+    chip("jobs",Vector2(w-148.,h-69.),Vector2(223.,55.),"Job board","mail",FOAM,COCOA,25)
+
+func _crash() -> void:
+    var j:Journey=host.journey
+    var d:=j.d
+    fade(true,.28,.41)
+    fade(false,.379,.55)
+    var lost:=d.load_state.broken
+    if not lost:lost="Cargo slipped"
+    ribbon(Vector2(mid,93.),minf(788.,measure(lost,40)+124.),lost,RUST,40)
+    hint_line(Board.tip(d.job.kind),Vector2(mid,163.))
+    var free:=d.used<int(d.tune.recoveries)
+    var what:="Free recovery" if free else "Recover  +6 s"
+    var p:=Vector2(mid,h-102.)
+    if d.first_checkpoint:hint_line("Restart at the last checkpoint",p-Vector2(0.,78.))
+    chip("rescue",p,Vector2(291.,74.),what,"work",YOLK,COCOA,30)
+    chip("retry",p-Vector2(283,0),Vector2(224.,64.),"Retry","again",FOAM,COCOA,26)
+    chip("home",p+Vector2(285,0),Vector2(223.,64.),"Garage","home",FOAM,COCOA,26)
+    round_button("photo",Vector2(w-59.,61.),"photo","Photo mode",30.)
+
+func _pause() -> void:
+    shade(.53)
+    var j:Journey=host.journey
+    var run:=j.phase==Journey.DRIVING
+    var p:=home
+    board(Rect2(p-Vector2(311.,285.),Vector2(622.,570.)),31.,FOAM)
+    ribbon(p-Vector2(0,266),343.,"Paused",SEA,38)
+    text_at(j.job.title,p-Vector2(.0,183.),38,COCOA,.5,543.)
+    var distance_text:="%d m of %d m   •   %s"%[roundi(j.progress*j.route.distance),roundi(j.route.distance),timer(j.d.time,true)]
+    text_at(distance_text,p-Vector2(0.,132.),21,UMBER,.5,461.,true)
+    chip("resume",p-Vector2(0.,59.),Vector2(461.,64.),"Resume","play",YOLK,COCOA,28)
+    chip("retry",p+Vector2(-121.,25.),Vector2(212.,56.),"Retry","again",FOAM,COCOA,23)
+    if run:chip("rescue",p+Vector2(121.,25.),Vector2(212.,56.),"Recover","work",FOAM,COCOA,23,"Return to the last checkpoint")
+    else:chip("skip",p+Vector2(121.,25.),Vector2(212.,56.),"Skip","next",FOAM,COCOA,23)
+    chip("help",p+Vector2(-121.,108.),Vector2(212.,57.),"How to play","help",FOAM,COCOA,23)
+    chip("settings",p+Vector2(121.,108.),Vector2(212.,57.),"Options","config",FOAM,COCOA,23)
+    chip("leave",p+Vector2(0.,200.),Vector2(461.,59.),"Leave for the garage","home",SEA,IVORY,25)
+    if run:
+        round_button("photo",Vector2(w-75.,72.),"camera","Photo mode",32.)
+
+func _options() -> void:
+    shade(.62)
+    back()
+    section("Options")
+    var tab:int=host.settings_tab
+    var prefs:Dictionary=host.profile.prefs
+    var p:=home+Vector2(.0,31.)
+    board(Rect2(p-Vector2(439.,304.),Vector2(878.,608.)),26.,FOAM)
+    for i in TITLES.size():
+        chip("tab."+str(i),p+Vector2((i-1.5)*207.,-313.),Vector2(194.,57.),TITLES[i],"",SUN if i==tab else PAGE,COCOA,25)
+    if tab==3:
+        _bindings(p)
+    else:
+        var items:Array=SETTINGS[tab]
+        for i in items.size():
+            var row:Array=items[i]
+            var key:String=row[0]
+            var value=prefs[key]
+            var where:=p+Vector2(-366.,-236.+60.*i)
+            text_at(row[1],where,25,COCOA,.0,322.)
+            var center:=where+Vector2(553.,0.)
+            if value is bool:
+                chip("opt."+key,center,Vector2(165.,43.),"On" if value else "Off","check" if value else "",PINE if value else PAGE,IVORY if value else UMBER,22)
+            else:
+                round_button("less."+key,center-Vector2(161.,0.),"prev","",20.)
+                round_button("more."+key,center+Vector2(161.,0.),"next","",20.)
+                if value is int:
+                    var label:String=LABELS[key][value]
+                    chip("opt."+key,center,Vector2(235.,43.),label,"",PAGE,COCOA,21)
+                else:
+                    var pos:=center-Vector2(122.,0.)
+                    var rect:=Rect2(pos-Vector2(0.,9.),Vector2(183.,18.))
+                    var live:=register("slider."+key,rect.grow(9.))
+                    bar(rect,value,PINE if live else SEA,BISCUIT,EDGE)
+                    text_at("%d%%"%roundi(value*100.),center+Vector2(121.,0.),19,UMBER,1.,53.)
+                    dot(Vector2(rect.position.x+float(value)*rect.size.x,center.y),11.,COCOA)
+                    dot(Vector2(rect.position.x+float(value)*rect.size.x,center.y),9.,YOLK)
+        var note:String=[DRIVING[prefs.assist],"Volume changes apply immediately. Set any channel to zero to mute it.",
+            "Lower detail shortens shadow range and reduces scenery."][tab]
+        text_at(note,p+Vector2(.0,245.),20,UMBER,.5,789.,true)
+    if not is_instance_valid(host.journey):
+        chip("credits",p+Vector2(-321.,353.),Vector2(211.,51.),"Credits","star",FOAM,COCOA,23)
+        chip("quit",p+Vector2(321.,353.),Vector2(211.,51.),"Quit","close",FOAM,COCOA,23)
+    chip("apply",p+Vector2(0.,353.),Vector2(228.,54.),"Done","check",YOLK,COCOA,25)
+
+func _bindings(p:Vector2) -> void:
+    var keys:=Controls.keys()
+    for n in keys.size():
+        var key:String=keys[n]
+        var col:=floori(n/6.)
+        var at:=p+Vector2(-397.+col*414.,-231.+70.*(n%6))
+        var key_name:String=host.key_name(key,true)
+        text_at(Controls[key],at,21,COCOA,0.,191.,true)
+        chip("bind."+key,at+Vector2(284.,0.),Vector2(177.,45.),key_name,"",PAGE,COCOA,21)
+        text_at(host.bindings.PAD[key],at+Vector2(338.,26.),13,UMBER,1.,126.,true)
+    chip("defaults",p+Vector2(0.,193.),Vector2(213.,48.),"Reset keys","undo",PAGE,COCOA,20)
+    text_at("Select a key to change it. The controller binding sits below.",p+Vector2(0.,258.),20,UMBER,.5,743.,true)
+    var active:String=host.capture_key
+    if active:
+        shade(.68)
+        buttons.clear()
+        board(Rect2(home-Vector2(323.,96.),Vector2(646.,192.)),20.,FOAM)
+        text_at("Press a key for "+Controls[active],home-Vector2(0.,31.),32,COCOA,.5,609.)
+        chip("cancel",home+Vector2(.0,38.),Vector2(178.,46.),"Cancel","back",PAGE,COCOA,21)
+
+func _help() -> void:
+    shade(.63)
+    back()
+    section("Driving school","Steer a little, brake early and keep the load in the green.")
+    var page:int=host.lesson
+    var p:=home
+    var box:=Rect2(p-Vector2(533.,269.),Vector2(1066.,547.))
+    board(box,26.,FOAM)
+    if page==0:
+        var keys:=Controls.keys()
+        for n in keys.size():
+            var key:String=keys[n]
+            var at:=p+Vector2(-489.+floori(n/6.)*513.,-164.+70.*(n%6))
+            text_at(Controls[key],at,24,COCOA,.0,224.)
+            var screen:String=host.key_name(key,true)
+            var pad:String=host.bindings.PAD[key]
+            pill(at+Vector2(286.,0.),Vector2(115.,41.),12.,BISCUIT)
+            text_at(screen,at+Vector2(286.,0.),20,COCOA,.5,102.)
+            text_at(pad,at+Vector2(410.,0.),18,UMBER,.5,112.,true)
+        for i in 2:
+            text_at("Keyboard   /   Controller",p+Vector2(-138.+i*513.,-223.),18,UMBER,.5,340.,true)
+    else:
+        for k in 3:
+            var idx:=(page-1)*3+k
+            var item:Array=COURSE_NOTES[idx]
+            var at:=p+Vector2(-406.,-165.+167.*k)
+            var id:int=[1,210,1020,1326,46,1021][idx]
+            stamp(id,at+Vector2(0,9.),Vector2(157.,134.))
+            text_at(item[0],at+Vector2(127.,-46.),30,COCOA,.0,634.)
+            paragraph(item[1],at+Vector2(127.,-2.),735.,22,UMBER,0.,1.17,true)
+    page_controls(p+Vector2(.0,344.),196.,page,3,"lesson")
+    chip("settings",p+Vector2(-377.,341.),Vector2(255.,56.),"Options","config",FOAM,COCOA,24)
+    chip("apply",p+Vector2(377.,341.),Vector2(255.,56.),"Got it","check",YOLK,COCOA,26)
+
+func _credits() -> void:
+    shade(.57)
+    var p:=home
+    var flight:bool=host.profile.finished
+    board(Rect2(p-Vector2(401.,323.),Vector2(802.,646.)),28.,PAGE)
+    ribbon(p-Vector2(0.,311.),489.,"Don’t Drop It!",RED,42)
+    text_at("All the way to the stars" if flight else "The valley delivery service",p-Vector2(0.,237.),37,COCOA)
+    stamp(1317 if flight else 1,p-Vector2(197.,81.),Vector2(304.,231.))
+    var profile:Profile=host.profile
+    var totals:=[["Jobs finished",str(profile.scores.size())+" / 243"],["Career stars",str(profile.stars())+" / 168"],
+        ["Distance","%.1f km"%profile.km],["Best chain",str(profile.best_chain)],["Keepsakes",str(profile.prizes.size())+" / 65"]]
+    for k in totals.size():
+        var at:=p+Vector2(0.,-166.+44.*k)
+        text_at(totals[k][0],at,22,UMBER,.0,180.,true)
+        text_at(totals[k][1],at+Vector2(327.,0.),25,COCOA,1.,131.)
+    dash(p+Vector2(-346.,88.),p+Vector2(346.,88.),NUT,2.1,7.)
+    text_at("Sazeri02   •   Made with Godot and Blender",p+Vector2(0.,131.),25,COCOA)
+    text_at("Lilita One and Nunito   /   SIL Open Font License",p+Vector2(0.,171.),18,UMBER,.5,715.,true)
+    text_at("Listen to the score",p+Vector2(0.,220.),18,UMBER,.5,640.,true)
+    var track:=host.mix.song as StringName
+    var track_title:String=SENSE.SONGS.get(track,"First Light")
+    round_button("song-1",p+Vector2(-223.,264.),"prev","Previous track",22.)
+    round_button("song+1",p+Vector2(223.,264.),"next","Next track",22.)
+    badge(p+Vector2(.0,264.),track_title,"musical",373.,PINE,IVORY,24)
+    chip("licenses",p+Vector2(-195.,371.),Vector2(296.,54.),"Licences","list",FOAM,COCOA,23)
+    chip("back",p+Vector2(195.,371.),Vector2(296.,54.),"Back","back",YOLK,COCOA,24)
+
+func _licenses() -> void:
+    shade(.72)
+    back()
+    section("Licences")
+    var p:=home
+    var box:=Rect2(p-Vector2(562.,311.),Vector2(1124.,618.))
+    board(box,26.,FOAM)
+    var pages:Array=host.licenses
+    if not pages:return
+    var page:int=host.license_page
+    text_at(pages[page][0],p-Vector2(.0,265.),29,COCOA,.5,1021.)
+    var lines:PackedStringArray=pages[page][1]
+    var i:=0
+    for glyphs in lines:
+        text_at(glyphs,box.position+Vector2(42.,95.+24.*i),18,COCOA,0.,1039.,true)
+        i+=1
+    page_controls(p+Vector2(.0,366.),180.,page,pages.size(),"license")
+
+func _confirm() -> void:
+    shade(.68)
+    var p:=home
+    board(Rect2(p-Vector2(344.,147.),Vector2(688.,294.)),27.,FOAM)
+    var leaving:bool=host.confirm_for=="home"
+    var retry:bool=host.confirm_for=="retry"
+    var title:="Leave this job?" if leaving else ("Retry from the start?" if retry else "Close the garage?")
+    var copy:="This run’s progress will be lost." if leaving or retry else "Your career and garage are saved."
+    text_at(title,p-Vector2(0.,78.),39,COCOA)
+    text_at(copy,p-Vector2(.0,9.),23,UMBER,.5,609.,true)
+    chip("cancel",p+Vector2(-145.,75.),Vector2(235.,59.),"Go back","back",PAGE,COCOA,26)
+    var label:="Leave" if leaving else ("Retry" if retry else "Quit")
+    chip("confirm",p+Vector2(145.,75.),Vector2(235.,59.),label,"check",YOLK,COCOA,26)

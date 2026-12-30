@@ -1,0 +1,393 @@
+## Road instruments. Green is level. The pointer measures the worst of
+## lateral tilt, fore/aft tilt and the load's additional loss condition.
+extends "res://ui/workshop.gd"
+const Drive:=preload("res://play/drive.gd")
+const Controls:={"gas":"Accelerate","brake":"Brake / reverse","left":"Steer left","right":"Steer right",
+    "brace":"Brace the load","horn":"Horn","park":"Handbrake","backview":"Look back",
+    "camera":"Change view","photo":"Photo mode","recover":"Roadside recovery","pause":"Pause"}
+const FORMS:={"bear":"Sleep","live":"Calm","quiet":"Quiet","hot":"Heat","cold":"Ice",
+    "fish":"Water","liquid":"Fill","magnet":"Pull","haunt":"Nerves","glass":"Glass"}
+const WARN:={"train":"Train crossing","span":"Bridge rising","posts":"Rising posts",
+    "chain":"Chain barrier","gate":"Gate closed","animal":"Animal crossing","rolling":"Watch the road",
+    "traffic":"Oncoming traffic","park":"Blocked lane","wind":"Crosswind","puddle":"Water ahead"}
+var pulse:=.0
+var incident:=.0
+var signal_time:=.0
+var stamp_time:=.0
+var pass_message:=""
+var pass_color:=PINE
+var snap_text:=""
+var focus_time:=.0
+var flash_time:=.0
+var camera_time:=.0
+var stars_rung:=0
+var warn_key:=""
+var warning_count:=0
+
+func delivery_notice(what:String,details) -> void:
+    var j:Journey=host.journey
+    var d:=j.d
+    match what:
+        "stamp":
+            stamp_time=.39
+            var mark:Dictionary=d.route.stamps[int(details)]
+            if d.chain%5==0:
+                say("Streak of %d"%d.chain,PINE,.94)
+            elif d.picked==ceili(d.route.stamps.size()*.54) and d.job.cargo!=314:
+                say("Stamp goal met",PINE,1.12)
+            elif mark.gold:
+                say("Gold stamp",GOLD,.67)
+        "miss":pass
+        "checkpoint":say("Checkpoint",SEA,1.5)
+        "magnet":say("Heavy scrap!" if details.type=="iron" else "Tool collected",RED if details.type=="iron" else SEA,1.1)
+        "near":say("Give them room",RUST)
+        "clear":say("All clear",PINE,1.2)
+        "haunt":say("Honk to calm it",RUST,2.71)
+        "calm":say("All quiet",PINE,1.)
+        "collision","edge","gate":
+            incident=.396
+        "splash":say("Splash!",BLUE,.69)
+        "rescue":say("Back on the road",SEA,1.21)
+        "failure","impact":incident=.46
+
+func say(what:String,hue:=SEA,duration:=1.25) -> void:
+    pass_message=what
+    pass_color=hue
+    signal_time=duration
+
+func gauges(dt:float) -> void:
+    if view!="drive":return
+    pulse+=dt
+    for key in ["incident","signal_time","stamp_time","camera_time"]:
+        set(key,maxf(0.,float(get(key))-dt))
+
+func _dial(d:Drive) -> void:
+    var cargo:=d.load_state
+    var danger:=clampf(cargo.risk,.0,1.)
+    var lateral:=cargo.wave.x if d.job.kind in ["fish","liquid"] else cargo.sway.x
+    var sign_dir:=1. if lateral>=.0 else -1.
+    var ratio:float=clampf(sign_dir*maxf(absf(lateral),cargo.risk),-1.,1.)
+    if d.job.kind in ["bear","quiet","live","hot","cold"]:ratio=cargo.risk
+    var center:=Vector2(mid,291.)
+    var radius:=246.
+    var arc_span:=.541
+    var needle:=-TURN+ratio*arc_span
+    var from:=-TURN-arc_span
+    var to:=-TURN+arc_span
+    var boost:=float(host.profile.prefs.shake)
+    var jiggle:=maxf(0.,danger-.7)*sin(pulse*36.)*2.*boost
+    center.y+=jiggle
+    arc(center+Vector2(1.,3.),radius,from,to,SHADE,33.,true)
+    arc(center,radius,from,to,COCOA,29.,true)
+    arc(center,radius,from,to,IVORY,25.,true)
+    arc(center,radius,from,to,Color("762f28"),21.,true)
+    var colors:=[Color("f4554d"),Color("ffb932"),Color("7ac64b"),Color("ffb932"),Color("f4554d")]
+    var zones:=[-1.,-.69,-.324,.324,.69,1.]
+    if host.profile.prefs.contrast:
+        colors=[Color("e63b27"),SUN,Color("40cadd"),SUN,Color("e63b27")]
+    if d.job.kind in ["bear","quiet","live","hot","cold"]:
+        colors=[colors[2],colors[2],colors[2],colors[3],colors[4]]
+    for n in 5:
+        var a:float=-TURN+float(zones[n])*arc_span
+        var b:float=-TURN+float(zones[n+1])*arc_span
+        var color:Color=colors[n]
+        if n==0 or n==4:
+            var angle:=a if n==0 else b
+            dot(center+Vector2.from_angle(angle)*radius,9.4,color)
+        arc(center,radius,a+.001,b-.001,color,18.25)
+        arc(center,radius+6.,a+.003,b-.003,color.lightened(.27),2.13)
+        if n:
+            var vec:=Vector2.from_angle(a)
+            line(center+vec*(radius-9.3),center+vec*(radius+9.3),COCOA,1.29)
+    for k in 17:
+        var axis:=Vector2.from_angle(lerpf(from,to,k/16.))
+        line(center+axis*(radius+10.),center+axis*(radius+6.1),IVORY,1.8)
+    var dir:=Vector2.from_angle(needle)
+    var perp:=dir.orthogonal()
+    var tip:=center+dir*(radius-7.1)
+    for k in [1.,.78]:
+        var aim:=tip+dir*(1.-float(k))*11.
+        poly(PackedVector2Array([aim,aim+(dir*27.-perp*13.)*float(k),aim+(dir*27.+perp*13.)*float(k)]),COCOA if k==1. else IVORY)
+    var label:="Steady"
+    if cargo.holding:label="Bracing"
+    if d.job.kind=="bear" or d.job.kind=="quiet" or d.job.kind=="live":
+        label="Quiet" if cargo.heat<.4 else ("Hush!" if cargo.heat<.71 else "Too loud!")
+        var pos:=Vector2(mid,88.)
+        pill(pos,Vector2(129.,37.),19.,trim(BLACK,.66))
+        symbol("sound",pos-Vector2(43.,0.),15.,IVORY,COCOA)
+        text_at(label,pos+Vector2(10.,0.),19,IVORY)
+    elif d.job.kind in ["hot","cold","haunt"]:
+        var meter:float=cargo.heat
+        if d.job.kind=="haunt":meter=minf(cargo.shiver,1.)
+        var msg:="%s  %d%%"%[FORMS[d.job.kind],roundi(100.*(1.-meter if d.job.kind=="cold" else meter))]
+        badge(Vector2(mid,92.),msg,"",156.,RUST if meter>.72 else SEA)
+    if not is_instance_valid(host.journey.rig.cargo):return
+    var j:Journey=host.journey
+    var body:=j.rig.cargo
+    var pivot:=body.global_transform*j.rig.cargo_center
+    var y:=float(j.rig.item.size[1])
+    var crown:=pivot+body.global_basis.y*y*.66
+    if j.camera.is_position_behind(crown):return
+    var at:=j.camera.unproject_position(crown)/ui_scale
+    if d.job.kind=="bear" and cargo.heat<.64:
+        for n in 3:
+            var u:=fposmod(pulse*.52+n*.32,1.)
+            var strength:=sin(PI*u)
+            var spot:=at+Vector2(49.+sin(u*6.6)*17.+u*41.,-32.-u*99.)
+            text_at("z",spot,roundi(27.+u*22.),trim(IVORY,strength),.5,0.,false,3,trim(COCOA,strength*.56))
+    elif danger>.38 and host.profile.prefs.guide:
+        var tint:=IVORY if danger<.76 else SUN
+        var size:=1.-smoothstep(.76,.999,danger)*.14
+        var width:=(.9+sin(pulse*15.)*.096)*size
+        var extent:=clampf(y*47.,60.,122.)
+        for side in [-1.,1.]:
+            var a:=PI if side<.0 else .0
+            var q:=at+Vector2(float(side)*extent,1.4)
+            for k in 2:
+                var rr:=(16.+k*13.)*width
+                arc(q,rr,a-.71,a+.71,trim(COCOA,.49),6.2,true)
+                arc(q,rr,a-.71,a+.71,tint,4.08,true)
+
+func _speed(d:Drive,anchor:Vector2) -> void:
+    var mph:bool=host.profile.prefs.unit==1
+    var scale_factor:=2.23694 if mph else 3.6
+    var velocity:=absf(d.v)*scale_factor
+    var max_speed:=50. if mph else 80.
+    var radius:=69.
+    var start:=PI*.753
+    var sweep:=PI*1.494
+    dot(anchor+Vector2(.0,4.),radius+5.,SHADE)
+    dot(anchor,radius+3.5,COCOA)
+    dot(anchor,radius+1.6,IVORY)
+    dot(anchor,radius-3.,STEEL)
+    dot(anchor,radius-5.9,Color("242b36"))
+    arc(anchor,radius-5.,-PI+.2,-.2,Color("4b5f6e"),2.5,true)
+    var steps:=5 if mph else 8
+    for i in steps*4+1:
+        var dir:=Vector2.from_angle(start+sweep*i/(steps*4.))
+        var large:=i%4==0
+        var risk:=i>=steps*3.38
+        var color:=FLAME if risk else IVORY
+        line(anchor+dir*60.,anchor+dir*(53. if large else 57.),color,2.3 if large else 1.4)
+        if large:
+            text_at(str(roundi(i*2.5)),anchor+dir*44.,13,IVORY)
+    var v:=minf(1.,velocity/max_speed)
+    var ray:=Vector2.from_angle(start+sweep*v)
+    var normal:=ray.orthogonal()
+    var warn:=minf(.99,d.hint_limit*scale_factor/max_speed)
+    if warn<.92:
+        var arrow:=Vector2.from_angle(start+sweep*warn)
+        dot(anchor+arrow*59.,3.,YOLK)
+    poly(PackedVector2Array([anchor-normal*4.,anchor+ray*53.,anchor+normal*4.,anchor-ray*9.]),RED)
+    line(anchor,anchor+ray*45.,FLAME,1.6,true)
+    dot(anchor,8.4,Color("131c23"))
+    dot(anchor,6.43,RED)
+    dot(anchor-Vector2(1,2),2.6,FLAME)
+    text_at("R" if d.v<-.1 else str(roundi(velocity)),anchor+Vector2(.0,26.),21,YOLK if d.v<-.1 else FOAM)
+    text_at("mph" if mph else "km/h",anchor+Vector2(0,46.),14,IVORY,.5,55.,true)
+
+func _race(d:Drive,at:Vector2) -> void:
+    var j:Journey=host.journey
+    var goal:=ceili(d.route.stamps.size()*.54)
+    var count:=d.picked
+    var medal:="mail"
+    if d.job.cargo==314:
+        goal=d.expected_metal
+        count=d.world.fresh
+        medal="work"
+    var p:=at
+    var pocket:=Rect2(at,Vector2(250.,68.))
+    soft(Rect2(pocket.position+Vector2(0,2),pocket.size),21.,trim(COCOA,.55))
+    soft(pocket,21.,trim(BLACK,.72))
+    dot(p+Vector2(34,33),23.+stamp_time*10.,FOAM)
+    dot(p+Vector2(34,33),20.+stamp_time*9.,PINE if count<goal else GOLD)
+    symbol(medal,p+Vector2(34,33),15.,IVORY,PINE if count<goal else GOLD)
+    var progress:="%d/%d"%[count,goal] if count<goal else str(count)
+    text_at(progress,p+Vector2(70.,24.),25,IVORY if count<goal else SUN,.0,79.)
+    if count>=goal:symbol("check",p+Vector2(88.+measure(progress,25),25.),10.,SUN,COCOA)
+    text_at(timer(d.time_left()),p+Vector2(229.,24.),24,SUN if d.time_left()>=0 else FLAME,1.,76.)
+    line(p+Vector2(72,48),p+Vector2(228.,48),trim(CHALK,.37),5.3,true)
+    line(p+Vector2(72,48),p+Vector2(72.+d.progress()*156.,48),YOLK,5.6,true)
+    dot(p+Vector2(72.+d.progress()*156.,48),5.46,IVORY)
+    if host.profile.prefs.ghost and is_finite(j.split) and j.started and d.time>2.:
+        var gain:=j.split<.0
+        badge(at+Vector2(121.,96.),("%+.1f s"%j.split)+"  best","clock",196.,PINE if gain else RUST,IVORY,19)
+    if d.load_state.health<.995 or host.profile.prefs.guide or d.load_state.holding:
+        var next:=at+Vector2(0.,151. if host.profile.prefs.ghost and is_finite(j.split) and j.started and d.time>2. else 81.)
+        var life:=d.load_state.health
+        var ink:=MINT if life>=.84 else (YOLK if life>.38 else RED)
+        var box:=Rect2(next,Vector2(176.,50.))
+        soft(box,15.,trim(BLACK,.63))
+        symbol("cube",next+Vector2(23.,25.),14.,IVORY,COCOA)
+        text_at("%d%%"%roundi(life*100.),next+Vector2(112.,24.),19,IVORY,.0,53.)
+        bar(Rect2(next+Vector2(44.,20.),Vector2(61.,10.)),life,ink,BLACK,STEEL)
+    var remain:=maxi(0,roundi(d.target-d.s))
+    if remain<80:
+        var p2:=Vector2(mid,134. if d.job.kind in FORMS else 102.)
+        badge(p2,"%d m"%remain,"flag",129.,PINE,IVORY,23)
+
+func _hint(d:Drive) -> void:
+    var payload:=d.load_state
+    var j:Journey=host.journey
+    var badge_at:=Vector2(mid,h-91.)
+    var face:=IVORY
+    var t:=""
+    var tone:=COCOA
+    var icon:="warning"
+    var low:=false
+    if not j.started:
+        icon="road"
+        if host.touch():
+            t="Hold the green pedal to start"
+        else:
+            t="Hold "+host.key_name("gas")+" to start"
+        tone=PINE
+    elif d.offroad:
+        t="Ease back onto the road"
+        tone=RUST
+    elif d.hint and d.hint.kind!="puddle":
+        var hint:Dictionary=d.hint
+        t=WARN.get(hint.kind,"Slow down")
+        if hint.has("wait") and float(hint.wait)>.0:t+="   %d s"%ceili(float(hint.wait))
+        elif hint.d>0:t+="   %d m"%ceili(hint.d)
+        if hint.kind in ["park","traffic","rolling"]:
+            var x:=float(hint.get("x",0.))
+            if absf(x)>.4:icon="back" if x>.0 else "right"
+        tone=RUST if d.overspeed or d.v>9. else UMBER
+    elif d.job.kind=="haunt" and payload.shiver>.13:
+        t="Honk   "+host.key_name("horn")
+        tone=RUST
+        icon="sound"
+    elif payload.risk>.74:
+        if d.job.kind=="cold": t="Ice melting"
+        elif d.job.kind in ["bear","quiet","live"]: t="Coast to quiet the load"
+        elif d.job.kind=="hot":t="Slow down to cool off"
+        elif payload.brace<.08:t="Slow down"
+        elif not payload.holding:t="Brace   "+host.key_name("brace")
+        else:t="Ease off"
+        tone=RUST
+    elif d.overspeed and d.steering_assist!=0:
+        t="Brake before the bend"
+        var turn_dir:=d.route.bend(d.s+maxf(d.v,6.),6.)
+        if absf(turn_dir)>.009:icon="right" if turn_dir<.0 else "back"
+        tone=RUST
+    elif signal_time>.0:
+        t=pass_message
+        icon="check" if pass_color!=RUST and pass_color!=RED else "warning"
+        tone=pass_color
+        low=true
+    elif host.profile.prefs.guide and host.profile.medals(0)==0 and d.job.key==0 and not host.touch():
+        var left:String=host.key_name("left")
+        var right:String=host.key_name("right")
+        var foot:String=host.key_name("brake")
+        var protect:String=host.key_name("brace")
+        if d.time<3.72:
+            t="Steer with %s and %s  •  Catch the stamps"%[left,right]
+            icon="mail"
+        elif d.time<7.3:t="Tap %s before a turn"%foot
+        elif d.time<13.24:
+            icon="shield"
+            t="Hold %s to steady the cake"%protect
+        elif d.time<17.:
+            icon="clock"
+            t="Let go to recharge"
+        tone=SEA
+        low=true
+    if host.touch():badge_at.y=h-112.
+    if t:
+        var visible_width:=minf(616.,maxf(211.,measure(t,24)+78.))
+        if low:badge_at.y+=14.
+        var b:=Rect2(badge_at-Vector2(visible_width*.5,25.),Vector2(visible_width,50.))
+        if not low and tone==RUST:
+            var danger:=smoothstep(.5,.99,payload.risk)
+            b.position.y-=3.75*danger*float(host.profile.prefs.shake)*sin(tm*14.)
+        board(b,20.,tone,tone.darkened(.33),3.,false)
+        symbol(icon,b.position+Vector2(31,25.),16.,FOAM,tone)
+        text_at(t,b.get_center()+Vector2(16,0),24,face,.5,b.size.x-59.)
+    if host.profile.prefs.captions and not j.audio.caption.is_empty():
+        hint_line(j.audio.caption,Vector2(mid,h-154.))
+    if camera_time>.0:
+        var msg:String=["Chase camera","High camera","Cargo camera"][j.camera.mode]
+        badge(Vector2(w-155.,157.),msg,"eye",232.,STEEL)
+
+func _touch_control(tag:String,p:Vector2,dim:Vector2,text:String,glyph:String,ink:Color) -> void:
+    var box:=Rect2(p-dim*.5,dim)
+    drive_buttons[tag]=box
+    var glow:=host.touch_held(tag) as bool
+    var bg:=ink.lightened(.21) if glow else ink
+    soft(box.grow(2.),31.,trim(IVORY,.92 if glow else .64))
+    soft(box,29.,trim(bg,1. if glow else .79))
+    if glyph:symbol(glyph,p-Vector2(0.,14. if text else .0),minf(32.,dim.y*.3),IVORY,bg)
+    if text:text_at(text,p+Vector2(0.,24. if glyph else .0),21,IVORY,.5,dim.x-6.)
+
+func _control_hints(d:Drive) -> void:
+    var l:=d.load_state
+    var pos:=Vector2(142.,h-57.)
+    var touch:=host.touch() as bool
+    if touch:
+        _touch_control("left",Vector2(86.,h-96.),Vector2(123.,132.),"","prev",INK)
+        _touch_control("right",Vector2(226.,h-96.),Vector2(123.,132.),"","next",INK)
+        _touch_control("horn",Vector2(103.,h-224.),Vector2(115.,87.),"Horn","sound",STEEL)
+        _touch_control("brace",Vector2(w-336.,h-120.),Vector2(123.,103.),"Brace","shield",SEA)
+        _touch_control("brake",Vector2(w-197.,h-102.),Vector2(114.,136.),"Brake","down",RUST)
+        _touch_control("gas",Vector2(w-68.,h-130.),Vector2(103.,192.),"Go","up",PINE)
+        pos=Vector2(w-334.,h-44.)
+        bar(Rect2(pos-Vector2(56.,6.),Vector2(112.,12.)),l.brace,SKY,INK,IVORY)
+        return
+    if host.profile.prefs.guide or l.holding or l.brace<.997:
+        var face:=SKY if l.holding else FOAM
+        var rect:=Rect2(pos-Vector2(112.,32.),Vector2(224.,64.))
+        soft(rect,19.,trim(BLACK,.72))
+        symbol("shield",pos+Vector2(-85.,-5.),18.,face,INK)
+        text_at("Bracing" if l.holding else "Brace",pos+Vector2(-61.,-8.),21,face,.0,88.)
+        var hint:String=host.key_name("brace")
+        pill(pos+Vector2(62.,-8.),Vector2(76.,25.),8.,face)
+        text_at(hint,pos+Vector2(62.,-9.),17,COCOA,.5,65.,true)
+        bar(Rect2(pos+Vector2(-89.,13.),Vector2(180.,10.)),l.brace,SKY if l.brace>.088 else FLAME,INK,STEEL)
+    if not host.journey.started and host.profile.prefs.guide:
+        var tutorial:="%s / %s  Steer       %s  Brake       %s  Horn       %s  View"%[host.key_name("left"),host.key_name("right"),host.key_name("brake"),host.key_name("horn"),host.key_name("camera")]
+        hint_line(tutorial,Vector2(mid,h-35.))
+
+func _driving() -> void:
+    var j:Journey=host.journey
+    var d:=j.d
+    var low:bool=not host.profile.prefs.guide
+    var handheld:=host.touch() as bool
+    if incident>.0:
+        fade(true,.29,incident*.46)
+        fade(false,.27,incident*.68)
+    _dial(d)
+    _speed(d,Vector2(w-107.,h-101.) if not handheld else Vector2(w-120.,h-319.))
+    if not low or d.time_left()<12. or d.load_state.health<.92 or stamp_time>.0 or d.progress()<.047:
+        _race(d,Vector2(24.,24.))
+    round_button("pause",Vector2(w-56.,57.),"pause","",30.)
+    if not low or handheld:
+        round_button("view",Vector2(w-128.,57.),"eye","",26.)
+        round_button("photo",Vector2(w-196.,57.),"photo","",26.)
+    _control_hints(d)
+    _hint(d)
+
+func _loading() -> void:
+    var j:Journey=host.journey
+    if j.phase==Journey.SPILL or j.phase==Journey.PARK:return
+    var pickup:=j.phase==Journey.LOADING
+    var that:=str(host.board.label(j.job.origin if pickup else j.job.end))
+    var caption:="Picking up" if pickup else "Delivering to"
+    if pickup:that=host.board.label(j.job.cargo)
+    fade(false,.226,.69)
+    text_at(caption+"   •   "+that,Vector2(mid,h-58.),32,IVORY,.5,w-500.,false,5,COCOA)
+    if j.phase in [Journey.LOADING,Journey.HANDOFF]:
+        chip("skip",Vector2(w-106.,h-59.),Vector2(146.,51.),"Skip","next",FOAM,COCOA,22)
+
+func _photo() -> void:
+    if host.hide_ui:return
+    fade(true,.177,.42)
+    fade(false,.176,.45)
+    back("Back")
+    text_at("Photo mode",Vector2(mid,51.),37,IVORY,.5,623.,false,5,COCOA)
+    chip("snap",Vector2(w-144.,h-61.),Vector2(221.,62.),"Save PNG","photo",YOLK,COCOA,24)
+    chip("hide",Vector2(132.,h-61.),Vector2(205.,55.),"Hide HUD","eye",FOAM,COCOA,23)
+    round_button("plus",Vector2(w-62.,cy-41.),"plus","Zoom in",28.)
+    round_button("minus",Vector2(w-62.,cy+41.),"minus","Zoom out",28.)
+    round_button("center",Vector2(w-62.,58.),"again","Reset camera",28.)
+    hint_line("Drag or use the stick to orbit   •   Scroll to zoom",Vector2(mid,h-61.))

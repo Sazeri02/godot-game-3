@@ -1,0 +1,128 @@
+## User-configurable physical keys. Driving also supports the arrow keys
+## unless the player has explicitly assigned them to another action.
+extends RefCounted
+const Profile:=preload("res://play/profile.gd")
+const DEFAULT:= {"gas":KEY_W,"brake":KEY_S,"left":KEY_A,"right":KEY_D,
+    "brace":KEY_SPACE,"horn":KEY_H,"park":KEY_SHIFT,"backview":KEY_B,
+    "camera":KEY_C,"photo":KEY_P,"recover":KEY_R,"pause":KEY_ESCAPE}
+const ARROWS:= {"gas":KEY_UP,"brake":KEY_DOWN,"left":KEY_LEFT,"right":KEY_RIGHT}
+const PAD:= {"gas":"RT","brake":"LT","left":"Stick L","right":"Stick R","brace":"A",
+    "horn":"X","park":"B","backview":"LB","camera":"Y","photo":"D-pad up","recover":"D-pad down","pause":"Start"}
+const PAD_PRESS:={JOY_BUTTON_START:"pause",JOY_BUTTON_Y:"camera",JOY_BUTTON_DPAD_UP:"photo",JOY_BUTTON_DPAD_DOWN:"recover"}
+const PAD_HOLD:={"brace":JOY_BUTTON_A,"horn":JOY_BUTTON_X,"park":JOY_BUTTON_B,"backview":JOY_BUTTON_LEFT_SHOULDER}
+const MENU:={KEY_UP:Vector2.UP,KEY_DOWN:Vector2.DOWN,KEY_LEFT:Vector2.LEFT,KEY_RIGHT:Vector2.RIGHT,
+    KEY_W:Vector2.UP,KEY_S:Vector2.DOWN,KEY_A:Vector2.LEFT,KEY_D:Vector2.RIGHT}
+const D_PAD:={JOY_BUTTON_DPAD_LEFT:Vector2.LEFT,JOY_BUTTON_DPAD_RIGHT:Vector2.RIGHT,
+    JOY_BUTTON_DPAD_UP:Vector2.UP,JOY_BUTTON_DPAD_DOWN:Vector2.DOWN}
+var save:Profile
+var gamepad:=false
+var last_device:=-1
+var axis_time:=.0
+var stick_dir:=Vector2.ZERO
+var assigned:={}
+var touches:={}
+var mouse_drive:=""
+var actions:={}
+
+func _init(profile:Profile) -> void:
+    save=profile
+    var devices:=Input.get_connected_joypads()
+    if devices:last_device=int(devices[0])
+    _map()
+
+func _map() -> void:
+    assigned.clear()
+    actions.clear()
+    for tag in DEFAULT:
+        var key:=int(save.keys.get(tag,DEFAULT[tag]))
+        assigned[tag]=key
+        actions[key]=tag
+    for tag in ARROWS:
+        if not actions.has(ARROWS[tag]):actions[ARROWS[tag]]=tag
+
+func remap(key:String,code:int) -> bool:
+    if not DEFAULT.has(key) or code==KEY_NONE or code==KEY_UNKNOWN:return false
+    if code in [KEY_F1,KEY_F3,KEY_F11,KEY_F12,KEY_TAB] or (code==KEY_ESCAPE and key!="pause"):return false
+    var other:=str(actions.get(code,""))
+    if other and assigned[other]==code:save.keys[other]=assigned[key]
+    save.keys[key]=code
+    _map()
+    save.save()
+    return true
+
+func reset() -> void:
+    save.keys.clear()
+    _map()
+    save.save()
+
+func key_name(action:String,real_key:=false) -> String:
+    if gamepad and not real_key:return PAD.get(action,"A")
+    var code:=int(assigned.get(action,KEY_UNKNOWN))
+    if code==KEY_ESCAPE:return "Esc"
+    if code==KEY_SHIFT:return "Shift"
+    if code==KEY_SPACE:return "Space"
+    if DisplayServer.get_name()=="headless":return OS.get_keycode_string(code)
+    var local:=DisplayServer.keyboard_get_keycode_from_physical(code)
+    return OS.get_keycode_string(local if local!=KEY_NONE else code)
+
+func note(event:InputEvent) -> void:
+    if event is InputEventJoypadMotion:
+        if absf(event.axis_value)<.22:return
+        last_device=event.device
+        gamepad=true
+    elif event is InputEventJoypadButton:
+        last_device=event.device
+        gamepad=true
+    elif event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch:
+        gamepad=false
+    elif event is InputEventMouseMotion and event.relative.length()>=2.:gamepad=false
+
+func axis(index:JoyAxis) -> float:
+    if last_device<0:return .0
+    var amount:=Input.get_joy_axis(last_device,index)
+    var epsilon:=.062 if index>=JOY_AXIS_TRIGGER_LEFT else .167
+    return signf(amount)*maxf(0.,absf(amount)-epsilon)/(1.-epsilon)
+
+func navigation(dt:float) -> Vector2:
+    axis_time=maxf(.0,axis_time-dt)
+    var input:=Vector2(axis(JOY_AXIS_LEFT_X),axis(JOY_AXIS_LEFT_Y))
+    var aim:=Vector2.ZERO
+    if input.length()>.48:
+        aim=Vector2(signf(input.x),0.) if absf(input.x)>absf(input.y) else Vector2(.0,signf(input.y))
+    if aim!=stick_dir:
+        stick_dir=aim
+        axis_time=.343
+        return aim
+    if axis_time<=.0:
+        axis_time=.152
+        return aim
+    return Vector2.ZERO
+
+func held(action:String) -> bool:
+    if touch_held(action):return true
+    if last_device>=0 and PAD_HOLD.has(action) and Input.is_joy_button_pressed(last_device,PAD_HOLD[action]):return true
+    for key in actions:
+        if actions[key]==action and Input.is_physical_key_pressed(key):return true
+    return false
+
+func steer() -> float:
+    return clampf(axis(JOY_AXIS_LEFT_X)+float(held("right"))-float(held("left")),-1.,1.)
+
+func strength(action:String) -> float:
+    if held(action):return 1.
+    var trigger:=JOY_AXIS_TRIGGER_RIGHT if action=="gas" else JOY_AXIS_TRIGGER_LEFT
+    return maxf(.0,axis(trigger))
+
+func rumble(amount:float,seconds:=.134) -> void:
+    if not save.prefs.rumble or last_device<0:return
+    Input.start_joy_vibration(last_device,amount*.69,amount,seconds)
+
+func touch_held(key:String) -> bool:
+    return mouse_drive==key or key in touches.values()
+
+func stop() -> void:
+    touches.clear()
+    mouse_drive=""
+    stick_dir=Vector2.ZERO
+    axis_time=0.
+    if last_device>=0:Input.stop_joy_vibration(last_device)

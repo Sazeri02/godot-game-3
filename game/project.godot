@@ -1,14 +1,19 @@
-; Standalone asset inspection project for Don't Drop It!
+; Don't Drop It!   •   The valley delivery service
 config_version=5
 
 [application]
-config/name="Don't Drop It! • Model library"
-config/features=PackedStringArray("4.3", "GL Compatibility")
+config/name="Don't Drop It!"
+run/main_scene="res://main.tscn"
+config/icon="res://lettering/parcel.svg"
+boot_splash/bg_color=Color(0.139, 0.345, 0.361, 1)
+boot_splash/show_image=false
+config/features=PackedStringArray("4.8", "GL Compatibility")
 
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=800
 window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 
 [importer_defaults]
 
