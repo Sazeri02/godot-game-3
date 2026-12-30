@@ -92,6 +92,11 @@ func aim(camera: Lens, stop: Dock, d: Drive, rig: Rig, progress: float, time: fl
         aperture = lerpf(aperture,42.,results)
         offset = .407*smoothstep(.618,.983,t)
         radius = lerpf(radius,1.48,results)
+        if stop.reception:
+            var together:=smoothstep(.69,1.,t)
+            target=target.lerp(stop.reception.portrait(together),together)
+            radius=lerpf(radius,6.16*maxf(1.,1.58/aspect),together)
+            aperture=lerpf(aperture,37.,together)
         if stop.final_pad and stop.final_pad.connected and t>=1.:
             _launch(camera,stop,aspect,center,bounds,dir,time,sway)
             return
@@ -145,7 +150,7 @@ func _portrait(stop: Dock, time: float, sway: float) -> Vector3:
     if stop._kind=="fitted":
         ray = Vector3(side,.344,-.53)
         match stop.site_id:
-            1271: ray = Vector3(side,.113,-.18)
+            1271: ray = Vector3(side,.127,-.029)
             1284,1294,1319: ray = Vector3(side,.298,-.275)
             1280,1286,1287,1293,1302,1306,1312,1313: ray = Vector3(side*.63,.58,-.806)
             1301: ray = Vector3(side,.202,.097)

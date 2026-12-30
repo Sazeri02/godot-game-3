@@ -29,6 +29,9 @@ const COLOR := ["2c8287","366b57","31719a","546daa","bf5b3e","974877","207d89"]
 const BOARD := ["b97b4c","dc9a5b","e1aa69","c88750"]
 const ROLL_IN := .154
 
+const Reception:=preload("res://play/reception.gd")
+var reception:Reception
+var fish:Array[Node3D]=[]
 var final_pad: LaunchPad
 var model: Node3D
 var item: Node3D
@@ -115,6 +118,9 @@ func begin(d: Drive, rig: Rig, arriving: bool) -> bool:
         _loading_yard(stage)
     if not _slot:
         return false
+    if inbound and _kind=="fitted" and site_id==1271 and rig.id==210:
+        reception=Reception.new()
+        reception.install(model,_db,_side)
     if inbound and d.job.key==55:
         final_pad=LaunchPad.new()
         final_pad.install(model,_db,d.job.npc)
@@ -369,6 +375,7 @@ func sample(fraction: float) -> void:
         if _kind=="pasture" and (q<=0. or q>=1.):
             Motion.reset(item)
     _secure(q)
+    if reception:reception.pose(t,.0,.77)
     if _rig.id==1021:
         _rig.wildlife.sleep_cycle(item,t*.684)
     if _rig.id==303:
@@ -383,12 +390,25 @@ func complete() -> void:
         return
     _rig.global_transform = _drive.frame
     if inbound:
+        fish.assign(_rig.fish)
         _rig.unbind()
     else:
         _attach(_bed,_home)
         _rig.roll(_drive.trip,0.,_drive.time)
     _complete = true
     if final_pad: final_pad.arm_stage(item)
+
+func settled(time:float,comfort:float) ->void:
+    if not _complete or not inbound:return
+    if reception:
+        reception.pose(1.,time,comfort)
+    elif _rig.id==1021:
+        _rig.wildlife.sleep_cycle(item,.684+time*.245)
+    elif fish:
+        for i in fish.size():
+            _rig.wildlife.tank_pose(fish[i],9.*sin(time*1.83+i),2.19+.33*i+time*.863)
+    elif _kind=="pasture":
+        _rig.wildlife.cycle(item,time*.18)
 
 func _secure(q: float) -> void:
     var aboard := q<.081

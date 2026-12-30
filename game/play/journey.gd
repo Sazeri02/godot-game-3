@@ -477,6 +477,7 @@ func present(dt:float) -> void:
             rig.pose(d.load_state.sway*(1.-u),d.load_state.wave*(1.-u),d.time+seconds,.0)
             camera.chase(d,rig,dt)
         PAID:
+            end.settled(seconds,camera.comfort)
             _station_view(end,1.)
             if launch:
                 launch.step(seconds,dt)

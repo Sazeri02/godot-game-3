@@ -199,6 +199,21 @@ func _cycle(dock: Dock, d: Drive, rig: Rig, item: Node3D) -> void:
     dock.complete()
     check(_near(inv*item.global_transform,poses[count]),"fast-forward")
     if dock.inbound:
+        if dock.reception:
+            check(dock.reception.couple.size()==2,"both guests")
+            var still:=dock.item.global_transform
+            for t in [0.,.5,1.,1.8,2.6,4.,6.,10.,15.,22.,.0]:
+                dock.settled(t,.65)
+                _framing(dock,d,rig,1.,t)
+                for guest:Node3D in dock.reception.couple:
+                    var at:=guest.global_position
+                    check(absf(guest.position.x)>1.48,"dance floor aisle")
+                    _visible(at,.40,.95)
+                    _visible(at+Vector3.UP*1.72,.40,.95)
+            check(_near(still,dock.item.global_transform),"repeatable cake portrait")
+        if rig.id==303:
+            check(dock.fish.size()==3,"transferred fish")
+            for fish in dock.fish:check(item.is_ancestor_of(fish),"fish aboard")
         _framing(dock,d,rig,1.,4.35)
         _framing(dock,d,rig,1.,22.1)
         if d.job.key==55:
