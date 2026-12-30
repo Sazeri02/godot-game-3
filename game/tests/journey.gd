@@ -8,6 +8,18 @@ const Profile:=preload("res://play/profile.gd")
 const Board:=preload("res://play/dispatch.gd")
 const Depot:=preload("res://play/depot.gd")
 const Pilot:=preload("res://tests/pilot.gd")
+# Log successful model instantiations in gameplay, independent of the
+# collection viewer. Use -- all report /absolute/path.json.
+class OnRoad extends Library:
+    var loaded:Dictionary={}
+    var key:=0
+    func instance(id:int)->Node3D:
+        var model:=super.instance(id)
+        if model:
+            if not loaded.has(id):loaded[id]={}
+            loaded[id][key]=int(loaded[id].get(key,0))+1
+        return model
+
 var db:Library
 var depot:Depot
 var board:Board
@@ -35,13 +47,13 @@ func expect(value:bool,text:String)->void:
     if error_count<20: print("ISSUE ",current," ",text)
 
 func run() -> void:
-    db=Library.new()
+    args=OS.get_cmdline_user_args()
+    db=OnRoad.new() if args.has("report") else Library.new()
     depot=Depot.new(db)
     board=Board.new(db,depot)
     prefs=Profile.new(depot,"")
     mix=Mixer.new()
     root.add_child(mix)
-    args=OS.get_cmdline_user_args()
     if args.has("photo"): output=args[args.find("photo")+1]
     if args.has("high"): prefs.prefs.graphics=2
     if args.has("low"): prefs.prefs.graphics=0
@@ -54,9 +66,17 @@ func run() -> void:
         for id in ids.split(","): chosen.append(int(id))
     for id in chosen:
         current=id
+        if db is OnRoad:db.key=current
         await test_one(id)
         await process_frame
         db.trim(180)
+    if db is OnRoad:
+        var file:=FileAccess.open(args[args.find("report")+1],FileAccess.WRITE)
+        if file:
+            file.store_string(JSON.stringify(db.loaded,"  "))
+            file.close()
+        expect(file!=null,"write model usage report")
+        print(db.loaded.size()," unique models loaded on routes")
     print("Drove ",chosen.size()," jobs | ",checks," checks | ",captures," plates | ",error_count," issues | ",mix.samples.size()," cues. ",observed)
     mix.stop_all()
     mix.free()
