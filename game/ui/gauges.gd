@@ -345,6 +345,10 @@ func _driving() -> void:
     if not low or handheld:
         _corner("view",Vector2(w-128.,57.),1)
         _corner("photo",Vector2(w-196.,57.),2)
+        var animal:int=host.profile.safari.closest(j.houses.shore.exhibits,d.s)
+        if animal:
+            var label0:String=host.board.label(animal)
+            chip("wild_shot",Vector2(w-140.,124.),Vector2(230.,49.),label0,"photo",YOLK,COCOA,21,"Photograph "+label0)
     _control_hints(d)
     _hint(d)
 
@@ -365,10 +369,21 @@ func _photo() -> void:
     fade(true,.177,.42)
     fade(false,.176,.45)
     back("Back")
-    text_at("Photo mode",Vector2(mid,51.),37,IVORY,.5,623.,false,5,COCOA)
+    if not host.profile.safari.nearby:
+        text_at("Photo mode",Vector2(mid,51.),37,IVORY,.5,623.,false,5,COCOA)
     chip("snap",Vector2(w-144.,h-61.),Vector2(221.,62.),"Save PNG","photo",YOLK,COCOA,24)
     chip("hide",Vector2(132.,h-61.),Vector2(205.,55.),"Hide HUD","eye",FOAM,COCOA,23)
     round_button("plus",Vector2(w-62.,cy-41.),"plus","Zoom in",28.)
     round_button("minus",Vector2(w-62.,cy+41.),"minus","Zoom out",28.)
     round_button("center",Vector2(w-62.,58.),"again","Reset camera",28.)
+    var guide=host.profile.safari
+    if guide.nearby:
+        var id:int=guide.subject()
+        var title:String=host.board.label(id) if id else "Vehicle"
+        var active:bool=id and guide.framed(host.journey.camera,host.journey.earth)==id
+        var swap:String="D-pad" if host.is_pad() else "Tap" if host.touch() else "[   ]"
+        chip("catch",Vector2(mid-127. if id else mid,54.),Vector2(327.,56.),swap+"    "+title,"next",FOAM,COCOA,23,"Switch subject")
+        if id:
+            var check:String="In frame" if guide.seen.has(id) else "In frame    +%d"%guide.FEE
+            badge(Vector2(mid+170.,54.),check if active else "Reframe subject","photo",228.,PINE if active else RUST)
     hint_line("Drag or use the stick to orbit   •   Scroll to zoom",Vector2(mid,h-61.))

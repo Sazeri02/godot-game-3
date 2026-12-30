@@ -7,6 +7,8 @@ const Skyline:=preload("res://play/high_line.gd")
 var overhead:=Skyline.new()
 const Cascade:=preload("res://play/cascade.gd")
 var springs:Array[Cascade]=[]
+const Habitat:=preload("res://play/habitat.gd")
+var shore:=Habitat.new()
 var stonework:=ShaderMaterial.new()
 const RETAINING:=preload("res://play/masonry.gdshader")
 const FACINGS:=["ae8d72","93816d","cfb596","9f9cb1","bd785b","ba8d76","8b8895"]
@@ -77,6 +79,7 @@ var lamps: Array[Dictionary] = []
 var clients: Array[Dictionary] = []
 var count := 0
 var amount := 0
+var buildings := 0
 var quality := 0
 var last_tick := -5.
 var span := 1.
@@ -120,6 +123,7 @@ func install(floor_field:Valley) -> void:
     valley.turnout.install(self)
     _town()
     _encounters()
+    shore.install(self)
     _wildlife()
     _markers()
     _forest()
@@ -342,6 +346,7 @@ func _house(id:int,s:float,x:float,size:float,constrained:=true) -> bool:
         _steps(center,dir,half)
     var building:=_single(id,center-dir*offset,pose,184.)
     building.set_meta("frontage",id)
+    buildings+=1
     scenery.watch(id,building,64. if id>=1270 else 45.,184.)
     used(center,radius+.54)
     return true
@@ -384,7 +389,6 @@ func _falls() -> void:
 
 func _town() -> void:
     var stride := 13. if zone in [2,5] or job.cargo==314 else (19. if zone in [0,6] else 32.)
-    var ct := 0
     var size := maxi(1,floori((r.distance-46.)/stride))
     var begin := r.start+28.
     for k in size:
@@ -399,7 +403,6 @@ func _town() -> void:
         var near_street:bool = cluster or k%6==0
         var id := _pick(VILLAGE[zone])
         if _house(id,s,x, (.97 if cluster else rng.randf_range(.66,.97)),not cluster):
-            ct+=1
             if near_street:
                 var p := valley.ground(s-1.3,side*5.5*span)
                 if space(p,.59): _person(1066+(k+int(job.key)*3)%46,p,_face(s,-side*PI*.37))
@@ -416,6 +419,24 @@ func _town() -> void:
     if job.event=="vows":
         _house(1270, r.start+118.,-24.,1.14,false)
         _house(485, r.start+116.,-12.,.78,false)
+    # A quarry road or a deep pass can lose every large lot to a slope,
+    # cableway or road bend. Try short frontages along the walkable bank.
+    if buildings<2:_outpost()
+
+func _outpost() -> void:
+    var plots:Array=[[516,485,513],[579,497,496],[569,566,518],[579,497,509],
+        [1303,503,509],[518,503,515],[566,579,509]][zone]
+    for id:int in plots:
+        var placed:=false
+        for k in range(15,88,3):
+            var s:=r.start+.01*k*r.distance
+            if r.is_bridge(s) or r.road(s).id in [644,645,694]:continue
+            for x:float in [-10.,11.5,-17.,18.]:
+                if _house(id,s,x*span,.86,false):
+                    placed=true
+                    break
+            if placed:break
+        if buildings>=2:return
 
 func _encounters() -> void:
     for e in r.events:
@@ -620,7 +641,7 @@ func _grass() -> void:
             var p := valley.ground(s,x)
             var d := r.at(s).y
             if p.y<d-1. or p.y>d+.78 or valley.from_path(p)<3.21*span: continue
-            if valley.turnout.inside(p,.4):continue
+            if valley.turnout.inside(p,.4) or shore.in_view(p,.35):continue
             var posture := Basis(Vector3.UP,angle)
             var scale_factor := rng.randf_range(.69,1.21)
             if zone==0 and n%3==1: flag=791
@@ -638,7 +659,7 @@ func _grass() -> void:
                     var pos := valley.ground(sx,dx)
                     if pos.y<d-1.13 or pos.y>d+1.72 or valley.from_path(pos)<3.32*span: continue
                     if id in [746,732] and absf(dx)<4.63: continue
-                    if valley.turnout.inside(pos,.68):continue
+                    if valley.turnout.inside(pos,.68) or shore.in_view(pos,1.):continue
                     var tint := rng.randf_range(.45,1.07) * (.68 if id in [746,732,848,849,765] else 1.)
                     var tr := Basis(Vector3.UP,rng.randf()*TAU).scaled_local(Vector3.ONE*tint)
                     _stamp(id,Transform3D(tr,pos-Vector3.UP*.029),45. if id<800 else 62.)
@@ -648,7 +669,7 @@ func _grass() -> void:
             var point := r.at(w.s+(.45 if j%2 else w.length-.68),(.86*j+3.46)*_coin())
             point.y=valley.elevation(point)
             var factor := rng.randf_range(.227,.55)
-            if point.y < w.level: continue
+            if point.y < w.level or shore.in_view(point,1.15):continue
             var tr := Basis(Vector3.UP,j).scaled_local(Vector3.ONE*factor)
             _stamp(id,Transform3D(tr,point-Vector3.UP*.26),106.)
 
@@ -755,6 +776,7 @@ func tick(seconds:float,origin:Vector3,gust:float=.0) -> void:
     if absf(seconds-last_tick)<.041: return
     last_tick=seconds
     valley.turnout.animate(self,seconds,origin)
+    shore.update(seconds,origin)
     for entry in animated:
         if entry[0].visible and origin.distance_squared_to(entry[1])<7600.: villages.animate(entry[0],seconds)
     for a in clients:

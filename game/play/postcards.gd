@@ -20,7 +20,7 @@ func scan(orders,library,flags:Dictionary,keep:="") -> void:
     release()
     marked=flags
     var files:Array[Dictionary]=[]
-    var pattern:=RegEx.create_from_string("^(job|model)-([0-9]{4})-([0-9]{4}-[0-9]{2}-[0-9]{2})T([0-9]{2}-[0-9]{2}-[0-9]{2})(?:-([0-9]{1,9}))?[.]png$")
+    var pattern:=RegEx.create_from_string("^(job|model)-([0-9]{4})-([0-9]{4}-[0-9]{2}-[0-9]{2})T([0-9]{2}-[0-9]{2}-[0-9]{2})(?:-([0-9]{1,9}))?(?:-s([0-9]{4}))?[.]png$")
     if DirAccess.dir_exists_absolute(directory):
         for name in DirAccess.get_files_at(directory):
             var hit:=pattern.search(name)
@@ -34,8 +34,11 @@ func scan(orders,library,flags:Dictionary,keep:="") -> void:
             var date:=hit.get_string(3)
             var time:=hit.get_string(4).replace("-",":")
             var extra:=int(hit.get_string(5))
+            var creature:=int(hit.get_string(6))
+            if creature>0 and library.assets.has(creature) and not model:
+                title=orders.label(creature)
             var item:={"name":name,"title":title,"date":date,"time":time,"id":subject,"known":known,
-                "model":model,"sort":date+time+"-%09d"%extra}
+                "model":model,"wildlife":creature,"sort":date+time+"-%09d"%extra}
             files.append(item)
     total=files.size()
     files.sort_custom(func(a,b):

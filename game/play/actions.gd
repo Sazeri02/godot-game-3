@@ -46,6 +46,9 @@ func go_back() -> void:
         "garage","opening":confirm("quit")
         "jobs","collection","shelf","paid","crash":home()
         "studio":catalogue("collection",true)
+        "wildlife":
+            open_album()
+            ui.wants="wildlife"
         "album":
             home()
             ui.wants="album"
@@ -62,12 +65,15 @@ func go_back() -> void:
         "drive","loading":pause_game()
         "pause":resume()
         "photo":
+            journey.earth.portrait(Vector3.ZERO,false)
+            profile.safari.reset()
             journey.toggle_photo()
             pop()
         "ticket":
             if ticket_from=="jobs":jobs()
             elif ticket_from=="freight":catalogue("freight",true)
             elif ticket_from=="studio":exhibit(showing)
+            elif ticket_from=="wildlife":open_safari(false)
             else:home()
         "freight":jobs()
         "shop","fleet":close_bench()
@@ -94,6 +100,8 @@ func toggle_photo() -> void:
     elif journey and view in ["pause","crash","paid","drive","loading"]:
         journey.toggle_photo()
         if not journey.photo:return
+        profile.safari.reset()
+        if journey.phase==Journey.DRIVING:profile.safari.find_nearby(journey.houses.shore.exhibits,journey.d.s)
         popup("photo","snap")
         mix.play(&"swipe",-9.)
 
@@ -106,10 +114,12 @@ func shutter_release() -> void:
     var name_hint:="model-%04d"%showing if view=="studio" else "job-%04d"%int(journey.job.key)
     var date:=Time.get_datetime_string_from_system().replace(":","-")
     var stem:=directory+name_hint+"-"+date
-    var filename:=stem+".png"
+    var creature:=profile.safari.framed(journey.camera,journey.earth) if view=="photo" else 0
+    var suffix:="-s%04d.png"%creature if creature else ".png"
+    var filename:=stem+suffix
     var number:=1
     while FileAccess.file_exists(filename):
-        filename=stem+"-"+str(number)+".png"
+        filename=stem+"-"+str(number)+suffix
         number+=1
     shutter=true
     ui.hide()
@@ -122,8 +132,41 @@ func shutter_release() -> void:
         postcard_path=ProjectSettings.globalize_path(filename)
         mix.play(&"snap",-3.)
         ui.flash=1.
-        ui.notice("Picture saved   •   Open the album in your garage",Paper.PINE,3.2)
+        var fee:=profile.safari.collect(creature,filename.get_file())
+        if fee:
+            profile.coins+=fee
+            if profile.save():
+                var subject:="Safari complete" if fee>profile.safari.FEE else board.label(creature)
+                ui.notice("%s   •   +%d coins   •   %d / %d photos"%[subject,fee,profile.safari.seen.size(),profile.safari.MARKERS.size()],Paper.PINE,3.3)
+                mix.play(&"coin",-9.)
+            else:ui.notice(profile.save_problem,Paper.RUST,4.1)
+        elif creature:ui.notice(board.label(creature)+"   •   Saved to the album",Paper.PINE,2.5)
+        else:ui.notice("Picture saved   •   Open the album in your garage",Paper.PINE,3.2)
     else:deny("Couldn’t save the picture.")
+
+func open_safari(fresh:=true)->void:
+    var guide:=profile.safari
+    if fresh:guide.open_notes()
+    if view!="wildlife":barn.goto(Room.BOOK)
+    screen("wildlife","trail."+str(guide.MARKERS.keys()[guide.page*guide.PER_PAGE]))
+    mix.varied(&"page",-9.)
+
+func change_focus(delta:int)->void:
+    if view!="photo" or not journey:return
+    var guide:=profile.safari
+    if not guide.nearby:return
+    ui.flash=.0
+    ui.toast=""
+    guide.choice=posmod(guide.choice+delta+1,guide.nearby.size()+1)-1
+    if guide.choice<0:center_camera()
+    else:
+        var animal:Dictionary=guide.nearby[guide.choice]
+        guide.aim_at(animal,journey.camera,journey.route)
+        journey.earth.portrait(animal.node.position,animal.id in [1051,1056,1053,1052])
+        journey.houses.scenery.focus(journey.camera.position)
+        mix.varied(&"tick",-9.)
+    ui.wants="snap"
+    if ui.via_keys:ui.focus_item("snap")
 
 func open_album(favorites:=false) ->void:
     album.favorites_only=favorites
@@ -175,8 +218,11 @@ func slider(tag:String,x:float,done:=false) -> void:
 
 func center_camera() -> void:
     if view=="photo":
+        profile.safari.choice=-1
+        journey.earth.portrait(Vector3.ZERO,false)
         journey.toggle_photo()
         journey.toggle_photo()
+        journey.houses.scenery.focus(journey.camera.position)
     elif gallery:gallery.center()
     elif barn:
         barn.yaw=.0
@@ -187,6 +233,10 @@ func center_camera() -> void:
 func flip(tag:String,delta:int) -> void:
     match tag:
         "zone":change_district(zone+delta)
+        "wild_page":
+            profile.safari.page=posmod(profile.safari.page+delta,profile.safari.TITLES.size())
+            open_safari(false)
+        "focus_subject":change_focus(delta)
         "album_page":
             album.page_step(delta)
             ui.wants="enlarge."+str(album.first)
@@ -209,7 +259,7 @@ func flip(tag:String,delta:int) -> void:
 func navigate_book(delta:int) -> void:
     var pages:={"jobs":"zone","help":"lesson","shelf":"page","collection":"page","freight":"page",
         "studio":"exhibit","shop":"tools","fleet":"tools","settings":"tab","credits":"song","licenses":"license",
-        "album":"album_page","print":"postcard"}
+        "album":"album_page","print":"postcard","wildlife":"wild_page","photo":"focus_subject"}
     if view in pages:flip(pages[view],delta)
 
 func command(tag:String) -> void:
@@ -291,6 +341,15 @@ func command(tag:String) -> void:
             popup("licenses","license+1")
         "photo":toggle_photo()
         "album":open_album()
+        "wildlife":open_safari()
+        "wild_shot":
+            toggle_photo()
+            if view=="photo":change_focus(1)
+        "trail":
+            if id not in profile.safari.MARKERS:return
+            var job_id:=int(profile.safari.MARKERS[id][0])
+            activate_order(job_id,"wildlife")
+        "catch":change_focus(1)
         "enlarge":open_print(id)
         "favorites":open_album(not album.favorites_only)
         "keep":

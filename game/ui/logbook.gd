@@ -333,6 +333,8 @@ func _album() -> void:
     section("Postcard album","%d favourites"%book.entries.size() if book.favorites_only else "Your pictures from the road and the model gallery")
     back("Garage")
     chip("folder",Vector2(w-137.,54.),Vector2(218.,56.),"Open folder","mail",PAGE,COCOA,24)
+    var tally:int=host.profile.safari.seen.size()
+    chip("wildlife",Vector2(w-178.,h-52.),Vector2(304.,55.),"Photo safari    %d / 18"%tally,"photo",YOLK,COCOA,23)
     if not book.entries:
         var empty:=Rect2(home-Vector2(316.,189.),Vector2(632.,378.))
         board(empty,16.,PAGE)
@@ -369,7 +371,60 @@ func _album() -> void:
             star(inset_pic.position+Vector2(24.,24.),18.,SUN,COCOA)
     page_controls(Vector2(mid,h-52.),236.,floori(book.first/float(book.PER_PAGE)),book.pages(),"album_page")
     chip("favorites",Vector2(147.,h-52.),Vector2(233.,55.),"Show all" if book.favorites_only else "Favourites","star",YOLK if book.favorites_only else FOAM,COCOA,24)
-    badge(Vector2(w-134.,h-52.),"%d pictures"%book.total if book.total!=1 else "1 picture","camera",220.,COCOA,FOAM,22)
+
+func _safari()->void:
+    var guide=host.profile.safari
+    var tally:int=guide.seen.size()
+    var total:int=guide.MARKERS.size()
+    var title:String=guide.TITLES[guide.page]
+    shade(.61,COCOA)
+    section("Photo safari",title+"    •    "+str(tally)+" of "+str(total)+" found")
+    back("Album")
+    cash(Vector2(w-211.,30.),host.profile.coins)
+    var width:=minf(415.,(w-106.)/3.)
+    var height:=minf(243.,(h-291.)*.5)
+    var origin:=home-Vector2(.0,19.)
+    var page_ids:Array=guide.MARKERS.keys()
+    for i in guide.PER_PAGE:
+        var id:int=page_ids[i+guide.page*guide.PER_PAGE]
+        var record:Array=guide.MARKERS[id]
+        var order:Dictionary=host.board.all[record[0]]
+        var done:bool=guide.seen.has(id)
+        var available:bool=host.profile.available(order)
+        var panel:=origin+Vector2((i%3-1)*(width+24.),(floorf(i/3.)-.5)*(height+18.))
+        var dim:=Vector2(width,height)
+        var rect:=Rect2(panel-dim*.5,dim)
+        var tag:="trail."+str(id)
+        var lit:=register(tag,rect,"Open ticket" if available else "Unlock "+Board.REGIONS[order.zone]+" on the job board")
+        if lit:
+            rect.position.y-=4.
+            panel.y-=4.
+        var dye:=PINE if done else BLUE if available else STEEL
+        board(rect,16.,FOAM if not lit else Color("fff4bf"),COCOA,4.)
+        if lit:selected(rect,16.)
+        var tint:=Color("ceebd1") if done else Color("c6e6e9") if available else Color("e3dcd0")
+        var center:=panel-Vector2(.0,27.)
+        soft(Rect2(rect.position+Vector2(9.,9.),dim-Vector2(18.,74.)),12.,tint)
+        stamp(id,center,Vector2(width*.63,height-81.),Color.WHITE if available or done else Color(.5,.47,.49,.86))
+        var corner:=rect.position+Vector2(34.,34.)
+        dot(corner,18.,dye)
+        if done:symbol("check",corner,12.,IVORY,PINE)
+        elif not available:symbol("lock",corner,11.,IVORY,STEEL)
+        else:symbol("photo",corner,12.,IVORY,BLUE)
+        var job:String="Job %02d"%(int(order.key)+1) if order.key<56 else "Freight"
+        badge(Vector2(rect.end.x-65.,corner.y),job,"",95.,dye,FOAM,18)
+        var caption:String=host.board.label(id)
+        text_at(caption,Vector2(panel.x,rect.end.y-44.),26,COCOA,.5,width-25.)
+        var hint:String=record[1] if available else Board.REGIONS[order.zone]
+        if done:hint="Photographed"
+        text_at(hint,Vector2(panel.x,rect.end.y-18.),19,dye,.5,width-25.,true)
+    var tip:="Choose a subject to open its job. When the gold camera appears, tap it or press %s and use [ ] to switch."%host.key_name("photo")
+    if host.is_pad():tip="Choose a subject to open its job. At the gold camera, enter photo mode and use the D-pad to switch."
+    if host.touch():tip="Choose a subject to start. Tap its gold camera while driving, then save your photo."
+    hint_line(tip,Vector2(mid,h-122.))
+    badge(Vector2(174.,h-51.),"+%d per new photo"%guide.FEE,"coin",274.,COCOA,FOAM,22)
+    page_controls(Vector2(mid,h-51.),232.,guide.page,guide.TITLES.size(),"wild_page")
+    badge(Vector2(w-177.,h-51.),"Set complete!" if tally==total else "+%d for the set"%guide.BONUS,"star",284.,PINE if tally==total else COCOA,IVORY,22)
 
 func _enlargement() -> void:
     var book:Prints=host.album

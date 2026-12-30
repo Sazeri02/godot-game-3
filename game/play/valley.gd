@@ -23,6 +23,9 @@ var land := FastNoiseLite.new()
 var hills := FastNoiseLite.new()
 var cut := FastNoiseLite.new()
 var river := {}
+const POOL:=preload("res://play/pool.gdshader")
+var ponds:Array[MeshInstance3D]=[]
+var pool_material:ShaderMaterial
 var platforms: Array[Dictionary] = []
 var horizon := Node3D.new()
 var waters: Array[Dictionary] = []
@@ -285,6 +288,7 @@ func paint() -> void:
         glint.position.y=w.level
         glint.name="River"
         add_child(glint)
+        ponds.append(glint)
     var lake := MeshInstance3D.new()
     var plane := PlaneMesh.new()
     plane.size=Vector2(1700.,1700.)
@@ -295,6 +299,21 @@ func paint() -> void:
     lake.material_override=sky.stream
     lake.position.y=lake_height
     add_child(lake)
+    ponds.append(lake)
+
+# Reserve alpha blending for photo mode so water can write ordinary depth
+# during the drive. Both surfaces use the same clock and river colours.
+func portrait(at:Vector3,clear_surface:bool)->void:
+    if clear_surface:
+        if not pool_material:
+            pool_material=ShaderMaterial.new()
+            pool_material.shader=POOL
+        for key in ["seconds","deep","shallows"]:
+            var value=sky.stream.get_shader_parameter(key)
+            if value!=null:pool_material.set_shader_parameter(key,value)
+        pool_material.set_shader_parameter("swimmer",at)
+    for surface in ponds:
+        surface.material_override=pool_material if clear_surface else sky.stream
 
 func _tile(corner:Vector2i) -> void:
     var u := TILES+1

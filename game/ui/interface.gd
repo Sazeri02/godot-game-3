@@ -112,6 +112,7 @@ func _draw() -> void:
         "collection":_catalog()
         "studio":_studio()
         "album":_album()
+        "wildlife":_safari()
         "print":_enlargement()
         "settings":_options()
         "help":_help()

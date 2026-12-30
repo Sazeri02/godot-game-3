@@ -18,6 +18,7 @@ func symbol(kind:String,p:Vector2,r:float,ink:=COCOA,cut:=PAGE) -> void:
             line(a+Vector2(-3.,-5.)*u,a+Vector2(4,3.)*u,ink,3.*u,true)
             dot(b,5.64*u,ink)
             dot(b,2.18*u,cut)
+        "coin":coin(p,r*.93)
         "mail","board":
             soft(Rect2(p-Vector2(19,13)*u,Vector2(38,26)*u),4.*u,ink)
             soft(Rect2(p-Vector2(16.2,10.1)*u,Vector2(32.4,20.2)*u),1.85*u,cut)

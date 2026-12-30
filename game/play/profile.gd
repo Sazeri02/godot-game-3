@@ -22,6 +22,7 @@ var owned := [1,25,45,58,68,114]
 var prizes := []
 var scores := {}
 var photos := {}
+var safari:=preload("res://play/fieldbook.gd").new()
 var pace := {}
 var keys := {}
 var selected := 0
@@ -90,6 +91,7 @@ func _load(location: String) -> bool:
     owned=[1,25,45,58,68,114]
     prizes=[]
     photos={}
+    safari.restore(cfg.get_value("valley","wildlife",{}))
     pace={}
     keys={}
     for slot: String in prefs:
@@ -143,7 +145,7 @@ func save() -> bool:
     if path.is_empty(): return true
     var cfg := ConfigFile.new()
     var saved := {"version":VERSION,"coins":coins,"owned":owned,"prizes":prizes,"selected":selected,
-        "km":km,"scores":scores,"pace":pace,"photos":photos,"podium":podium,"chain":best_chain}
+        "km":km,"scores":scores,"pace":pace,"photos":photos,"wildlife":safari.seen,"podium":podium,"chain":best_chain}
     for key in saved: cfg.set_value("valley",key,saved[key])
     for key in prefs: cfg.set_value("options",key,prefs[key])
     for key in build: cfg.set_value("garage",key,build[key])

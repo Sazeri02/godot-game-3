@@ -332,7 +332,7 @@ func activate_order(id:int,source:="garage",direct:=false) -> void:
     if id<56:
         profile.selected=id
         profile.save()
-    loan=false
+    loan=source=="wildlife"
     _order()
     if direct:
         start_route()
@@ -340,12 +340,16 @@ func activate_order(id:int,source:="garage",direct:=false) -> void:
         _show_ticket()
 
 func _order() -> void:
+    if ticket_from=="wildlife":loan=true
     spec=depot.resolve(current_order,profile.build,loan)
     can_switch=not bool(depot.resolve(current_order,profile.build,false).loan) and int(current_order.vehicle)!=int(profile.build.truck)
     route=Course.new(db,current_order,spec)
     expected=mini(6,Encounter.new(route).tools) if current_order.cargo==314 else 0
     tip_extra=""
     if spec.loan and not can_switch:tip_extra="A fitted loaner is included for this delivery."
+    if ticket_from=="wildlife":
+        can_switch=false
+        tip_extra="Photo safari   •   Loaner route   •   Look for the camera"
 
 func _show_ticket() -> void:
     if not barn.rebuild(spec,current_order.cargo):

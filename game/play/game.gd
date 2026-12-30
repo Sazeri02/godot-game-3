@@ -189,6 +189,9 @@ func _key(event:InputEventKey) -> void:
 
 func _direction(axis:Vector2) -> void:
     var focus:=ui.focus_default()
+    if view=="photo" and axis.x and profile.safari.nearby:
+        change_focus(int(axis.x))
+        return
     if axis.x and focus.begins_with("slider."):
         adjust(focus.get_slice(".",1),int(axis.x))
     else:ui.navigate(axis)
