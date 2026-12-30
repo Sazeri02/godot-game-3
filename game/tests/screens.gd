@@ -108,6 +108,9 @@ func run() -> void:
 func capture(tag:String) -> void:
     if args.size()>2 and not tag in args:return
     if game.barn:game.barn.snap=true
+    if game.barn:
+        game.barn.arrival=1.2
+        game.barn.service.age=1.2
     game.ui.veil=.0
     game.ui.age=1.2
     game._process(.016)

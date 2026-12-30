@@ -488,7 +488,7 @@ func _encounters(dt:float,previous:float) -> void:
         var side := -signf(dx)
         var span := absf(dx)
         if kind in ["tool","iron"]:
-            var reach := 2.89 if kind=="iron" else 4.08
+            var reach := (2.89 if kind=="iron" else 3.39)*minf(route.span,1.39)
             var dist := s+minf(-1.,tail*.42)-float(e.s)
             if dist < -5. or dist>1.8: continue
             if span<reach and dist>=-2.75:
@@ -552,7 +552,10 @@ func _encounters(dt:float,previous:float) -> void:
             last_stamp=index
             emit("miss",index)
             continue
-        var pickup_radius := maxf(1.08,.49*width)+(.22 if steering_assist==TRAINING else 0.)
+        # Stamps must brush the cab. The tip of an extra-wide trailer is
+        # deliberately excluded so the bonus rewards steering on wide roads.
+        var alignment:=1.73 if route.wide else 1.48
+        var pickup_radius := clampf(.49*width,1.08,alignment)+(.22 if steering_assist==TRAINING else 0.)
         if absf(stamp.x-x)<=pickup_radius and v>=0.:
             stamp.picked=true
             chain+=1

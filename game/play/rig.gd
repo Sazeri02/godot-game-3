@@ -54,6 +54,7 @@ var axle_back := -1.26
 var track := .84
 var wheel_groups: Array[Dictionary] = []
 var fish: Array[Node3D] = []
+var springs: Array[Dictionary] = []
 var accessory := {}
 var reveal: Array[Node3D] = []
 var charms
@@ -126,6 +127,7 @@ func build(garage: Depot, specs: Dictionary, cargo_id: int, driver := true) -> b
         elif not courier.board(vehicle,vehicle_id):
             return false
     _wheels()
+    if vehicle_id in [1,140]: _suspension()
     _lights()
     if setup.trailer:
         if not _hitch(int(setup.trailer)): return false
@@ -341,6 +343,40 @@ func _wheels() -> void:
         track = width*.38
     wheel_base = maxf(.9,axle_front-axle_back)
 
+## The pickup uses the inner axle and the workshop chassis has four link
+## sockets. Fit the ordered strut to that spacing, then compress it with
+## the wheel. Motion.pose keeps the coils, seats and bellows joined.
+func _suspension() -> void:
+    var strut:=int(setup.spring)
+    var row:Dictionary=db.assets[strut]
+    var lo:=Library.vector(row.anchors.Link)
+    var hi:=Library.vector(row.anchors.Chassis)
+    for k in ["L1","R1","L2","R2"]:
+        var side:=1 if k.begins_with("R") else -1
+        var seat:Vector3
+        var stand:Node3D
+        var travel:=.56
+        if vehicle_id==140:
+            var old:Node3D=chassis.shocks[k]
+            var node:=old.get_parent_node_3d()
+            old.free()
+            stand=db.instance(strut)
+            node.add_child(stand)
+            chassis.shocks[k]=stand
+        else:
+            var axle:=Library.vector(db.assets[1].anchors["Axle_"+k])
+            seat=axle-Vector3.RIGHT*float(side)*.29
+            seat.y-=.154
+            travel=.53
+            stand=db.instance(strut)
+            vehicle.add_child(stand)
+        var size:=clampf(travel/(hi.y-lo.y),.46,1.1)
+        var axes:=Basis(Vector3.UP,PI if side>0 else .0).scaled(Vector3.ONE*size)
+        stand.transform=Transform3D(axes,seat-axes*lo)
+        var position_in_rig:=Motion.position_in_asset(self,stand)
+        springs.append({"unit":stand,"row":row,"origin":stand.position,"center":position_in_rig,
+            "scale":size,"low":float(row.motion.Stroke.range[0]),"high":float(row.motion.Stroke.range[1])})
+
 func _lights() -> void:
     var row: Dictionary = db.assets[vehicle_id]
     brake_glow = StandardMaterial3D.new()
@@ -446,6 +482,12 @@ func roll(trip: float, steering: float, clock: float, bounce := 0., pitch := 0.,
             var p: Vector3 = wheel.center
             t.origin.y += clampf(-bounce-lean*p.x+pitch*p.z, -.112,.148)
         wheel.node.transform = t
+    for shock in springs:
+        var p:Vector3=shock.center
+        var amount:=clampf((bounce+lean*p.x-pitch*p.z)/shock.scale,shock.low,shock.high)
+        var unit:Node3D=shock.unit
+        unit.position=shock.origin-Vector3.UP*amount*float(shock.scale)
+        Motion.pose(unit,shock.row,"Stroke",amount)
     if courier:
         courier.steer(steering)
         if courier.actor:

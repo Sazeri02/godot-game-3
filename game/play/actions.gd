@@ -206,6 +206,7 @@ func command(tag:String) -> void:
         "fleet","cab":bench(true)
         "part":bench(false,value)
         "preview":preview(id)
+        "preview_part":fit()
         "fit":fit()
         "show":exhibit(id)
         "surprise":

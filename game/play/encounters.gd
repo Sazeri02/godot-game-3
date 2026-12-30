@@ -45,6 +45,10 @@ func _init(course: Course) -> void:
             "fan","field":
                 var side := 1. if rng.randf() > .5 else -1.
                 add(1262 if tag=="fan" else 1263,"wind",s,side*(4.9*run.span if tag=="fan" else .0),0,0,side*3.2)
+            "tug":
+                # A service truck beside the launch road on each side.
+                var side:=-1. if s<run.total*.64 else 1.
+                add(1187,"park",s,side*3.71,1.07,1.93)
             "crew":
                 add(1265,"park",s,-2.9*run.span,1.39,2.25)
             "log":
@@ -81,7 +85,8 @@ func _scrap(section: Dictionary,index: int) -> void:
     var large := index%4 == 2
     var kind := int(METAL[9+index%3]) if large else int(METAL[index%9])
     var s := float(section.x)
-    var m := add(kind, "iron" if large else "tool",s,sign_side*(3.2 if large else 3.02)*run.span,.2,.4)
+    var reach:=minf(run.span,1.39)
+    var m := add(kind, "iron" if large else "tool",s,sign_side*(3.2 if large else 3.02)*reach,.2,.4)
     m["seed"] = rng.randf()*TAU
     if not large: tools += 1
 

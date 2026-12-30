@@ -6,7 +6,7 @@ const Dock := preload("res://play/dock.gd")
 const Rig := preload("res://play/rig.gd")
 const Drive := preload("res://play/drive.gd")
 const Lens := preload("res://play/camera.gd")
-const Motion := preload("res://inspection/motion.gd")
+const Pad := preload("res://play/launch_pad.gd")
 
 # Directions in the loading station's own coordinates. Stay on the side
 # opposite winch drums, tall gates, the bear's blanket and the hive cover.
@@ -92,7 +92,7 @@ func aim(camera: Lens, stop: Dock, d: Drive, rig: Rig, progress: float, time: fl
         aperture = lerpf(aperture,42.,results)
         offset = .407*smoothstep(.618,.983,t)
         radius = lerpf(radius,1.48,results)
-        if d.job.key==55 and t>=1.:
+        if stop.final_pad and stop.final_pad.connected and t>=1.:
             _launch(camera,stop,aspect,center,bounds,dir,time,sway)
             return
     var axes := _axes(frame*dir,aperture,aspect,offset)
@@ -159,17 +159,41 @@ func _portrait(stop: Dock, time: float, sway: float) -> Vector3:
     return ray.rotated(Vector3.UP,.051*sway*sin(time*.317))
 
 func _launch(camera: Lens, stop: Dock, aspect: float, center: Vector3, bounds: AABB, dir: Vector3, time: float, sway: float) -> void:
-    var cut := smoothstep(1.,3.,time)
-    var rise := 42.*smoothstep(3.,11.,time)
-    Motion.pose(stop.model,stop._row,"LaunchStack",rise)
-    var pad := stop.model.global_transform
-    var rocket := pad*Vector3(0.,14.36+rise,0.)
-    var look := center.lerp(rocket,cut)
-    var start := _axes(stop.global_basis*dir,42.,aspect,.407)
-    var first := _distance(start,bounds,center,42.,aspect,.407)
-    var angle := lerpf(42.,43.8,cut)
-    var side := -.516-.126*rise/42.+.047*sin(time*.37)*sway
-    var ray := pad.basis*Vector3(side,-.098-rise*.009,1.)
-    var final := _axes(ray,angle,aspect,.407)
-    var depth := lerpf(first,45.1+.122*rise,cut)
-    _place(camera,start.slerp(final,cut),look,depth,angle,aspect,.407)
+    var rig:=stop.final_pad
+    rig.seek(time)
+    var pad:=stop.model.global_transform
+    if time>=Pad.RETURN:
+        # The returning camera catches the person who ordered this cargo.
+        var seat:=pad*(rig.watch+Vector3(.0,1.16,-.22))
+        var eye:=Vector3(1.,.142,.21+.122*sway*sin(time*.434))
+        var axis:=_axes(pad.basis*eye,39.,aspect,.407)
+        var distance:=lerpf(4.21,3.84,smoothstep(Pad.RETURN,Pad.RETURN+2.25,time))
+        _place(camera,axis,seat,distance,39.,aspect,.407)
+        rig.focus=seat
+        return
+    var from:=_axes(stop.global_basis*dir,42.,aspect,.407)
+    var first:=_distance(from,bounds,center,42.,aspect,.407)
+    var reel:=smoothstep(.24,1.46,time)
+    var pan:=smoothstep(1.44,3.512,time)
+    var zoom:=smoothstep(3.95,5.72,time)
+    var sky:=maxf(.0,time-Pad.IGNITION)
+    var climb:=Pad.altitude(time)
+    var look:=center.lerp(pad*rig.payload,reel)
+    # Fall back as the clamps release. After tower clearance the launcher
+    # pulls ahead and flies out through the top of the composition.
+    var track:=minf(69.,climb)
+    if climb>43.:track=43.+26.*(1.-exp(-(climb-43.)/26.))
+    var aim:=pad*Vector3(0,15.82+track,0)
+    look=look.lerp(aim,zoom)
+    var sweep:=Vector3(.87+.61*pan,.077-.276*pan,1.)
+    var ray:=_axes(pad.basis*sweep,42.,aspect,.407)
+    var heading:=from.slerp(ray,reel)
+    var aperture:=lerpf(42.,43.85,zoom)
+    var side:=-.48-.125*smoothstep(.0,5.5,sky)+.047*sin(time*.37)*sway
+    var elevation:=-.085-.596*smoothstep(.0,78.,track)
+    var orbit:=Vector3(side,elevation,1.)
+    var final:=_axes(pad.basis*orbit,aperture,aspect,.407)
+    var depth:=lerpf(first,17.55+3.87*pan,reel)
+    depth=lerpf(depth,50.34+.18*track,zoom)
+    _place(camera,heading.slerp(final,zoom),look,depth,aperture,aspect,.407)
+    rig.focus=look

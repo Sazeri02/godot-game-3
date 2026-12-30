@@ -122,6 +122,7 @@ const FOLDER := {
     &"gate": &"world",
     &"gust": &"world",
     &"lamb": &"world",
+    &"lift_off": &"world",
     &"sheep": &"world",
     &"surf_air": &"world",
     &"tumble": &"world",

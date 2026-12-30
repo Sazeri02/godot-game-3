@@ -70,16 +70,15 @@ func install(district:=0, dark:=false, storm:=false, detail:=2, inside:=false) -
     if zone==4:
         stream.set_shader_parameter("deep",Color("2c676f"))
         stream.set_shader_parameter("shallows",Color("9ce3c6"))
-    env.background_mode = Environment.BG_SKY
-    env.sky = Sky.new()
-    env.sky.sky_material=sky_material
-    env.sky.radiance_size=Sky.RADIANCE_SIZE_32
-    env.sky.process_mode=Sky.PROCESS_MODE_INCREMENTAL
+    # A job or garage can be replaced before the viewport draws it. Creating
+    # a GLES sky for that world would leave its pending radiance maps unused.
+    if DisplayServer.get_name()!="headless":
+        RenderingServer.frame_pre_draw.connect(_attach_sky,CONNECT_ONE_SHOT)
     env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color=Color("aebdfa") if dark else (Color("ffe4de") if sunset or inside else Color("e4eeff"))
-    env.ambient_light_energy=.33 if dark else (.63 if storm or inside else .52)
+    env.ambient_light_color=Color("bdcafd") if dark else (Color("ffe4de") if sunset or inside else Color("e4eeff"))
+    env.ambient_light_energy=.455 if dark else (.63 if storm or inside else .52)
     env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
-    env.tonemap_exposure=.93 if dark else .868
+    env.tonemap_exposure=1.02 if dark else .868
     env.tonemap_mode=Environment.TONE_MAPPER_LINEAR
     env.fog_enabled=true
     env.fog_light_color=Color(shades[4])
@@ -96,7 +95,7 @@ func install(district:=0, dark:=false, storm:=false, detail:=2, inside:=false) -
     add_child(skybox)
     add_child(sun)
     sun.light_color=Color("94b9ff") if dark else (Color("ffd2a0") if sunset else Color("ffe9c8"))
-    sun.light_energy=.159 if dark else (.155 if storm else (.341 if inside else .27))
+    sun.light_energy=.232 if dark else (.155 if storm else (.341 if inside else .27))
     sun.light_specular=.62
     sun.shadow_bias=.023
     sun.shadow_normal_bias=.489
@@ -112,6 +111,13 @@ func install(district:=0, dark:=false, storm:=false, detail:=2, inside:=false) -
     fill.light_specular=.32
     fill.basis=Basis.looking_at(Vector3(sunlight.x,-.51,sunlight.z).normalized())
     configure(quality)
+
+func _attach_sky() -> void:
+    env.sky=Sky.new()
+    env.sky.sky_material=sky_material
+    env.sky.radiance_size=Sky.RADIANCE_SIZE_32
+    env.sky.process_mode=Sky.PROCESS_MODE_INCREMENTAL
+    env.background_mode=Environment.BG_SKY
 
 func configure(mode:int) -> void:
     quality=mode

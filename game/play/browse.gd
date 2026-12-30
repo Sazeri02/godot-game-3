@@ -162,6 +162,7 @@ func bench(fleet:=false,key:="") -> void:
     else:
         mix.varied(&"drawer",-12.)
     screen(dest,"preview."+str(part_id))
+    if not fleet:barn.service.watch(barn.vehicle,part,part_id)
 
 func close_bench() -> void:
     if bench_from=="ticket":
@@ -182,6 +183,7 @@ func preview(id:int) -> void:
         return
     pack=draft
     part_id=id
+    if view=="shop":barn.service.watch(barn.vehicle,part,id)
     ui.wants="fit"
     if ui.via_keys:ui.focus_item("fit")
     mix.varied(&"latch",-14.)
@@ -233,6 +235,7 @@ func fit() -> void:
         deny("Couldn’t fit this part.")
         return
     mix.varied(&"buy" if price else &"socket",-7.)
+    if view=="shop":barn.service.bolt()
     var where:=ui.preview_focus if view=="shop" else Vector2(ui.mid,ui.cy-29.)
     if profile.prefs.shake>.15:ui.twinkle(where,11)
     ui.notice("Fitted   "+item_label(part,part_id) if part_id or part=="paint" else "Original fit restored")
@@ -262,5 +265,6 @@ func mount_point() -> Vector2:
             aim=rig.to_global(Vector3(0,.48,rig.rear*.71))
         "paint":
             aim=rig.to_global(Vector3(0,rig.height*.76,rig.front*.32))
+    if barn.service.pointer:aim=barn.service.mount()
     var point:=barn.camera.unproject_position(aim)/ui.ui_scale
     return Vector2(clampf(point.x,173.,ui.w-173.),clampf(point.y,148.,ui.h-335.))*ui.ui_scale

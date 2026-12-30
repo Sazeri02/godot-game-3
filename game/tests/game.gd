@@ -254,6 +254,7 @@ func complete(id:int) -> void:
     if not expect(game.view=="drive","drive"):return
     var j:=game.journey
     var cargo:=j.rig.cargo
+    var load_shell:=cargo.find_child("Hull",true,false)
     expect(j.d.time==0.,"stopped clock")
     game.pilot=Pilot.new()
     var points:=[.03,.16,.34,.54,.75,.92]
@@ -271,6 +272,31 @@ func complete(id:int) -> void:
     await capture(key_tag+"-handoff")
     advance(3.6)
     await capture(key_tag+"-paid")
+    if id==55:
+        var pad:=j.end.final_pad
+        expect(pad.connected and cargo.is_ancestor_of(pad.stage) and pad.stage==load_shell,"stage from the original delivery")
+        advance(1.56)
+        await capture(key_tag+"-lift")
+        advance(1.41)
+        await capture(key_tag+"-socket")
+        advance(1.08)
+        await capture(key_tag+"-count")
+        advance(1.49)
+        await capture(key_tag+"-liftoff")
+        advance(3.4)
+        await capture(key_tag+"-flight")
+        var see:=pad.base.to_local(pad.stage.global_transform*pad.CRADLE)
+        expect(see.y>44. and absf(see.z)<.01 and not pad.cradle.visible,"stage in flight")
+        game.command("photo")
+        advance(.2)
+        expect(see.is_equal_approx(pad.base.to_local(pad.stage.global_transform*pad.CRADLE)),"frozen blastoff")
+        await capture(key_tag+"-close")
+        game.command("back")
+        advance(2.94)
+        await capture(key_tag+"-exit")
+        advance(2.6)
+        await capture(key_tag+"-pilot")
+        expect(not pad.stage.visible and not pad.stack.visible and pad.pilot!=null,"home safe")
     expect(j.end.item==cargo and j.end.is_ancestor_of(cargo),"original load")
     expect(game.view=="paid" and game.profile.scores[id].runs==runs+1,"receipt")
     var balance:=game.profile.coins
@@ -309,6 +335,8 @@ func run() -> void:
     if "high" in args:
         game.profile.prefs.graphics=2
         game._settings()
+    if "close" in args:game.profile.prefs.camera=2
+    if "debug" in args:game.ui.debug=true
     if "routes" not in args:await check_inputs()
     else:game.home()
     var list:=[0]

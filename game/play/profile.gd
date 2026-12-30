@@ -60,6 +60,8 @@ func _load(location: String) -> bool:
     prefs.camera = clampi(prefs.camera,0,2)
     prefs.assist = clampi(prefs.assist,0,2)
     prefs.graphics = clampi(prefs.graphics,0,2)
+    prefs.unit = clampi(prefs.unit,0,1)
+    prefs.swivel = clampi(prefs.swivel,0,2)
     coins = maxi(0,int(cfg.get_value("valley","coins",coins)))
     km = maxf(0.,float(cfg.get_value("valley","km",0.)))
     best_chain = int(cfg.get_value("valley","chain",0))

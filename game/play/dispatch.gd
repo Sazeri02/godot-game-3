@@ -82,7 +82,7 @@ const PINNED := [
     [322,24,1321,1105,3,"Chain reaction","The core reacts to every bump. Use the quiet strips between the induction coils.","core"],
     [356,22,1322,1104,3,"Up in the air","There’s a balloon hanging off the rig. Turn into the gusts to keep the wheels planted.","balloon"],
     [349,3,1323,1104,3,"Stitch in time","The airship needs a patch. Don’t let those silk bolts catch the wind by the hangar.","silk"],
-    [386,13,1317,1106,3,"Special delivery","One stage of the rocket is still in the yard. We’ll hold the countdown until you get here.","launch"]
+    [386,13,1317,1106,3,"Special delivery","The last rocket stage is yours. Brake for the barriers and steer round the service tugs. We’ll hold the countdown.","launch"]
 ]
 const STARTS := {210:1480,1021:1481,303:1482,267:1483,263:1484,277:1485,256:1486,230:1487,273:1488,306:1489,288:1490,337:1491,314:1492}
 const TRAILERS := {1020:86,1022:86,1023:86,1025:86,1026:86,1027:86,325:87}

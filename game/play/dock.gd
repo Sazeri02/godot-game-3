@@ -2,6 +2,7 @@
 ## The incoming stop can be built early without moving the truck or its load.
 extends Node3D
 
+const LaunchPad := preload("res://play/launch_pad.gd")
 const Drive := preload("res://play/drive.gd")
 const Rig := preload("res://play/rig.gd")
 const Library := preload("res://inspection/library.gd")
@@ -28,6 +29,7 @@ const COLOR := ["2c8287","366b57","31719a","546daa","bf5b3e","974877","207d89"]
 const BOARD := ["b97b4c","dc9a5b","e1aa69","c88750"]
 const ROLL_IN := .154
 
+var final_pad: LaunchPad
 var model: Node3D
 var item: Node3D
 var site_id := 0
@@ -113,6 +115,9 @@ func begin(d: Drive, rig: Rig, arriving: bool) -> bool:
         _loading_yard(stage)
     if not _slot:
         return false
+    if inbound and d.job.key==55:
+        final_pad=LaunchPad.new()
+        final_pad.install(model,_db,d.job.npc)
     # The actual load is touched only by sample, even at a remote receiver.
     _bind = true
     return true
@@ -383,6 +388,7 @@ func complete() -> void:
         _attach(_bed,_home)
         _rig.roll(_drive.trip,0.,_drive.time)
     _complete = true
+    if final_pad: final_pad.arm_stage(item)
 
 func _secure(q: float) -> void:
     var aboard := q<.081

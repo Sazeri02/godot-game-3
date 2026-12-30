@@ -79,7 +79,9 @@ func _pointer(p:Vector2,pressed:bool,secondary:=false) -> void:
         ui.press_at=p
         pointer_position=p
         if target.begins_with("slider."):slider(target,p.x)
-        if target.begins_with("preview."):preview(int(target.get_slice(".",1)))
+        if target.begins_with("preview.") and (int(target.get_slice(".",1))!=part_id or
+            (part in ["spring","engine","strap","assist"] and not barn.service.pointer)):
+            preview(int(target.get_slice(".",1)))
         rotating=not target and view in ORBIT_SCREENS
         return
     var tag:=pressed_tag
@@ -91,7 +93,7 @@ func _pointer(p:Vector2,pressed:bool,secondary:=false) -> void:
     if tag.begins_with("slider."):
         slider(tag,p.x,true)
         return
-    if tag.begins_with("preview."):
+    if tag.begins_with("preview.") or tag.begins_with("preview_part."):
         if moved and Rect2(ui.preview_focus-Vector2(67.,62.),Vector2(134.,124.)).has_point(p):
             if part_id!=profile.build[part]:fit()
         return
@@ -101,7 +103,7 @@ func _move(p:Vector2) -> void:
     ui.pointer(p)
     if bindings.mouse_drive:bindings.mouse_drive=_drive_button(p)
     if pressed_tag.begins_with("slider."):slider(pressed_tag,p.x)
-    if view=="shop" and pressed_tag.begins_with("preview.") and (p-ui.press_at).length()>22.:drag=true
+    if view=="shop" and pressed_tag.begins_with("preview") and (p-ui.press_at).length()>22.:drag=true
     if rotating:
         orbit((p-pointer_position)*.006,.0)
     pointer_position=p

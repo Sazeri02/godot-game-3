@@ -204,14 +204,27 @@ func _cycle(dock: Dock, d: Drive, rig: Rig, item: Node3D) -> void:
         if d.job.key==55:
             var stack := dock.model.find_child("LaunchStack",true,false) as Node3D
             check(is_instance_valid(stack),"launch actor")
-            for second in [0.,1.,3.,5.,7.,8.9,11.,27.,1.]:
+            var pad:=dock.final_pad
+            view.aim(camera,dock,d,rig,1.,.0,1.)
+            check(pad.connected and pad.cradle.visible,"wait for crane")
+            for second in [0.,1.,3.,4.4,5.,7.,8.9,11.,12.,13.7,16.,27.,1.]:
                 view.aim(camera,dock,d,rig,1.,second,1.)
-                var rise := 42.*smoothstep(3.,11.,second)
+                var rise := pad.altitude(second)
                 var original := Library.vector(dock._row.pivots.LaunchStack)
                 check(absf(stack.position.y-original.y-rise)<.002,"lift at %.2f s" % second)
-                if second>=3.:
-                    for y in [1.524,27.976]:
+                if second>=4.4:
+                    var point:=dock.model.to_local(pad.stage.global_transform*pad.CRADLE)
+                    check(absf(point.x)<.01 and absf(point.z)<.01 and absf(point.y-rise-25.109)<.012,"coupled")
+                if second>=5.71 and second<=11.:
+                    for y in [1.524,28.96]:
                         _visible(dock.model.to_global(Vector3(0,y+rise,0)),.41,.95)
+                elif second>=pad.RETURN:
+                    check(not stack.visible and not pad.stage.visible,"left pad")
+                    _visible(pad.pilot.global_position+Vector3.UP*1.42,.41,.88)
+                elif second<=5.:
+                    _visible(pad.stage.global_transform*pad.CRADLE,.41,.95)
+            view.aim(camera,dock,d,rig,1.,.0,1.)
+            check(pad.cradle.visible and pad.stage.visible and pad.stage.transform.is_equal_approx(Transform3D.IDENTITY),"rewound")
             check(_near(inv*item.global_transform,poses[count]),"launch lost freight")
 
 func _arr(p: Transform3D) -> Array:

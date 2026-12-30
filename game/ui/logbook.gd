@@ -1,5 +1,6 @@
 ## Run reports, driver settings, help and credits.
 extends "res://ui/gauges.gd"
+const FlightPad:=preload("res://play/launch_pad.gd")
 const SETTINGS:=[
     [["assist","Steering"],["guide","Driving tips"],["camera","Camera"],["unit","Speedometer"],
         ["touch","On-screen pedals"],["ghost","Best time split"],["rumble","Controller rumble"],["invert","Invert orbit"]],
@@ -97,7 +98,10 @@ func _payment() -> void:
     if cash_in.opened>=0:
         badge(focus,"Unlocked   "+Board.REGIONS[cash_in.opened],"star",402.,PINE,IVORY,25)
     elif launch:
-        badge(focus,"Lift-off!" if age>=3. else "T − %d"%ceili(3.-age),"star",190.,SEA,IVORY,28)
+        var ttl:=FlightPad.IGNITION-j.seconds
+        var phase:="Fitting the stage" if ttl>3. else ("Lift-off!" if ttl<=.0 else "T − %d"%ceili(ttl))
+        if j.seconds>=FlightPad.RETURN:phase="Flight confirmed!"
+        badge(focus,phase,"star",310.,SEA,IVORY,28)
     else:
         var dest:=host.board.label(j.job.end) as String
         text_at(dest,focus,34,IVORY,.5,w*.372,false,6,COCOA)

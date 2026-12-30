@@ -10,6 +10,7 @@ const Motion := preload("res://inspection/motion.gd")
 const Weather := preload("res://play/weather.gd")
 const Camera := preload("res://play/camera.gd")
 const Yard := preload("res://play/yard.gd")
+const Service := preload("res://play/service.gd")
 const Contact := preload("res://play/contact.gd")
 const HOME:=0
 const WORK:=1
@@ -34,7 +35,8 @@ var lift:Node3D
 var vehicle:Rig
 var contact:Contact
 var trinket:Node3D
-var prop:Node3D
+var service:=Service.new()
+var dragging:=false
 var model:Node3D
 var mode:=HOME
 var target:=Vector3.ZERO
@@ -47,27 +49,18 @@ var day:=.0
 var last_tick:=-15.
 var power:=.0
 var appear:=.0
-var bay:=.0
-var power_floor:=.0
 var preview:Dictionary={}
 var cargo:=0
 var front:=.0
 var side:=.0
 var height:=.0
 var rear:=.0
-var mark:=Vector3.ZERO
 var size_hint:=Vector3.ZERO
 var tune:=.0
 var arrival:=.0
-var selected_part:=0
-var demo_when:=.0
-var part_home:=Transform3D()
 var old_podium:=-1
-var spare:Node3D
 var snap:=true
 var lights:=[]
-var sample:Node3D
-var sleeve:Node3D
 
 func install(save:Profile) -> bool:
     name="ButtercupMotors"
@@ -91,6 +84,7 @@ func install(save:Profile) -> bool:
     yard.install(db,sky)
     _dress()
     _lighting()
+    add_child(service)
     add_child(camera)
     camera.current=true
     display_prize()
@@ -177,6 +171,7 @@ func rebuild(pack:Dictionary,load_id:=0) -> bool:
     if not test.build(depot,parts,load_id,false):
         test.free()
         return false
+    service.reset()
     if is_instance_valid(contact): contact.free()
     if is_instance_valid(vehicle): vehicle.free()
     vehicle=test
@@ -198,6 +193,7 @@ func rebuild(pack:Dictionary,load_id:=0) -> bool:
     return true
 
 func goto(place:int,immediate:=false) -> void:
+    service.reset()
     mode=place
     if immediate:snap=true
     yaw=.0
@@ -228,7 +224,7 @@ func _pose() -> void:
     var center:=.0 if not is_trailer else minf(1.36,-rear*.38)
     var turn:=PI-.188
     if mode in [WORK,FLEET,TICKET]:
-        turn=(.93 if mode==WORK else (2.1 if mode==TICKET else -1.051))+yaw
+        turn=(-1.105 if mode==WORK else (2.1 if mode==TICKET else -1.051))+yaw
     var axes:=Basis(Vector3.UP,turn)
     var offset:=Vector3(.0,.004+h,-center)
     if is_trailer and mode in [WORK,FLEET,TICKET]:
@@ -257,8 +253,8 @@ func _pose() -> void:
             target=Vector3(-4.906,1.18,-.126)
             aperture=42.
         WORK,FLEET,TICKET:
-            var angular:=.196 if mode==WORK else (-.127 if mode==TICKET else .055)
-            var elevation:=.237+pitch+.105*huge
+            var angular:=.126 if mode==WORK else (-.127 if mode==TICKET else .055)
+            var elevation:=(.174 if mode==WORK else .207)+pitch+.065*huge
             var ext:=maxf(4.93,front-rear)
             var spread:=maxf(2.5,height+.23)
             var dist:=maxf(ext*.966*adjust,spread*2.1)+1.98+.61*huge
@@ -266,9 +262,13 @@ func _pose() -> void:
             var right:=Vector3(base.z,0.,-base.x).normalized()
             var aim:=vehicle_center
             if mode==WORK:
-                aim.y-=.298+.37*huge+.131*height
+                dist=maxf(dist,height*2.82+1.22)+.74
+                var staging:=service.kind in ["spring","strap","engine","assist"] and service.id!=0
+                aim+=right*dist*(.075 if staging else .0)
+                aim.y-=.086*dist+.149*huge
             if mode==FLEET:
-                aim.y-=.538+.25*huge
+                dist+=.66
+                aim.y-=.074*dist+.115*huge
             if mode==TICKET:
                 aim-=right*(dist*.287)
                 dist*=1.18
@@ -300,6 +300,7 @@ func tick(dt:float) -> void:
         aim=camera.target.lerp(target,dt_scale)
         angle=lerpf(camera.fov,aperture,dt_scale)
     camera.set_shot(from,aim,angle)
+    service.tick(dt,camera,dragging,profile.prefs.shake)
     snap=false
     if day-last_tick>.035:
         last_tick=day

@@ -50,3 +50,7 @@ def bell():
 
 
 bell()
+
+# Fire the five bells together at the end of the visible countdown.
+launch = cut("lift_off", 0.125, 10.05, wide=True)
+export("world", "lift_off", fit(ends(launch, 0.006, 0.81), -20.0, 32, 15500))

@@ -17,6 +17,8 @@ const Sound:=preload("res://play/soundtrack.gd")
 const Mixer:=preload("res://audio/mixer.gd")
 const Dock:=preload("res://play/dock.gd")
 const Accident:=preload("res://play/accident.gd")
+const Pad:=preload("res://play/launch_pad.gd")
+const Launch:=preload("res://play/liftoff.gd")
 const Effects:=preload("res://play/effects.gd")
 const Contact:=preload("res://play/contact.gd")
 const LOADING:=0
@@ -50,6 +52,7 @@ var mixer:Mixer
 var start:Dock
 var end:Dock
 var station
+var launch:Launch
 var contact:Contact
 var crash:Accident
 var effects:Effects
@@ -257,6 +260,9 @@ func _park() -> void:
 
 func _arrive() -> void:
     end.complete()
+    if job.key==55:
+        launch=Launch.new()
+        launch.install(end.model,effects)
     _change(PAID)
     _station_view(end,1.)
     effects.celebrate(end.focus()+Vector3.UP*1.22,.86,43)
@@ -277,6 +283,7 @@ func toggle_photo() -> void:
     aperture=camera.fov
     var focus:=rig.position+Vector3.UP*rig.height*.48
     if phase==PAID or phase==HANDOFF: focus=end.focus()
+    if phase==PAID and launch:focus=end.final_pad.focus
     if phase==LOADING: focus=start.focus()
     if phase==RECOVER: focus=crash.focus()
     camera.swivel(focus,camera.position)
@@ -329,14 +336,21 @@ func advance(dt:float,gas:=.0,brake:=.0,stick:=.0,grip:=false,horn:=false,handbr
         PAID:
             if seconds>=1.73 and last<1.73 and mixer and (earnings.opened>=0 or earnings.ending):
                 mixer.play(&"unlock",-7.)
-            if end.site_id==1317 and last<3. and seconds>=3.:
-                if mixer: mixer.play(&"airhorn",-7.)
-                effects.celebrate(end.focus(),2.11,92)
-            if seconds>4. and seconds<9. and end.site_id==1317 and _spark_stage<floori((seconds-3.7)*2.):
+            if launch and mixer:
+                if last<.31 and seconds>=.31:mixer.play(&"lift",-2.,.79)
+                if last<4.295 and seconds>=4.295:mixer.play(&"buckle",-1.,.64)
+                if last<Pad.RETURN and seconds>=Pad.RETURN:mixer.play(&"cheer",-5.)
+                for mark:float in [Pad.IGNITION-3.,Pad.IGNITION-2.,Pad.IGNITION-1.]:
+                    if seconds>=mark and last<mark:mixer.play(&"ping3",-7.,.82+(mark-Pad.IGNITION+3.)*.18)
+                if last<Pad.IGNITION-.035 and seconds>=Pad.IGNITION-.035:
+                    mixer.play(&"lift_off",-2.)
+                    effects.celebrate(end.focus(),2.11,92)
+            if launch and seconds>Pad.RETURN and seconds<Pad.RETURN+4. and _spark_stage<floori((seconds-Pad.RETURN+.32)*2.):
                 _spark_stage+=1
                 var angle:=_spark_stage*2.4
-                effects.celebrate(end.focus()+Vector3(sin(angle)*6.,5.+_spark_stage*1.3,cos(angle)*4.),1.4,38)
-                if mixer: mixer.varied(&"confetti",-9.,.11)
+                var pilot:=end.final_pad.pilot
+                effects.celebrate(pilot.global_position+Vector3(sin(angle)*1.55,1.64,cos(angle)*1.55),.46,14)
+                if mixer and _spark_stage%2:mixer.varied(&"confetti",-12.,.11)
 
 func _trace() -> void:
     var along:=clampf(d.s-route.start,0.,route.distance)
@@ -442,6 +456,9 @@ func present(dt:float) -> void:
             camera.chase(d,rig,dt)
         PAID:
             _station_view(end,1.)
+            if launch:
+                launch.step(seconds,dt)
+                camera.position+=Vector3(cos(71.*seconds),sin(64.*seconds),.0)*launch.light_shake*camera.comfort
     contact.place(d.s,d.lift,not job.night)
     effects.tick(dt)
 
@@ -449,6 +466,9 @@ func veil() -> float:
     if phase==OFF: return 1.
     var q:=smoothstep(.0,.21,_curtain)
     if phase==LOADING: q=maxf(q,smoothstep(PICKUP_TIME-.159,PICKUP_TIME,seconds))
+    if launch and phase==PAID:
+        var cut:=seconds-Pad.RETURN
+        q=maxf(q,1.-smoothstep(.0,.37,absf(cut)))
     if phase==PARK: q=maxf(q,smoothstep(ROLLOUT-.173,ROLLOUT,seconds))
     return q
 

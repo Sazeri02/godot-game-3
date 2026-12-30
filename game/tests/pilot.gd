@@ -28,7 +28,9 @@ func read(d: Drive) -> void:
     for i in range(d.last_stamp+1, d.route.stamps.size()):
         var stamp := d.route.stamps[i]
         if stamp.s < d.s-.8 or stamp.picked: continue
-        if stamp.s - d.s < maxf(18.,v*1.72): aim=stamp.x*.58
+        if d.route.wide:
+            if stamp.s-d.s<maxf(35.,v*3.65):aim=stamp.x*.93
+        elif stamp.s - d.s < maxf(18.,v*1.72): aim=stamp.x*.58
         break
     var blocker := false
     var braking_dist := 100.
@@ -44,7 +46,7 @@ func read(d: Drive) -> void:
         var from_side := signf(obstacle.x)
         match obstacle.type:
             "traffic","park":
-                if gap>-8.:
+                if gap>minf(-8.,d.tail-d.nose-2.):
                     aim=-from_side*minf(1.37*d.route.span,d.right_bound*.83)
                     if gap<16.: speed_goal=minf(speed_goal,8.4)
                     blocker = true
@@ -86,7 +88,15 @@ func read(d: Drive) -> void:
     var curvature := (1.-assist)*atan(curve*wb)
     var movement := clampf(1.24*aim_angle + curvature - d.side_speed*.083 + assist*d.x*.085,-1.,1.)
     steer = clampf(movement*1.48,-1.,1.)
-    if d.steering_assist == 2: steer = clampf((aim_angle*1.5+curvature)*2.63,-1.,1.)
+    if d.route.wide:
+        # The low loader needs more lock and an earlier turn-in.
+        var pace:=maxf(.31,5.4/(v+1.))
+        var angle:=clampf((aim-d.x)*.097,-.27,.27)
+        var requested:=atan(wb*curve)*(1.-assist)+1.13*(angle-d.yaw)
+        requested+=assist*pace*(.18*d.x+.97*d.yaw)
+        var scale:=float([.53*.86,.75,1.][d.steering_assist])*minf(.46,clampf(.52-v*.019,.225,.52)*2.66/wb)
+        steer=clampf(requested/maxf(scale,.04),-1.,1.)
+    elif d.steering_assist == 2: steer = clampf((aim_angle*1.5+curvature)*2.63,-1.,1.)
     lane=aim
     speed=speed_goal
     gas=clampf((speed_goal-v)*.61+.18,0.,1.)

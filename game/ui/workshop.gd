@@ -44,6 +44,18 @@ func _bench() -> void:
         var target:Vector2=host.mount_point()/ui_scale
         var drop:Rect2=Rect2(target-Vector2(67.,62.),Vector2(134.,124.))
         preview_focus=target
+        var service=host.barn.service
+        if service.pointer and service.pointer.visible and not host.drag and service.stage==1.:
+            var display:=Vector2(w*.822,h*.353)
+            var rim:=h*(.174 if key=="spring" else .151)
+            var source:=Rect2(display-Vector2.ONE*rim,Vector2.ONE*rim*2.)
+            if register("preview_part."+str(id),source,""):arc(display,rim+.7,.0,TAU,trim(FOAM,.79),2.5)
+            var vector:=target-display
+            if vector.length()>rim+46.:
+                dash(display+vector.normalized()*rim,target-vector.normalized()*22.,trim(COCOA,.73),6.,13.)
+                dash(display+vector.normalized()*rim,target-vector.normalized()*22.,FOAM,2.8,13.)
+            if not installed:
+                hint_line("Drag to fit",display+Vector2(.0,rim+22.))
         if not installed and key!="paint" and not host.drag and host.barn.arrival>.35:
             var glow:=.5+.5*sin(tm*3.9)
             arc(target,17.+glow*7.,.0,TAU,trim(SKY,.79-glow*.54),3.4)
@@ -57,7 +69,7 @@ func _bench() -> void:
             arc(target,39.,.0,TAU,energy,5.)
             dash(target,point,FOAM,3.,8.)
             dot(point,59.,trim(BLACK,.29))
-            if key!="paint":stamp(id,point,Vector2(115,100))
+            if key!="paint":stamp(id,point,Vector2(151,146))
             else:dot(point,32.,Rig.HUES[id])
     else:
         text_at("Vehicle shed",Vector2(mid,49.),43,IVORY,.5,700.,false,7,COCOA)

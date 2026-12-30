@@ -130,6 +130,12 @@ func _world() -> Environment:
     if _quality == 0:
         env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
         return env
+    if DisplayServer.get_name()!="headless":
+        RenderingServer.frame_pre_draw.connect(_light_booth,CONNECT_ONE_SHOT)
+    return env
+
+func _light_booth() -> void:
+    var env:=camera.environment
     # A soft reflection gives the painted bodywork and metal rims a readable
     # edge even when the booth completely covers the camera's background.
     var dome := ProceduralSkyMaterial.new()
@@ -143,7 +149,6 @@ func _world() -> Environment:
     env.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
     env.sky.sky_material = dome
     env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-    return env
 
 
 func _lamp(title: String, shade: String, energy: float, specular: float) -> DirectionalLight3D:

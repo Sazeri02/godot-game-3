@@ -219,7 +219,9 @@ func screen(key:String,primary:="") -> void:
     ui.hint=""
     ui.toast=""
     timestamp=.0
-    post_delay=.0
+    if key=="paid" and prev!="photo":
+        post_delay=.0
+        stars_given=0
     capture_key=""
     press_reset()
     hide_ui=false
@@ -231,7 +233,6 @@ func screen(key:String,primary:="") -> void:
         bindings.stop()
         if bindings.gamepad:ui.via_keys=true
     if key=="drive" and prev!="photo":ui.incident=.0
-    if key=="paid":stars_given=0
 
 func press_reset() -> void:
     drag=false
@@ -282,7 +283,10 @@ func quit_now() -> void:
     if profile:profile.save()
     if bindings:bindings.stop()
     if mix:mix.stop_all()
-    get_tree().quit()
+    # Allow the audio server to release decoder references on its mix thread.
+    var tree:=get_tree()
+    await tree.create_timer(.073,true,false,true).timeout
+    tree.quit()
 
 func is_pad() -> bool:
     return bindings!=null and bindings.gamepad
@@ -303,6 +307,7 @@ func jobs() -> void:
     stack.clear()
     barn.rebuild(profile.build)
     barn.goto(Room.BOARD)
+    if not profile.open(zone):zone=profile.selected>>3
     var job:Dictionary=board.all.get(order_id,board.orders[0])
     var key:=int(job.key) if job.zone==zone and order_id<56 else zone*8
     screen("jobs","job."+str(key))
@@ -496,6 +501,7 @@ func _process(dt:float) -> void:
         _loading()
     else:
         if barn:
+            barn.dragging=drag
             barn.tick(cap)
             if view=="opening" or (stack and stack[0][0]=="opening"):_opening_camera()
         if gallery and view=="studio":gallery.tick(cap)
