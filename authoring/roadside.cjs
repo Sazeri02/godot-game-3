@@ -1,0 +1,230 @@
+// Bake the stationary outer-distance representation for houses, spectators
+// and grazing animals. The original, articulated V4 models remain untouched.
+// Node 22+, meshoptimizer 1.3.0 and gltf-validator 2.0.0-dev.3.10.
+"use strict";
+const fs = require("node:fs");
+const path = require("node:path");
+const {pathToFileURL} = require("node:url");
+const assert = require("node:assert/strict");
+const validator = require("gltf-validator");
+const ROOT = path.resolve(__dirname,"..");
+const project = path.join(ROOT,"game");
+const catalog = path.join(project,"catalog");
+const out = path.resolve(process.argv[2] || path.join(project,"scenery"));
+const widths = {SCALAR:1,VEC3:3,VEC4:4};
+const types = {5123:Uint16Array,5125:Uint32Array,5126:Float32Array};
+const xyz = [0,1,2];
+
+// Row-major 3x3 local rotations for the glide position from animals.gd.
+const identity=[1,0,0,0,1,0,0,0,1];
+function rotate(m,x,y,z) {
+    return [m[0]*x+m[1]*y+m[2]*z,m[3]*x+m[4]*y+m[5]*z,m[6]*x+m[7]*y+m[8]*z];
+}
+
+function pose(model,key,parent) {
+    if (!model.flight || !model.motion[key]) return parent;
+    const s=key.endsWith("_L") ? -1 : 1;
+    const tuck=model.flight.tuck*.92;
+    const u=(.92-.045)/(1-.045);
+    const reach=u*u*(3-2*u);
+    const turns={Wing:8*s*reach,Sweep:-s*model.flight.sweep*reach,Roll:s*90,Wrist:18.7*reach,
+        Leg:tuck,Hock:-.273*tuck,Ankle:-.517*tuck};
+    const radians=turns[key.split("_")[0]]*Math.PI/180;
+    if (!radians) return parent;
+    const a=Math.cos(radians), b=Math.sin(radians);
+    const m={x:[1,0,0,0,a,-b,0,b,a],y:[a,0,b,0,1,0,-b,0,a],z:[a,-b,0,b,a,0,0,0,1]}[model.motion[key].axis];
+    return m.map((_,i)=>{
+        const j=3*Math.floor(i/3), k=i%3;
+        return parent[j]*m[k]+parent[j+1]*m[k+3]+parent[j+2]*m[k+6];
+    });
+}
+
+function read(model) {
+    const data = fs.readFileSync(path.join(ROOT,model.file));
+    assert.equal(data.toString("ascii",0,4),"glTF");
+    const size = data.readUInt32LE(12);
+    const g = JSON.parse(data.toString("utf8",20,20+size));
+    const get = id => {
+        const a = g.accessors[id], v = g.bufferViews[a.bufferView];
+        assert(!v.byteStride && !a.sparse);
+        const start = 28+size+(v.byteOffset||0)+(a.byteOffset||0);
+        return new types[a.componentType](data.buffer,data.byteOffset+start,a.count*widths[a.type]);
+    };
+    const coords=[], normals=[], colors=[], indices=[];
+    function visit(node,offset,parent) {
+        const n = g.nodes[node];
+        assert(!n.rotation && !n.scale && !n.matrix && !n.skin);
+        const rotation=pose(model,n.name,parent);
+        const translation = rotate(parent,...(n.translation || [0,0,0]));
+        const origin = xyz.map(k=>offset[k]+translation[k]);
+        if (n.mesh!==undefined) {
+            for (const p of g.meshes[n.mesh].primitives) {
+                const paint = g.materials[p.material];
+                // Small panes are clear. Leave their frames and the darker
+                // painted rooms behind them visible from across the street.
+                if (paint.alphaMode==="BLEND") continue;
+                const a=p.attributes;
+                const pos=get(a.POSITION), normal=get(a.NORMAL), rgb=get(a.COLOR_0);
+                const tint=paint.pbrMetallicRoughness.baseColorFactor || [1,1,1,1];
+                const shade=paint.pbrMetallicRoughness.baseColorTexture ? .93 : 1;
+                assert(rgb instanceof Uint16Array && rgb.length*3===pos.length*4);
+                const first=coords.length/3;
+                for(const i of get(p.indices)) indices.push(i+first);
+                for(let j=0;j<pos.length;j+=3) {
+                    const v=rotate(rotation,pos[j],pos[j+1],pos[j+2]);
+                    normals.push(...rotate(rotation,normal[j],normal[j+1],normal[j+2]));
+                    for(const ch of xyz) {
+                        coords.push(v[ch]+origin[ch]);
+                        colors.push(Math.min(1,shade*tint[ch]*rgb[j/3*4+ch]/65535));
+                    }
+                }
+            }
+        }
+        for(const i of n.children || []) visit(i,origin,rotation);
+    }
+    for(const id of g.scenes[g.scene||0].nodes) visit(id,[0,0,0],identity);
+    return {pos:new Float32Array(coords),normal:new Float32Array(normals),colors,indices:new Uint32Array(indices)};
+}
+
+function build(model,opt) {
+    const {pos,normal,colors,indices}=read(model);
+    const person=model.id>=1020 && model.id<=1111;
+    const small=model.id>=860 && model.id<=1019;
+    const target=Math.min(indices.length/3,person ? 470 : small ? 580 : 1220);
+    const attrib=new Float32Array(pos.length*2);
+    for(let j=0;j<pos.length;j++) {
+        const i=6*Math.floor(j/3)+j%3;
+        attrib[i]=normal[j];
+        attrib[i+3]=Math.sqrt(colors[j]);
+    }
+    // Spires, finials and sign brackets can be isolated mesh islands.
+    // Protect the visible outline by tightening tolerance on those assets.
+    const low=model.minimum.slice(), high=model.maximum.slice();
+    if(model.flight) {
+        for (const axis of xyz) {
+            low[axis]=Infinity;
+            high[axis]=-Infinity;
+            for(let i=axis;i<pos.length;i+=3) {
+                low[axis]=Math.min(low[axis],pos[i]);
+                high[axis]=Math.max(high[axis],pos[i]);
+            }
+        }
+    }
+    const diagonal=Math.hypot(...xyz.map(k=>high[k]-low[k]));
+    let tolerance=person ? .028 : model.id<600 ? .026 : .019;
+    let ix, err;
+    for (let pass=0;pass<6;pass++) {
+        [ix,err]=opt.simplifyWithAttributes(indices,pos,3,attrib,6,
+            [.12,.12,.12,.62,.62,.62],null,target*3,tolerance,["Permissive","Prune","RegularizeLight"]);
+        const a=[Infinity,Infinity,Infinity], b=[-Infinity,-Infinity,-Infinity];
+        for(const i of ix) for (const k of xyz) {
+            const v=pos[i*3+k];
+            a[k]=Math.min(a[k],v);
+            b[k]=Math.max(b[k],v);
+        }
+        if (Math.max(Math.hypot(...xyz.map(k=>a[k]-low[k])), Math.hypot(...xyz.map(k=>b[k]-high[k])))<diagonal*.079) break;
+        tolerance*=.72;
+    }
+    assert(ix.length && Number.isFinite(err), model.file);
+    const [map,count]=opt.compactMesh(ix);
+    assert(count<65535);
+    const vertices=new Float32Array(count*3);
+    const directions=new Float32Array(count*3);
+    const ink=new Uint16Array(count*4).fill(65535);
+    const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+    for(let i=0;i<map.length;i++) {
+        if (map[i]>=count) continue;
+        for(const axis of xyz) {
+            const old=i*3+axis, dest=map[i]*3+axis;
+            vertices[dest]=pos[old];
+            directions[dest]=normal[old];
+            ink[map[i]*4+axis]=Math.round(colors[old]*65535);
+            min[axis]=Math.min(min[axis],pos[old]);
+            max[axis]=Math.max(max[axis],pos[old]);
+        }
+    }
+    return {id:model.id,min,max,vertices,directions,ink,ix:new Uint16Array(ix),before:indices.length/3,error:err};
+}
+
+function group(items) {
+    const chunks=[];
+    const data={
+        asset:{version:"2.0",generator:"Don't Drop It! / roadside.cjs"},
+        scenes:[{nodes:[]}],scene:0,nodes:[],meshes:[],accessors:[],bufferViews:[],
+        materials:[{name:"Distant",pbrMetallicRoughness:{metallicFactor:0,roughnessFactor:.82}}],
+    };
+    let length=0;
+    function put(a,type,extra={}) {
+        const view={buffer:0,byteOffset:length,byteLength:a.byteLength,target:type==="SCALAR"?34963:34962};
+        const size=widths[type];
+        const isShort=a instanceof Uint16Array;
+        const id=data.bufferViews.length;
+        const desc={bufferView:id,componentType:isShort?5123:5126,count:a.length/size,type,...extra};
+        data.bufferViews.push(view);
+        data.accessors.push(desc);
+        chunks.push(Buffer.from(a.buffer,a.byteOffset,a.byteLength));
+        length+=a.byteLength;
+        if(length%4) {
+            chunks.push(Buffer.alloc(4-length%4));
+            length+=4-length%4;
+        }
+        return id;
+    }
+    items.forEach(({id,min,max,vertices,directions,ink,ix},i)=>{
+        const name="Distant"+id;
+        data.scenes[0].nodes.push(i);
+        data.nodes.push({mesh:i,name});
+        const attributes={
+            POSITION:put(vertices,"VEC3",{min,max}),
+            NORMAL:put(directions,"VEC3"),
+            COLOR_0:put(ink,"VEC4",{normalized:true})
+        };
+        data.meshes.push({name,primitives:[{attributes,indices:put(ix,"SCALAR"),material:0}]});
+    });
+    data.buffers=[{byteLength:length}];
+    const raw=Buffer.from(JSON.stringify(data));
+    const json=Buffer.alloc(4*Math.ceil(raw.length/4),32);
+    raw.copy(json);
+    const header=Buffer.alloc(20);
+    header.write("glTF");
+    header.writeUInt32LE(2,4);
+    header.writeUInt32LE(28+json.length+length,8);
+    header.writeUInt32LE(json.length,12);
+    header.write("JSON",16);
+    const bin=Buffer.alloc(8);
+    bin.writeUInt32LE(length);
+    bin.write("BIN",4);
+    return Buffer.concat([header,json,bin,...chunks]);
+}
+
+async function main() {
+    const {MeshoptSimplifier:opt}=await import(pathToFileURL(require.resolve("meshoptimizer")).href);
+    await opt.ready;
+    fs.mkdirSync(out,{recursive:true});
+    const sets=new Map();
+    const models=fs.readdirSync(catalog).sort().filter(n=>n.endsWith(".json")).flatMap(n=>JSON.parse(fs.readFileSync(path.join(catalog,n))));
+    let before=0,after=0,count=0,bytes=0;
+    for(const model of models) {
+        const i=model.id;
+        if(!((i>=485 && i<=594)||(i>=932 && i<=937)||(i>=1020 && i<=1111)||(i>=1270 && i<=1324))) continue;
+        const pack=Math.floor(i/10);
+        if(!sets.has(pack)) sets.set(pack,[]);
+        const mesh=build(model,opt);
+        sets.get(pack).push(mesh);
+        before+=mesh.before;
+        after+=mesh.ix.length/3;
+        count++;
+    }
+    for(const [pack,items] of sets) {
+        const file=path.join(out,"group"+pack+".glb");
+        const data=group(items);
+        const result=await validator.validateBytes(data);
+        const report=result.issues;
+        assert(report.numErrors===0 && report.numWarnings===0,JSON.stringify(report.messages.filter(m=>m.severity<2).slice(0,2)));
+        fs.writeFileSync(file,data);
+        bytes+=data.byteLength;
+        console.log(path.basename(file),items.length,data.byteLength);
+    }
+    console.log({count,before,after,bytes});
+}
+main().catch(e=>{console.error(e);process.exitCode=1;});

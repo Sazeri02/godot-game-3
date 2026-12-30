@@ -126,6 +126,11 @@ func build(garage: Depot, specs: Dictionary, cargo_id: int, driver := true) -> b
             if not courier.board(chassis.cab,3): return false
         elif not courier.board(vehicle,vehicle_id):
             return false
+        # Shadows from the enclosed cab already cover the courier.
+        for piece:MeshInstance3D in courier.actor.find_children("*","MeshInstance3D",true,false):
+            piece.lod_bias=.54
+            if vehicle_id in [1,4,6,7,9,10,11,12,13,14,22]:
+                piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     _wheels()
     if vehicle_id in [1,140]: _suspension()
     _lights()

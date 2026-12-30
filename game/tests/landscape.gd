@@ -102,6 +102,7 @@ func show(job:Dictionary) -> void:
             sky.tick(d.time)
             roadway.step(.016,d.time)
             houses.tick(d.time,d.frame.origin)
+            houses.scenery.focus(camera.position)
             camera.mode=2 if args.has("close") else (1 if args.has("far") else 0)
             camera.chase(d,rig,.016,false,true)
             for k in 2 if checked==0 else 1:

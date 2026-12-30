@@ -269,8 +269,8 @@ func paint() -> void:
     var lake := MeshInstance3D.new()
     var plane := PlaneMesh.new()
     plane.size=Vector2(1700.,1700.)
-    plane.subdivide_width=115
-    plane.subdivide_depth=115
+    plane.subdivide_width=42
+    plane.subdivide_depth=42
     lake.mesh=plane
     lake.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     lake.material_override=sky.stream

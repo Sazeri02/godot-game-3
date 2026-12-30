@@ -1,6 +1,8 @@
 ## The near scene uses the same surveyed edge as the simulations. Reserve
 ## footprints for buildings, rail crossings, bend signs and animated actors.
 extends Node3D
+const Scenery := preload("res://play/scenery.gd")
+var scenery:Scenery
 const Valley := preload("res://play/valley.gd")
 const Course := preload("res://play/course.gd")
 const Library := preload("res://inspection/library.gd")
@@ -88,6 +90,7 @@ func install(floor_field:Valley) -> void:
     job=r.job
     span=r.span
     quality=valley.q
+    scenery=Scenery.new(db,quality)
     rng.seed=int(job.seed)+145
     wildlife=Animals.new(db)
     citizens=Cast.new(db)
@@ -184,6 +187,7 @@ func _single(id:int,p:Vector3,basis:Basis,end:=115.) -> Node3D:
     model.transform=Transform3D(basis,p)
     _cull(model,end)
     add_child(model)
+    if id>=932 and id<=937:scenery.watch(id,model,27.,end)
     count+=1
     return model
 
@@ -244,6 +248,7 @@ func _person(id:int,p:Vector3,b:Basis) -> void:
     add_child(actor)
     actor.transform=Transform3D(b,p)
     _cull(actor,58.)
+    scenery.watch(id,actor,20.,58.)
     clients.append({"node":actor,"p":p,"beat":rng.randf()})
     used(p,.45)
 
@@ -279,7 +284,8 @@ func _house(id:int,s:float,x:float,size:float,constrained:=true) -> bool:
         foundation.visibility_range_end=175.
         add_child(foundation)
     var pose := dir.scaled_local(Vector3.ONE*size)
-    _single(id,center,pose,184.)
+    var building:=_single(id,center,pose,184.)
+    scenery.watch(id,building,64. if id>=1270 else 45.,184.)
     used(center,radius+.54)
     return true
 
@@ -373,6 +379,7 @@ func _animal(id:int,s:float,x:float) -> bool:
     var face := _face(s,-signf(x)*rng.randf_range(.41,1.96))
     node.transform=Transform3D(face,p)
     add_child(node)
+    scenery.watch(id,node,20.,57.)
     sheep.append([node,p,rng.randf(),id])
     used(p,.96)
     return true
@@ -399,6 +406,7 @@ func _wildlife() -> void:
             if not bird: continue
             _cull(bird,94.)
             add_child(bird)
+            scenery.watch(bird_id,bird,19.,94.,true)
             birds.append([bird,r.at(s),rng.randf()*TAU,rng.randf_range(2.13,3.63),rng.randf_range(5.38,8.66),n*2.7+i*.23])
 
 func _markers() -> void:
@@ -597,11 +605,11 @@ func _scatter() -> void:
             var piece := MultiMeshInstance3D.new()
             piece.multimesh=group
             piece.position=at
-            piece.lod_bias=.33 if quality>1 else .22
-            if id in [730,731,732,734,736,745,746] or id>=800: piece.lod_bias=.49 if quality else .29
+            piece.lod_bias=.23 if quality>1 else .156
+            if id in [730,731,732,734,736,745,746] or id>=800: piece.lod_bias=.35 if quality else .22
             piece.visibility_range_end=float(limits[key])*(.78 if not quality else 1.)
             piece.visibility_range_end_margin=3.41
-            if not quality or (id>=775 and id<=800 and quality<2) or id==831:
+            if not quality or (id>=775 and id<=800) or id==831:
                 piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             add_child(piece)
     templates.clear()
@@ -641,18 +649,20 @@ func tick(seconds:float,origin:Vector3,gust:float=.0) -> void:
         var off := Vector3(sin(t)*14.,entry[4]+sin(seconds*1.41+entry[2])*.18,cos(t)*11.)
         var face := Vector3(cos(t),.02,-sin(t))
         bird.transform=Transform3D(Basis.looking_at(face,Vector3.UP,true),near+off)
-        wildlife.flight(bird,.92,seconds*2.415+entry[2])
+        if bird.visible:
+            if job.night:wildlife.cycle(bird,seconds*1.17+entry[2])
+            else:wildlife.flight(bird,.92,seconds*2.415+entry[2])
     if absf(seconds-last_tick)<.041: return
     last_tick=seconds
     for entry in animated:
-        if origin.distance_squared_to(entry[1])<7600.: villages.animate(entry[0],seconds)
+        if entry[0].visible and origin.distance_squared_to(entry[1])<7600.: villages.animate(entry[0],seconds)
     for a in clients:
-        if origin.distance_squared_to(a.p)<2050.:
+        if a.node.visible and origin.distance_squared_to(a.p)<2050.:
             citizens.gesture(a.node,seconds*.67+a.beat)
             citizens.blink(a.node,maxf(.0,1.-absf(fmod(seconds+a.beat,3.31)-2.7)*11.))
     for entry in sheep:
         var anchor:Vector3=entry[1]
-        if origin.distance_squared_to(anchor)<1730.:
+        if entry[0].visible and origin.distance_squared_to(anchor)<1730.:
             var phase := seconds*.188+float(entry[2])
             wildlife.cycle(entry[0],phase)
             wildlife.blink(entry[0],maxf(.0,1.-absf(fmod(phase*5.6,3.797)-2.86)*11.))

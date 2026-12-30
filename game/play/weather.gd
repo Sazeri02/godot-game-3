@@ -100,9 +100,6 @@ func install(district:=0, dark:=false, storm:=false, detail:=2, inside:=false) -
     sun.shadow_bias=.023
     sun.shadow_normal_bias=.489
     sun.directional_shadow_blend_splits=true
-    sun.directional_shadow_split_1=.179
-    sun.directional_shadow_split_2=.36
-    sun.directional_shadow_split_3=.62
     sun.position=sunlight*50.
     sun.basis=Basis.looking_at(-sunlight)
     add_child(fill)
@@ -122,8 +119,9 @@ func _attach_sky() -> void:
 func configure(mode:int) -> void:
     quality=mode
     sun.shadow_enabled=mode>0
-    sun.directional_shadow_max_distance=24. if garage else (57. if mode>1 else 36.)
-    sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if mode>1 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+    sun.directional_shadow_max_distance=20. if garage else (48. if mode>1 else 31.)
+    sun.directional_shadow_split_1=.39 if garage else .312
+    sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if mode>1 else DirectionalLight3D.SHADOW_ORTHOGONAL
 
 func tick(seconds:float) -> void:
     if absf(seconds-weather_clock)>.166:

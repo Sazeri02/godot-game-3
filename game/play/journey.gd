@@ -161,6 +161,7 @@ func prepare() -> bool:
             _station_view(start,.0)
             sky.tick(.01)
             houses.tick(.01,d.frame.origin)
+            houses.scenery.focus(camera.position)
             contact.place(d.s)
             _change(LOADING)
     ready_stage+=1
@@ -459,6 +460,7 @@ func present(dt:float) -> void:
             if launch:
                 launch.step(seconds,dt)
                 camera.position+=Vector3(cos(71.*seconds),sin(64.*seconds),.0)*launch.light_shake*camera.comfort
+    houses.scenery.focus(camera.position)
     contact.place(d.s,d.lift,not job.night)
     effects.tick(dt)
 

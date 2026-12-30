@@ -33,7 +33,13 @@ func install(library:Library,weather:Weather) -> void:
     fields.name="Outdoors"
     add_child(fields)
     _hill()
-    for h in HOMES: plant(h[2],h[0],h[1],h[3],h[4],-.44)
+    var scenery:=preload("res://play/scenery.gd").new(db,sky.quality)
+    for h in HOMES:
+        var home:=MeshInstance3D.new()
+        home.mesh=scenery.get_shape(h[2])
+        home.transform=Transform3D(Basis(Vector3.UP,h[4]).scaled(Vector3.ONE*h[3]),Vector3(h[0],height(h[0],h[1])-.44,-h[1]))
+        home.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        fields.add_child(home)
     for t in POS: plant(t[2],t[0],t[1],t[3],rng.randf()*TAU,-.23)
     for i in 28:
         var side:=1. if i%2==0 else -1.
@@ -83,7 +89,8 @@ func plant(id:int,x:float,depth:float,scale_by:float=1.,yaw:=0.,rise:=.0) -> voi
     if not plant_model: return
     plant_model.transform=Transform3D(Basis(Vector3.UP,yaw).scaled(Vector3.ONE*scale_by),Vector3(x,height(x,depth)+rise,-depth))
     for piece in plant_model.find_children("*","MeshInstance3D",true,false):
-        if depth>=35. or absf(x)>=22.: piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        piece.lod_bias=.29 if depth>16. else .54
+        if depth>=22. or absf(x)>=15. or (id>=775 and id<=800): piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     fields.add_child(plant_model)
 
 func _face(a:Vector3,b:Vector3,c:Vector3) -> void:
