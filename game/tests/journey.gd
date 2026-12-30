@@ -62,6 +62,9 @@ func run() -> void:
     var ids := "0,8,16,32,55" if args.is_empty() else args[0]
     var chosen := board.all.keys() if ids=="all" else []
     if ids=="career": chosen=range(56)
+    elif ids=="frost":
+        for id in board.all:
+            if board.all[id].zone==3:chosen.append(id)
     elif ids!="all":
         for id in ids.split(","): chosen.append(int(id))
     for id in chosen:
@@ -112,6 +115,68 @@ func test_one(id:int) -> void:
     var full:=args.has("full")
     var crash:=args.has("crash")
     var item:=sim.start.item
+    var skyline:=sim.houses.overhead
+    var flight_marks:=[.61,2.4,3.94,5.2]
+    var gondola_marks:=[69.,48.,31.,16.]
+    if "flight" in args:
+        if job.zone==3:
+            print("Lift ",id," at ",skyline.station," ground ",skyline.under_wire," road ",skyline.road_clearance," need ",sim.rig.height)
+            expect(not skyline.lifts.is_empty(),"lift located")
+            expect(skyline.under_wire>1.18,"lift clears terrain")
+            expect(skyline.road_clearance>sim.rig.height+1.03,"lift clears load")
+        if skyline.flight_id:
+            print("Flight ",id," vehicle ",skyline.flight_id," at ",skyline.flight_station," height ",skyline.target.y)
+    if "flight" in args and skyline.flight_id:
+        var previous:=Vector3.INF
+        var under:=INF
+        var lowest:=INF
+        var closest:=INF
+        for k in 161:
+            var distance_m:=lerpf(-6.8,6.8,k/160.) if skyline.flight_id==1202 else (k*9.7/160.-skyline.PASS_TIME)*skyline.speed
+            var path:Vector3=skyline.target+skyline._offset(distance_m)
+            if skyline.flight_id==1202:path.y-=.97
+            # Horizontal speed is constant. The steepest climb near
+            # exit is .58 m per horizontal metre.
+            if k:
+                var step_m:=.085 if skyline.flight_id==1202 else 9.7/160.*skyline.speed
+                var hop:=path-previous
+                expect(absf(Vector2(hop.x,hop.z).length()-step_m)<.001,"flight path discontinuity")
+                expect(absf(hop.y)<step_m*.6,"ascent rate")
+            previous=path
+            var ground:=sim.earth.elevation(path)
+            if ground> -59.:under=minf(under,path.y-ground)
+            for actor:Node in sim.houses.get_children():
+                if not actor.has_meta("frontage"):continue
+                var row:Dictionary=db.assets[actor.get_meta("frontage")]
+                var b:=AABB(Library.vector(row.minimum),Library.vector(row.size))
+                var point:Vector3=actor.to_local(path)
+                var on_box:=point.clamp(b.position,b.end)
+                var gap:float=path.distance_to(actor.to_global(on_box))
+                closest=minf(closest,gap)
+            lowest=minf(lowest,path.y-sim.route.at(skyline.flight_station).y)
+        print("Clearance ",id," floor ",under," house ",closest," deck ",lowest)
+        expect(under>1.8,"flight above ground")
+        expect(closest>(4. if skyline.flight_id==1202 else (7.4 if skyline.flight_id==1200 else 5.8)),"flight clears buildings")
+    if "frontage" in args:
+        var buildings:=0
+        for actor:Node in sim.houses.get_children():
+            if not actor.has_meta("frontage"):continue
+            var row:Dictionary=db.assets[actor.get_meta("frontage")]
+            var rect:=AABB(Library.vector(row.minimum),Library.vector(row.size))
+            var center:Vector3=actor.transform*rect.get_center()
+            var half:Vector3=actor.scale*rect.size*.5
+            var orientation:Basis=actor.basis.orthonormalized().transposed()
+            # Sweep a metre past both road edges at 50 cm intervals.
+            for u in range(0,ceili(sim.route.total*2.)):
+                var s:=u*.5
+                var width:=maxf(sim.route.width(s),3.18*sim.route.span)+.74
+                for side in [-1.,1.]:
+                    var p:=orientation*(sim.route.at(s,width*side)-center)
+                    if absf(p.x)<half.x and absf(p.z)<half.z:
+                        expect(false,"frontage %d crosses shoulder at %.2f m"%[row.id,s])
+            buildings+=1
+        expect(buildings>0,"empty town")
+        print("Town ",id," buildings ",buildings)
     if full:
         for tick in 172:
             sim.advance(dt)
@@ -125,6 +190,7 @@ func test_one(id:int) -> void:
     var safe:=false
     var step:=0
     var resumed:=false
+    var crossings:Dictionary={}
     for tick in 12400:
         if tick%5==0:pilot.read(d)
         sim.advance(dt,pilot.gas,pilot.brake,pilot.steer,pilot.grip,pilot.horn)
@@ -132,6 +198,38 @@ func test_one(id:int) -> void:
         if step%12==0 or full and step%3==0 or sim.phase!=Journey.DRIVING:
             mix._process(dt*3.)
             sim.present(dt*3.)
+        if "flight" in args and step%12==0:
+            if skyline.lifts:
+                if gondola_marks and skyline.station-d.s<gondola_marks[0]:
+                    await capture("line"+str(int(gondola_marks.pop_front())))
+                for item_on_line in skyline.lifts:
+                    var model:Node3D=item_on_line.node
+                    var mark:="Mount_Wire" if item_on_line.id==1203 else "Mount_Cable"
+                    var pin:=model.find_child(mark,true,false) as Node3D
+                    expect(pin!=null,"cable fitting")
+                    if pin:
+                        var closest:=Geometry3D.get_closest_point_to_segment(pin.global_position,item_on_line.a,item_on_line.b)
+                        expect(closest.distance_to(pin.global_position)<.003,"line attachment")
+            if skyline.departure>=.0 and flight_marks and sim.day-skyline.departure>=flight_marks[0]:
+                await capture("flight"+str(roundi(flight_marks.pop_front()*10.)))
+            if skyline.flight_id==1202 and flight_marks and skyline.flight_station-d.s<flight_marks.size()*22.:
+                await capture("balloon"+str(roundi(flight_marks.pop_front()*10.)))
+        if "cross" in args and step%3==0:
+            for a in sim.road.gates:
+                var time:=float(a.data.meter)
+                if time<.0 or a.data.passed:continue
+                var label:=str(a.data.id)+"-"+str(roundi(a.data.s))
+                for second in [.63,1.42,2.19,3.09,4.16]:
+                    var t:=label+"-"+str(roundi(second*100))
+                    if time>=second and not crossings.has(t):
+                        crossings[t]=true
+                        if a.data.get("streetcar",false):
+                            expect(a.cars[0].get_meta("fleet_id")==1204 and sim.rig.height<4.32,"streetcar")
+                            var socket:=a.cars[0].find_child("Mount_Wire",true,false) as Node3D
+                            var wire:Vector3=a.model.to_local(socket.global_position)
+                            expect(absf(wire.x)<.003 and absf(wire.y-5.38)<.003,"collector on wire")
+                            if a.data.value>.01:expect(a.train.position.z>8.2,"streetcar clear")
+                        await capture(t)
         if crash and not resumed and d.progress()>.55:
             d.fail("Unsecured load")
             resumed=true

@@ -31,7 +31,6 @@ var tickets: Array[Dictionary] = []
 var broken := {}
 var weather := []
 var glow := []
-var trains := []
 var pickups := 0
 var clock := .0
 var surface_clock := .0
@@ -113,7 +112,11 @@ func _gate(g:Dictionary) -> void:
     track.name="Train"
     model.add_child(track)
     var zone := int(r.job.zone)
-    var cars := [1207,1212,1212] if zone in [2,5,6] else ([1206,1211,1208,1213] if zone in [1,3] else [1205,1208,1209,1213])
+    if zone==5 and (r.job.key in [40,47] or r.job.key%4!=1) and rig.height<4.32:
+        _tram(slot,track)
+        return
+    var cars := [1207,1212,1212] if zone in [2,5] else ([1206,1211,1208,1213] if zone in [1,3] else [1205,1208,1209,1213])
+    if zone in [4,6]:cars=[1206,1210,1209,1213]
     var front:Node3D
     var length := 0.
     for cid in cars:
@@ -128,6 +131,37 @@ func _gate(g:Dictionary) -> void:
     slot.train=track
     slot.train.position.z=-16.
     slot.train.hide()
+
+func _tram(slot:Dictionary,track:Node3D) -> void:
+    var car:=traffic.spawn(1204)
+    track.add_child(car)
+    traffic.ride(car,"Aisle")
+    if r.job.night:traffic.lights(car)
+    _cull(car,119.)
+    slot.cars.append(car)
+    slot["length"]=float(db.assets[1204].size[2])
+    slot.data["streetcar"]=true
+    slot.train=track
+    slot.train.name="Streetcar"
+    slot.train.position.z=-21.
+    slot.train.hide()
+    # The 1.447 m rail gauge and height to the collector are both measured
+    # at the original rig sockets. A gantry spans the track on either side.
+    var wire:=float(db.assets[1204].anchors.Wire[1])
+    var crossing:Node3D=slot.model
+    var dark:=Color("2d3641")
+    var ochre:=Color("db873f")
+    Rig.cylinder(crossing,Vector3(0.,wire,-63.),Vector3(0.,wire,63.),.029,dark)
+    for side:float in [-1.,1.]:
+        for offset in [8.7,27.,47.]:
+            var arm:=Vector3(-3.07,wire+.44,side*float(offset))
+            var base:=Vector3(arm.x,-1.3,arm.z)
+            Rig.cylinder(crossing,base,arm,.112,dark)
+            Rig.cylinder(crossing,Vector3(base.x,.22,base.z),Vector3(base.x,.63,base.z),.135,ochre)
+            Rig.cylinder(crossing,arm,arm+Vector3.RIGHT*3.52,.084,ochre)
+            Rig.cylinder(crossing,arm+Vector3.DOWN*.89,arm+Vector3.RIGHT*1.42,.048,dark)
+            var contact:=Vector3(.0,wire,arm.z)
+            Rig.cylinder(crossing,contact,contact+Vector3.UP*.44,.045,dark)
 
 func _actor(e:Dictionary) -> void:
     var id := int(e.id)
@@ -311,10 +345,18 @@ func step(dt:float,seconds:float) -> void:
             var length := float(a.length)
             a.train.visible=t>=.0 and not g.passed and t<5.5
             if a.train.visible:
-                var dist := (length+34.)*t/4.56
-                a.train.position.z=-18.+dist
-                for car in a.cars:
-                    machines.cycle(car,t*.21,dist)
+                if g.get("streetcar",false):
+                    var dist:=11.86*t
+                    a.train.position.z=-22.4+dist
+                    traffic.drive(a.cars[0],dist,.0,t)
+                    if not a.away and t>=.87:
+                        events.append(["wheels",g])
+                        a.away=true
+                else:
+                    var dist := (length+34.)*t/4.56
+                    a.train.position.z=-18.+dist
+                    for car in a.cars:
+                        machines.cycle(car,t*.21,dist)
     var detail := seconds-surface_clock>.043 or dt==.0 or seconds<surface_clock
     if detail: surface_clock=seconds
     for a in actors:

@@ -3,6 +3,8 @@
 extends Node3D
 const Scenery := preload("res://play/scenery.gd")
 var scenery:Scenery
+const Skyline:=preload("res://play/high_line.gd")
+var overhead:=Skyline.new()
 const Cascade:=preload("res://play/cascade.gd")
 var springs:Array[Cascade]=[]
 var stonework:=ShaderMaterial.new()
@@ -113,6 +115,8 @@ func install(floor_field:Valley) -> void:
     _reserve()
     _post()
     _falls()
+    add_child(overhead)
+    overhead.build(valley,self)
     _town()
     _encounters()
     _wildlife()
@@ -175,7 +179,7 @@ func used(point:Vector3,radius:float) -> void:
     radii.append(radius)
 
 func space(point:Vector3,radius:float,buffer:float=.0) -> bool:
-    if point.y<-50.: return false
+    if point.y<-50. or overhead.corridor(point,radius): return false
     if valley.from_path(point)<(3.17*span+radius+buffer): return false
     for k in reserved.size():
         var p := reserved[k]
@@ -274,29 +278,58 @@ func _person(id:int,p:Vector3,b:Basis) -> void:
     clients.append({"node":actor,"p":p,"beat":rng.randf()})
     used(p,.45)
 
+# A building's origin can sit well behind its entrance. Treat the whole
+# footprint as a rectangle and test the actual road strip, including bends.
+func building_gap(center:Vector3,dir:Basis,half:Vector3)->float:
+    var inverse:=dir.transposed()
+    var limit:=Vector2(half.x,half.z).length()+6.*span
+    var gap:=INF
+    for i in r.points.size():
+        var diff:=r.points[i]-center
+        if absf(diff.x)>limit or absf(diff.z)>limit:continue
+        var p:=inverse*diff
+        var u:=maxf(.0,absf(p.x)-half.x)
+        var v:=maxf(.0,absf(p.z)-half.z)
+        var width:=maxf(3.18*span,r.across[i].length())
+        gap=minf(gap,sqrt(u*u+v*v)-width)
+    return gap
+
 func _house(id:int,s:float,x:float,size:float,constrained:=true) -> bool:
     var extent := Library.vector(db.assets[id].size)
     var radius := maxf(extent.x,extent.z)*size*.52
+    var half:=extent*size*.5
+    var offset:=(Library.vector(db.assets[id].minimum)+.5*extent)*size
+    offset.y=.0
+    x=signf(x)*maxf(absf(x),3.34*span+radius+1.27)
     var center := valley.ground(s,x)
     if center.y<valley.lake_height+.28: return false
     if not space(center, radius,.22): return false
     var dir := _face(s,-signf(x)*PI*.5 + rng.randf_range(-.083,.083))
+    var clearance:=building_gap(center,dir,half)
+    if clearance<1.:
+        x+=signf(x)*(1.68-clearance)
+        center=valley.ground(s,x)
+        if center.y<valley.lake_height+.28 or not space(center,radius,.22):return false
+        if building_gap(center,dir,half)<1.:return false
+    if overhead.flight_id==1202 and overhead.corridor(center,Vector2(half.x,half.z).length()):return false
     var gap := .0
     var top := center.y
     var bottom := top
-    for u in [-.41,.41]:
-        for v in [-.41,.41]:
+    for u in [-.49,.0,.49]:
+        for v in [-.49,.0,.49]:
             var y := valley.elevation(center+dir*Vector3(u*extent.x,0,v*extent.z)*size)
             top=maxf(top,y)
             bottom=minf(bottom,y)
     if top-bottom>radius*(.67 if constrained else .91): return false
     if bottom< -30.: return false
     gap=(top-bottom)*.54
-    center.y=maxf(center.y,(top+bottom)*.5+.37*gap)-.015
+    # Flatten the base of the shop front, keeping a continuous plinth
+    # beneath recessed doors, bay windows and the bottom step.
+    center.y=maxf(center.y,(top+bottom)*.5+.17*gap)-.015
     if gap>.035:
         var foundation := MeshInstance3D.new()
         var mesh := BoxMesh.new()
-        mesh.size=Vector3(extent.x*size*.904,center.y-bottom+.79,extent.z*size*.86)
+        mesh.size=Vector3(extent.x*size*.995,center.y-bottom+.79,extent.z*size*.995)
         mesh.material=stonework
         foundation.mesh=mesh
         foundation.position=center+Vector3.UP*(.014-.5*mesh.size.y)
@@ -304,10 +337,32 @@ func _house(id:int,s:float,x:float,size:float,constrained:=true) -> bool:
         foundation.visibility_range_end=175.
         add_child(foundation)
     var pose := dir.scaled_local(Vector3.ONE*size)
-    var building:=_single(id,center,pose,184.)
+    if id in [592,1314,1310] and gap>.3:
+        _steps(center,dir,half)
+    var building:=_single(id,center-dir*offset,pose,184.)
+    building.set_meta("frontage",id)
     scenery.watch(id,building,64. if id>=1270 else 45.,184.)
     used(center,radius+.54)
     return true
+
+func _steps(base:Vector3,dir:Basis,half:Vector3) -> void:
+    # Low steps extend from the civic terrace to the actual pavement.
+    var width:=minf(half.x*.71,4.14)
+    for i in 12:
+        var p:=base+dir.z*(half.z+.138+.307*i)
+        if valley.from_path(p)<3.33*span+.83:break
+        var top:=base.y-.137*(i+1)
+        var low:=minf(valley.elevation(p),minf(valley.elevation(p+dir.x*width),valley.elevation(p-dir.x*width)))
+        if low>=top or low< -30.:break
+        var mesh:=BoxMesh.new()
+        mesh.size=Vector3(width*2.,top-low+.34,.322)
+        mesh.material=stonework
+        var stair:=MeshInstance3D.new()
+        stair.mesh=mesh
+        stair.position=Vector3(p.x,top-mesh.size.y*.5,p.z)
+        stair.basis=dir
+        stair.visibility_range_end=84.
+        add_child(stair)
 
 func _falls() -> void:
     if zone not in [0,1,2]:return
@@ -602,7 +657,7 @@ func _peaks() -> void:
         if k%3==1: continue
         if k%4==0: side=-side
         var p := valley.ground(s,side*rng.randf_range(35.,49.))
-        if valley.from_path(p)<29. or p.y< -31.: continue
+        if valley.from_path(p)<29. or p.y< -31. or overhead.corridor(p,13.): continue
         var scale_value := rng.randf_range(.43,.92)
         var basis := Basis(Vector3.UP,rng.randf()*TAU).scaled_local(Vector3(1.25,rng.randf_range(.72,1.28),1.33)*scale_value)
         var sink := float(db.assets[id].size[1])*.432

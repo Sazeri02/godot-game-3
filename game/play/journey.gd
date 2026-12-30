@@ -442,6 +442,11 @@ func present(dt:float) -> void:
     _impact=move_toward(_impact,.0,dt*1.6)
     sky.tick(day)
     houses.tick(day,rig.position,d.wind)
+    houses.overhead.update(day,d.s)
+    camera.overhead=houses.overhead.lift_view(d.s)
+    for cue in houses.overhead.sounds:
+        audio.event(cue[0],cue[1])
+    houses.overhead.sounds.clear()
     match phase:
         LOADING,HANDOFF:
             var pickup:=phase==LOADING

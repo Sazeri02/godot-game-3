@@ -106,7 +106,8 @@ func road(dt:float) -> void:
         if gate.passed or not gate.running or gate.value>.995: continue
         if int(gate.id)==694:
             warning=.39
-            rail=.48*smoothstep(.07,.83,gate.meter)*(1.-smoothstep(3.78,5.21,gate.meter))
+            var level:=.24 if gate.get("streetcar",false) else .48
+            rail=level*smoothstep(.07,.83,gate.meter)*(1.-smoothstep(3.78,5.21,gate.meter))
         else: lift=.29
     bus.sustain(&"bridge",lift,.84)
     bus.sustain(&"crossing",warning)
@@ -185,6 +186,14 @@ func event(key:String,data) -> void:
             else:
                 bus.spatial(&"whistle" if track else &"gate",d.route.at(data.s),-2.)
                 say("Train whistle" if track else "Gate ahead",3)
+        "rotor","biplane":
+            bus.play(key,-7.8 if key=="rotor" else -8.6)
+            say("Helicopter overhead" if key=="rotor" else "Mail plane overhead",1,2.)
+        "liftcable":
+            bus.spatial(&"liftcable",data,-2.5)
+            say("Lift cable",1)
+        "wheels":
+            bus.spatial(&"tramcar",d.route.at(data.s),-1.,1.)
         "clear":
             bus.play(&"ding",-7.)
             say("All clear",2)
