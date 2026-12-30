@@ -71,6 +71,10 @@ func prepare(road:Course, sky_light:Weather) -> void:
             var dir := (r.at(g.b)-r.at(g.a)).normalized()
             var stream := {"at":g.x,"level":bed,"s":float(g.a),"e":float(g.b),"depth":-value,
                 "center":r.at(g.x),"length":g.b-g.a,"direction":dir, "id":g.id}
+            # Channel offset from the bridge centre, measured along the road.
+            if g.id in [1216,1217,1219]:
+                stream["lane"]={1216:2.17,1217:4.58,1219:.0}[int(g.id)]*span
+                stream["across"]=dir.cross(Vector3.UP)
             river[g.index]=stream
             waters.append(stream)
     _survey()
@@ -207,6 +211,17 @@ func _vertex(point:Vector2i,index:int) -> void:
     if id in [644,645,675,676,677,678,679]: tint=build
     var drop := maxf(.0,d-5.6)
     for w in waters:
+        # Cut the banks to fit the marked channel. Preserve nearby roads.
+        if w.has("lane"):
+            var delta:Vector3=p-w.center
+            var side:=absf(delta.dot(w.across))
+            var along_lane:=absf(delta.dot(w.direction)-float(w.lane))
+            if side<42. and along_lane<5.8:
+                var width:=1.13 if w.id==1217 else 2.44
+                var mix_in:=(1.-smoothstep(width+.32,width+1.64,along_lane))*(1.-smoothstep(38.,42.,side))
+                if absf(s-w.at)>w.length*.5+2.:
+                    mix_in*=smoothstep(2.1*span,3.4*span,d)
+                h=lerpf(h,minf(h,float(w.level)-1.86),mix_in)
         if absf(s-w.at)>w.length*.5+8.+drop*.73: continue
         var v := p.distance_squared_to(w.center)
         if v > pow(57.+w.length,2.): continue

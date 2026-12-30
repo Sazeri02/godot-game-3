@@ -2,9 +2,9 @@
 
 [Music](../game/audio/music) · [Ambient beds](../game/audio/ambience) · [Cue directory](../game/audio/bank.gd) · [Mixer](../game/audio/mixer.gd) · [Audio source and editing recipes](../authoring/audio)
 
-Every cut used here starts with original audio generated with Sound for this project. The source folder contains 92 lossless FLAC files. Editors can change the cuts, layers, instrument balance between cues, crossfades and pitch without re-recording. The score is mixed stereo material. Separate instrument tracks are unavailable.
+Every cut used here starts with original audio generated with Sound for this project. The source folder contains 98 lossless FLAC files. Editors can change the cuts, layers, instrument balance between cues, crossfades and pitch without re-recording. The score is mixed stereo material. Separate instrument tracks are unavailable.
 
-The 125 runtime files use 48 kHz Ogg Vorbis with import settings stored beside each file. Godot loops 40 of them. The other 85 play once per trigger. The installer and game only need the files under `game`.
+The 131 runtime files use 48 kHz Ogg Vorbis with import settings stored beside each file. Godot loops 40 of them. The other 91 play once per trigger. The installer and game only need the files under `game`.
 
 ## Instrumental score
 
@@ -55,7 +55,7 @@ Use Python 3 with NumPy, SciPy, soundfile and pyloudnorm. Install FFmpeg with li
 ```sh
 set -e
 export OPENBLAS_NUM_THREADS=1
-for script in master score-mix audiofx ambience cargofx worldfx uifx voices
+for script in master score-mix audiofx ambience cargofx worldfx passing uifx voices
 do
     python "authoring/audio/$script.py"
 done

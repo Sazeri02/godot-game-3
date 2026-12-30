@@ -176,8 +176,15 @@ func event(key:String,data) -> void:
             if d.route.stamps[data].gold: bus.play(&"coin",-11.)
         "signal":
             var track:bool=data.id==694
-            bus.spatial(&"whistle" if track else &"gate",d.route.at(data.s),-2.)
-            say("Train whistle" if track else "Gate lowering",3)
+            if data.id in [1216,1217,1219]:
+                bus.spatial(&"ferry",d.route.at(data.s),-.5,1.17 if data.id==1217 else .91)
+                say("Boat horn • bridge open",3)
+            elif bool(data.get("streetcar",false)):
+                bus.spatial(&"trolley",d.route.at(data.s),-.8)
+                say("Streetcar bell",3)
+            else:
+                bus.spatial(&"whistle" if track else &"gate",d.route.at(data.s),-2.)
+                say("Train whistle" if track else "Gate ahead",3)
         "clear":
             bus.play(&"ding",-7.)
             say("All clear",2)

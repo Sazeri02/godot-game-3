@@ -159,6 +159,17 @@ func _reserve() -> void:
             used(r.at(entry.s,6.),5.)
             used(r.at(entry.s,-6.),5.)
 
+    # Reserve the runway across the river, including enough room on both
+    # sides for the hull, mast and wake. Avoid an outbuilding in the channel.
+    for w in valley.waters:
+        if not w.has("lane"):continue
+        var anchor:Vector3=w.center+w.direction*float(w.lane)
+        for t in range(-7,8):
+            var p:Vector3=anchor+w.across*t*5.
+            p.y=maxf(w.level,valley.lake_height)
+            used(p,4.47)
+            used(p+Vector3.UP*5.4,4.47)
+
 func used(point:Vector3,radius:float) -> void:
     reserved.append(point)
     radii.append(radius)

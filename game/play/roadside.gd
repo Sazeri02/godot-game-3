@@ -9,6 +9,7 @@ const Library := preload("res://inspection/library.gd")
 const Routes := preload("res://inspection/routes.gd")
 const Animals := preload("res://inspection/animals.gd")
 const Traffic := preload("res://inspection/traffic.gd")
+const Ship:=preload("res://play/shipping.gd")
 const Hazards := preload("res://inspection/hazards.gd")
 const Damage := preload("res://inspection/wreckage.gd")
 const Street := preload("res://inspection/street.gd")
@@ -100,6 +101,13 @@ func _gate(g:Dictionary) -> void:
         _cull(model,125.)
     var slot := {"data":g,"model":model,"change":-2.,"train":null,"cars":[],"alert":false,"bell":false,"away":false}
     gates.append(slot)
+    if id in [1216,1217,1219]:
+        var ship:=Ship.new()
+        add_child(ship)
+        ship.install(traffic,terrain,g)
+        _cull(ship,107.)
+        slot["ship"]=ship
+        return
     if id!=694: return
     var track := Node3D.new()
     track.name="Train"
@@ -283,7 +291,9 @@ func step(dt:float,seconds:float) -> void:
         var gap := float(g.s)-d.s
         if gap< -54. or gap>140.:
             if a.train: a.train.hide()
+            if a.has("ship"):a.ship.hide()
             continue
+        if a.has("ship"):a.ship.update_crossing(seconds)
         if a.change!=g.value:
             if int(g.id)==694:
                 road.pose(a.model,"Boom_E",(1.-float(g.value))*83.)
